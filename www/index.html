@@ -749,10 +749,10 @@ async function drawKhata(c){
       const t=sum(es); bal+=t.m;
       rows.push({d:sd(d),t:compact?[es.length+' entry']:es.map(e=>tm(e.start_at)+' - '+et(e)+(disc(e)?' (riyat)':'')),h:hh(t.ms),a:rs(t.m),b:rs(bal),k:'e'});
     }
-    g.p.forEach(z=>{
+    g.p.slice().sort(payOrd).forEach(z=>{
       if(z.applied) bal-=z.amount;
-      if(z.applied) return;
-      rows.push({d:sd(d),t:['Jama pesay'+(z.applied?'':' (abhi minus nahi)')],h:'',a:(z.applied?'- ':'')+rs(z.amount),b:rs(bal),k:'p'});
+      if(z.applied&&!isRiy(z)) return;
+      rows.push({d:sd(d),t:[isRiy(z)?'Riyayat':'Jama pesay'+(z.applied?'':' (abhi minus nahi)')],h:'',a:(z.applied?'- ':'')+rs(z.amount),b:rs(bal),k:'p'});
     });
   });
   const rowH=r=>Math.max(1,r.t.length)*30+22, TY=498;
@@ -835,11 +835,18 @@ render=function(){
   }
 };
 
+/* ---- Riyayat (discount): ek khaas "jama" record jis ka paid_at ke second = 59 hote hain (server mein koi naya column nahi chahiye) ---- */
+let _riyC=null;
+const riySet=()=>_riyC||(_riyC=(()=>{try{return new Set(JSON.parse(localStorage.getItem('tk_riy')||'[]'))}catch(e){return new Set()}})());
+const isRiy=z=>new Date(z.paid_at).getSeconds()===59||riySet().has(z.id);
+const payOrd=(a,b)=>(isRiy(b)-isRiy(a))||(new Date(a.paid_at)-new Date(b.paid_at));   // riyayat pehle, phir waqt ke hisaab se
+function riyMark(id){const s2=riySet();s2.add(id);_riyC=s2;try{localStorage.setItem('tk_riy',JSON.stringify([...s2].slice(-500)))}catch(e){}}
 const ps=c=>{
   const k=cs(c),p=payments.filter(x=>x.customer_id===c.id),ap=p.filter(x=>x.applied);
   const pa=ap.reduce((a,x)=>a+x.amount,0), pp=p.filter(x=>!x.applied).reduce((a,x)=>a+x.amount,0);
+  const riy=ap.filter(isRiy).reduce((a,x)=>a+x.amount,0);
   const pms=ap.reduce((a,x)=>a+x.amount/(x.rate||c.rate||1)*3600000,0);
-  return{jama:pa+pp,pa,pp,bq:k.m-pa,bms:Math.max(0,k.ms-pms)};
+  return{jama:pa+pp-riy,riy,pa,pp,bq:k.m-pa,bms:Math.max(0,k.ms-pms)};   // jama = sirf asli paise (riyayat nahi)
 };
 
 /* ---- LIVE: chalte tubewell ka waqt aur paise khud badhte hain (sirf [data-lv] wale text badalte hain, poori screen dobara nahi banti) ---- */
@@ -930,8 +937,8 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="jh" hidden>
 <div id="jhL"></div><button class="btn s" id="jhX">Band karein</button></div></div>`);
 function openJH(){
   const l=payments.filter(z=>z.customer_id===cid).sort((a,b)=>new Date(b.paid_at)-new Date(a.paid_at));
-  $('#jhL').innerHTML=l.length?l.map(z=>`<div class="card row" data-jp="${z.id}"><div class="grow"><b class="cn">${rs(z.amount)}</b><div class="mu cm"><span>${sd(ymd(new Date(z.paid_at)))}</span><span>${z.applied?'minus ho chuki':'abhi minus nahi'}</span></div></div><button class="xd xe" aria-label="Edit">\u270F\uFE0F</button></div>`).join(''):'<div class="empty">Koi jama nahi.</div>';
-  $('#jhL').querySelectorAll('[data-jp]').forEach(el=>el.onclick=()=>{$('#jh').hidden=true;openPay(payments.find(x=>x.id===el.dataset.jp))});
+  $('#jhL').innerHTML=l.length?l.map(z=>`<div class="card row" data-jp="${z.id}"><div class="grow"><b class="cn">${isRiy(z)?'\u{1F3F7}\uFE0F Riyayat ':''}${rs(z.amount)}</b><div class="mu cm"><span>${sd(ymd(new Date(z.paid_at)))}</span><span>${isRiy(z)?'riyayat':z.applied?'minus ho chuki':'abhi minus nahi'}</span></div></div><button class="xd xe" aria-label="Edit">\u270F\uFE0F</button></div>`).join(''):'<div class="empty">Koi jama nahi.</div>';
+  $('#jhL').querySelectorAll('[data-jp]').forEach(el=>el.onclick=()=>{$('#jh').hidden=true;const z=payments.find(x=>x.id===el.dataset.jp); isRiy(z)?openRiy(z):openPay(z)});
   $('#jh').hidden=false;
 }
 $('#jhX').onclick=()=>$('#jh').hidden=true;
@@ -982,6 +989,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="pm" hidden>
 <label>Banda</label><select id="pc"></select>
 <label>Tarikh</label><input type="date" id="pd">
 <label>Rakam (Rs)</label><input type="number" id="pa" inputmode="decimal">
+<div id="prW"><label>Riyayat (Rs) - agar dena ho</label><input type="number" id="pr" inputmode="decimal" placeholder="0"></div>
 <label style="display:flex;gap:10px;align-items:center;margin-top:16px;font-size:14px;color:var(--ink)"><input type="checkbox" id="pk" style="width:22px;height:22px"> Hisaab se minus karein (pani ke ghantay kam hon)</label>
 <div class="prev" id="pprev">-</div>
 <button class="btn" id="pSave">Save karein</button>
@@ -990,10 +998,14 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="pm" hidden>
 </div></div>`);
 
 function pcalc(){
-  const c=customers.find(z=>z.id===$('#pc').value), a=parseFloat($('#pa').value);
-  if(!c||isNaN(a)||a<=0){$('#pprev').textContent='-';return null}
-  $('#pprev').textContent=rs(a)+' = '+dur(a/(c.rate||1)*3600000)+($('#pk').checked?' minus hongay':' (abhi minus nahi hongay)');
-  return {c,a};
+  const c=customers.find(z=>z.id===$('#pc').value), a=parseFloat($('#pa').value)||0, r=payEdit?0:(parseFloat($('#pr').value)||0);
+  if(!c||(a<=0&&r<=0)){$('#pprev').textContent='-';return null}
+  const oldp=payEdit&&payments.find(z=>z.id===payEdit), bq0=ps(c).bq+((oldp&&oldp.applied&&oldp.customer_id===c.id)?oldp.amount:0);
+  const t=[]; if(a>0) t.push(rs(a)+' jama = '+dur(a/(c.rate||1)*3600000)+($('#pk').checked?' minus hongay':' (abhi minus nahi hongay)'));
+  if(r>0) t.push('Riyayat '+rs(r));
+  const after=bq0-(a>0&&$('#pk').checked?a:0)-r;
+  $('#pprev').innerHTML=t.join('<br>')+'<br>Baqaya: '+rs(bq0)+' \u2192 '+rs(after);
+  return {c,a,r};
 }
 function openPay(x){
   if(!customers.length){toast('Pehle banda add karein');return}
@@ -1002,19 +1014,25 @@ function openPay(x){
   $('#pc').innerHTML=customers.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('');
   $('#pc').value=x?x.customer_id:((view==='detail'&&cid)?cid:customers[0].id);
   $('#pd').value=x?ymd(new Date(x.paid_at)):ymd(new Date());
-  $('#pa').value=x?x.amount:''; $('#pk').checked=x?!!x.applied:true;
+  $('#pa').value=x?x.amount:''; $('#pk').checked=x?!!x.applied:true; $('#pr').value=''; $('#prW').hidden=!!x;
   $('#pDel').hidden=!x; pcalc(); $('#pm').hidden=false;
 }
-$('#pc').onchange=pcalc; $('#pa').oninput=pcalc; $('#pk').onchange=pcalc;
+$('#pc').onchange=pcalc; $('#pa').oninput=pcalc; $('#pr').oninput=pcalc; $('#pk').onchange=pcalc;
 $('#pX').onclick=()=>$('#pm').hidden=true;
 $('#pSave').onclick=()=>{
-  const v=pcalc(); if(!v) return toast('Rakam likhein');
+  const v=pcalc(); if(!v) return toast('Rakam ya riyayat likhein');
   const old=payEdit&&payments.find(z=>z.id===payEdit);
-  const row={customer_id:v.c.id,amount:v.a,paid_at:new Date($('#pd').value+'T12:00').toISOString(),
-    rate:(old&&old.customer_id===v.c.id)?old.rate:v.c.rate,applied:$('#pk').checked};
   $('#pm').hidden=true;
-  mut('payments',payEdit?'upd':'ins',Object.assign({id:payEdit||uid()},row));
-  toast('Save ho gaya');
+  if(v.r>0){   // riyayat pehle, taake "rasid" aakhri asli jama ki bane
+    const rid=uid(); riyMark(rid);
+    mut('payments','ins',{id:rid,customer_id:v.c.id,amount:v.r,paid_at:new Date($('#pd').value+'T12:00:59').toISOString(),rate:v.c.rate,applied:true});
+  }
+  if(v.a>0){
+    const row={customer_id:v.c.id,amount:v.a,paid_at:new Date($('#pd').value+'T12:00').toISOString(),
+      rate:(old&&old.customer_id===v.c.id)?old.rate:v.c.rate,applied:$('#pk').checked};
+    mut('payments',payEdit?'upd':'ins',Object.assign({id:payEdit||uid()},row));
+  }
+  toast(v.r>0&&v.a>0?'Jama aur riyayat save ho gayi':v.r>0?'Riyayat '+rs(v.r)+' save ho gayi':'Save ho gaya');
 };
 $('#pDel').onclick=()=>{
   if(!confirm('Ye jama entry delete karein?')) return;
@@ -1536,10 +1554,10 @@ const csvq=v=>{v=String(v==null?'':v);return /[",\n\r]/.test(v)?'"'+v.replace(/"
 async function doCsv(){
   const it=[];
   entries.forEach(e=>it.push({n:cn(e.customer_id),t:new Date(e.start_at),r:[cn(e.customer_id),ymd(new Date(e.start_at)),'Entry',tm(e.start_at),isRun(e)?'':tm(e.end_at),hh(ms(e)),e.rate,amt(e),'']}));
-  payments.forEach(z=>it.push({n:cn(z.customer_id),t:new Date(z.paid_at),r:[cn(z.customer_id),ymd(new Date(z.paid_at)),'Jama','','','',z.rate||'',z.amount,z.applied?'Haan':'Nahi']}));
+  payments.forEach(z=>it.push({n:cn(z.customer_id),t:new Date(z.paid_at),r:[cn(z.customer_id),ymd(new Date(z.paid_at)),isRiy(z)?'Riyayat':'Jama','','','',z.rate||'',z.amount,z.applied?'Haan':'Nahi']}));
   it.sort((a,b)=>a.n.localeCompare(b.n)||a.t-b.t);
-  const rows=[['Banda','Tarikh','Qism','Kab chalai','Kab band ki','Ghantay','Rate','Rakam (Rs)','Hisaab se minus'],...it.map(x=>x.r),[],['KHULASA'],['Banda','Total ghantay','Total hisaab (Rs)','Jama (Rs)','Baqaya (Rs)']];
-  customers.forEach(c=>{const k=cs(c),q=ps(c);rows.push([c.name,hh(k.ms),Math.round(k.m),Math.round(q.jama),Math.round(q.bq)])});
+  const rows=[['Banda','Tarikh','Qism','Kab chalai','Kab band ki','Ghantay','Rate','Rakam (Rs)','Hisaab se minus'],...it.map(x=>x.r),[],['KHULASA'],['Banda','Total ghantay','Total hisaab (Rs)','Jama (Rs)','Riyayat (Rs)','Baqaya (Rs)']];
+  customers.forEach(c=>{const k=cs(c),q=ps(c);rows.push([c.name,hh(k.ms),Math.round(k.m),Math.round(q.jama),Math.round(q.riy),Math.round(q.bq)])});
   try{await shareText('tubewell-hisaab-'+ymd(new Date())+'.csv','\ufeff'+rows.map(r=>r.map(csvq).join(',')).join('\r\n'),'text/csv')}
   catch(e){const m=failMsg(e); if(m) toast('File nahi bani: '+m)}
 }
@@ -1585,7 +1603,7 @@ function balInfo(c,zid){
   let bal=+c.opening||0, res=null;
   Object.keys(days).sort().forEach(d=>{
     bal+=sum(days[d].e).m;
-    days[d].p.forEach(z=>{const before=bal; if(z.applied) bal-=z.amount; if(z.id===zid) res={before,after:bal}});
+    days[d].p.slice().sort(payOrd).forEach(z=>{const before=bal; if(z.applied) bal-=z.amount; if(z.id===zid) res={before,after:bal}});
   });
   return res||{before:0,after:0};
 }
@@ -1624,14 +1642,17 @@ async function drawReceipt(c,z){
   x.font='bold 26px '+F; const pw=x.measureText(pill).width+60, py=452+fs+40;
   x.fillStyle=z.applied?'#e3f4ea':'#fdf0dc'; rrect(x,W/2-pw/2,py,pw,56,28); x.fill();
   x.fillStyle=z.applied?'#1f8a4c':'#b8741a'; x.fillText(pill,W/2,py+37);
-  const rows=[['Tarikh',dt],['Rasid number',no],['Is jama se pehle baqaya',rs(bi.before)],['Is jama ke baad baqaya',rs(bi.after),true],['Is jama ke barabar pani',rate>0?dur(z.amount/rate*3600000):'-']];
-  let y=740;
+  const dayK=ymd(new Date(z.paid_at)), riyDay=isRiy(z)?0:payments.filter(p=>p.customer_id===c.id&&p.applied&&isRiy(p)&&ymd(new Date(p.paid_at))===dayK).reduce((a,p)=>a+p.amount,0);
+  const rows=[['Tarikh',dt],['Rasid number',no]];
+  if(riyDay>0) rows.push(['Riyayat (usi tarikh par)','- '+rs(riyDay)]);
+  rows.push(['Is jama se pehle baqaya',rs(bi.before)],['Is jama ke baad baqaya',rs(bi.after),true],['Is jama ke barabar pani',rate>0?dur(z.amount/rate*3600000):'-']);
+  let y=740; const rh=rows.length>5?74:84;
   rows.forEach((r,i)=>{
-    if(r[2]){x.fillStyle='#e6f2f4';rrect(x,P+24,y-8,W-2*P-48,84,18);x.fill()}
-    x.textAlign='left'; x.fillStyle='#6b7c80'; x.font='26px '+F; x.fillText(r[0],P+48,y+46);
-    x.textAlign='right'; x.fillStyle=r[2]?'#0a5f6e':'#122428'; x.font='bold 30px '+F; x.fillText(fitTxt(x,r[1],520),W-P-48,y+46);
-    if(!r[2]&&i<rows.length-1){x.fillStyle='#e8eef0';x.fillRect(P+48,y+76,W-2*P-96,1)}
-    y+=84;
+    if(r[2]){x.fillStyle='#e6f2f4';rrect(x,P+24,y-8,W-2*P-48,rh,18);x.fill()}
+    x.textAlign='left'; x.fillStyle='#6b7c80'; x.font='26px '+F; x.fillText(r[0],P+48,y+Math.round(rh*.55));
+    x.textAlign='right'; x.fillStyle=r[2]?'#0a5f6e':(String(r[0]).startsWith('Riyayat')?'#b45309':'#122428'); x.font='bold 30px '+F; x.fillText(fitTxt(x,r[1],520),W-P-48,y+Math.round(rh*.55));
+    if(!r[2]&&i<rows.length-1){x.fillStyle='#e8eef0';x.fillRect(P+48,y+rh-8,W-2*P-96,1)}
+    y+=rh;
   });
   x.textAlign='left'; x.fillStyle='#122428'; x.font='bold 28px '+F; x.fillText(fitTxt(x,who,330),P+48,1236);
   x.fillStyle='#9fb0b4'; x.fillRect(P+48,1248,330,2);
@@ -1659,7 +1680,7 @@ const _psv=$('#pSave').onclick;
 $('#pSave').onclick=()=>{
   const isNew=!payEdit, n0=payments.length;
   _psv();
-  if(isNew&&payments.length>n0){const z=payments[payments.length-1]; actToast('Jama save ho gaya','Rasid banayein',()=>openReceipt(z),9000)}
+  if(isNew&&payments.length>n0){const z=payments[payments.length-1]; if(!isRiy(z)) actToast('Jama save ho gaya','Rasid banayein',()=>openReceipt(z),9000)}
 };
 
 </script>
@@ -1702,14 +1723,15 @@ function rDetail(){
   Object.keys(days).sort().forEach(d=>{
     const g=days[d], es=g.e.slice().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
     if(es.length){const t=sum(es);bal+=t.m;rows.push({k:'e',d,es,ms:t.ms,a:t.m,b:bal})}
-    g.p.slice().sort((a,b)=>new Date(a.paid_at)-new Date(b.paid_at)).forEach(z=>{if(z.applied)bal-=z.amount;rows.push({k:'p',d,z,b:bal})});
+    g.p.slice().sort(payOrd).forEach(z=>{if(z.applied)bal-=z.amount;rows.push({k:'p',d,z,b:bal})});
   });
   const sel=rows.filter(r=>inFlt({start_at:r.d+'T12:00:00'}));
   const tms=sel.reduce((a,r)=>a+(r.ms||0),0), tam=sel.reduce((a,r)=>a+(r.k==='e'?r.a:0),0);
-  const ord=(asc?sel:sel.slice().reverse()).filter(r=>!(r.k==='p'&&r.z.applied));
+  const ord=(asc?sel:sel.slice().reverse()).filter(r=>!(r.k==='p'&&r.z.applied&&!isRiy(r.z)));
   const row=(r,i)=>{
     const alt=i%2?' alt':'';
     if(r.k==='e') return `<div class="kr${alt}"><div class="kd">${sd(r.d)}</div><div>${r.es.map(e=>`<div class="rg" data-e="${e.id}"><b>${tm(e.start_at)}</b><button class="xd xe" data-edit="${e.id}" aria-label="Edit">\u270F\uFE0F</button><span class="to${isRun(e)?' wr':''}">&rarr; ${et(e)}${disc(e)?' <span class="mu">(riyat)</span>':''}</span><button class="xd" data-del="${e.id}" aria-label="Delete">\u{1F5D1}</button></div>`).join('')}</div><div>${hh(r.ms)}</div><div><b>${num(r.a)}</b></div><div>${num(r.b)}</div></div>`;
+    if(isRiy(r.z)) return `<div class="kr pay riy${alt}" data-p="${r.z.id}"><div class="kd">${sd(r.d)}</div><div><b>\u{1F3F7}\uFE0F Riyayat</b></div><div></div><div><b>- ${num(r.z.amount)}</b></div><div>${num(r.b)}</div></div>`;
     return `<div class="kr pay${alt}" data-p="${r.z.id}"><div class="kd">${sd(r.d)}</div><div><b>Jama pesay</b>${r.z.applied?'':'<br><span class="mu">(abhi minus nahi)</span>'}</div><div></div><div><b>${r.z.applied?'- ':''}${num(r.z.amount)}</b></div><div>${num(r.b)}</div></div>`;
   };
   const opn=(all&&k.o>0)?`<div class="kr opn" id="opn"><div></div><div><b>Pehle ka hisaab</b><br><span class="mu">(purani book)</span></div><div></div><div><b>${num(k.o)}</b></div><div>${num(k.o)}</div></div>`:'';
@@ -1720,6 +1742,7 @@ function rDetail(){
   <div class="hl"><small>Baqaya</small><b${lv('bq',q.bq)}>${rs(q.bq)}</b><i${lv('bt',q.bms)}>${dur(q.bms)} pani</i><button class="edbq" id="edBq" aria-label="Baqaya theek karein">\u270F\uFE0F</button></div></div>
   ${run?`<div class="runc"><div><b>Tubewell chal raha ha</b><small>Shuru: ${ymd(new Date(run.start_at))===ymd(new Date())?'':sd(ymd(new Date(run.start_at)))+', '}${tm(run.start_at)}</small><div class="lv"><span${lv('t',0)}>${durS(Date.now()-rst)}</span><b${lv('m',0)}>${rs(lvMoney(Date.now()-rst,run.rate))}</b></div></div><button class="stp" id="stopT">Band karo</button></div>`:`<button class="strt" id="startT"><span class="em">&#9654;</span> Tubewell shuru karein</button>`}
   <div class="bigb"><button class="bb w" id="addE"><span class="em">💧</span>Pani ki nayi entry</button><button class="bb g" id="payBtn"><span class="em">💰</span>Pesay jama karein</button></div>
+  <button class="btn s" id="riyBtn" style="margin:0 0 10px"><span class="em">\u{1F3F7}\uFE0F</span> Riyayat (discount) dein</button>
   ${q.pp>0?`<div class="pend"><b>${rs(q.pp)}</b> jama hain, lekin abhi hisaab se kam nahi kiye<button class="btn" id="applyAll">Ab hisaab se kam karein</button></div>`:''}
   <div class="chips">${[['all','Sab'],['month','Is mahine'],['today','Aaj']].map(([x,l])=>`<button class="${flt===x?'on':''}" data-f="${x}">${l}</button>`).join('')}</div>
   <div class="sec" style="margin:14px 4px 6px"><h2>🧾 Hisaab</h2><button class="lnk" id="sortB">${asc?'Purane pehle':'Naye pehle'} ⇅</button></div>
@@ -1732,11 +1755,12 @@ function rDetail(){
   <div class="two2"><button class="btn s" id="eC">\u270F\uFE0F Naam / rate / rang / emoji badlein</button><button class="btn d" id="dC">Banda hatayen</button></div>`;
   $('#main').innerHTML=h;
   document.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{flt=b.dataset.f;render()});
-  document.querySelectorAll('[data-p]').forEach(el=>el.onclick=()=>openPay(payments.find(x=>x.id===el.dataset.p)));
+  document.querySelectorAll('[data-p]').forEach(el=>el.onclick=()=>{const z=payments.find(x=>x.id===el.dataset.p); if(!z) return; isRiy(z)?openRiy(z):openPay(z)});
   $('#addE').onclick=()=>openForm(null);
   if($('#startT')) $('#startT').onclick=()=>openTW(c,null);
   if($('#stopT')) $('#stopT').onclick=()=>openTW(c,run);
   $('#payBtn').onclick=()=>openPay(null);
+  if($('#riyBtn')) $('#riyBtn').onclick=()=>openRiy(null);
   if($('#jhBtn')) $('#jhBtn').onclick=openJH;
   $('#shotBtn').onclick=()=>saveShot(customers.find(x=>x.id===cid));
   if($('#applyAll')) $('#applyAll').onclick=()=>{
@@ -1865,7 +1889,7 @@ function fqDesc(f){
   const nm=id=>(customers.find(x=>x.id===id)||{}).name||'?';
   const how={ins:'Nayi',upd:'Badli hui',del:'Delete ki hui'}[f.op]||'';
   if(f.t==='entries'){const e=entries.find(x=>x.id===f.row.id)||f.row; return how+' pani entry \u00b7 '+nm(e.customer_id||f.row.customer_id)}
-  if(f.t==='payments'){const z=payments.find(x=>x.id===f.row.id)||f.row; return how+' jama \u00b7 '+nm(z.customer_id||f.row.customer_id)+(z.amount!=null?' \u00b7 '+rs(z.amount):'')}
+  if(f.t==='payments'){const z=payments.find(x=>x.id===f.row.id)||f.row; return how+(isRiy(z)?' riyayat':' jama')+' \u00b7 '+nm(z.customer_id||f.row.customer_id)+(z.amount!=null?' \u00b7 '+rs(z.amount):'')}
   return how+' banda \u00b7 '+(f.row.name||nm(f.row.id));
 }
 function fqRetry(silent){
@@ -1935,8 +1959,53 @@ lookApply();
 
 </script>
 <script>
+</script>
+<script>
+/* ---- Riyayat (discount) dena / theek karna / hatana ---- */
+document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="ry" hidden><div class="sheet">
+<h3 id="ryT">\u{1F3F7}\uFE0F Riyayat dein</h3>
+<div class="mu" id="ryInfo" style="margin-bottom:6px"></div>
+<label>Tarikh</label><input type="date" id="ryD">
+<label>Riyayat ki rakam (Rs)</label><input type="number" id="ryA" inputmode="decimal">
+<div class="prev" id="ryP">-</div>
+<button class="btn" id="rySave">Save karein</button>
+<button class="btn d" id="ryDel" hidden>Delete karein</button>
+<button class="btn s" id="ryX">Band karein</button></div></div>`);
+let ryEdit=null, ryC=null;
+function ryCalc(){
+  const a=parseFloat($('#ryA').value); if(!ryC||isNaN(a)||a<=0){$('#ryP').textContent='-';return null}
+  const old=ryEdit&&payments.find(z=>z.id===ryEdit), bq0=ps(ryC).bq+(old&&old.applied?old.amount:0);
+  $('#ryP').textContent='Baqaya: '+rs(bq0)+' \u2192 '+rs(bq0-a)+(bq0-a<0?'  (zyada riyayat: advance ban jayega)':'');
+  return a;
+}
+function openRiy(z){
+  const c=z?customers.find(x=>x.id===z.customer_id):customers.find(x=>x.id===cid);
+  if(!c) return toast('Pehle banda chunein');
+  ryC=c; ryEdit=z?z.id:null;
+  $('#ryT').textContent=z?'\u{1F3F7}\uFE0F Riyayat theek karein':'\u{1F3F7}\uFE0F Riyayat dein';
+  $('#ryInfo').textContent=c.name+' \u00b7 abhi baqaya '+rs(ps(c).bq)+(z?'':'. Jo raqam likhenge wo baqaya se kam ho jayegi (ye jama nahi ginti).');
+  $('#ryD').value=z?ymd(new Date(z.paid_at)):ymd(new Date()); $('#ryA').value=z?z.amount:'';
+  $('#ryDel').hidden=!z; ryCalc(); $('#ry').hidden=false;
+}
+$('#ryA').oninput=ryCalc; $('#ryX').onclick=()=>$('#ry').hidden=true;
+$('#rySave').onclick=()=>{
+  const a=ryCalc(); if(!a) return toast('Riyayat ki rakam likhein');
+  $('#ry').hidden=true;
+  const old=ryEdit&&payments.find(z=>z.id===ryEdit);
+  const row={customer_id:ryC.id,amount:a,paid_at:new Date($('#ryD').value+'T12:00:59').toISOString(),rate:(old&&old.rate)||ryC.rate,applied:true};
+  if(ryEdit){riyMark(ryEdit);mut('payments','upd',Object.assign({id:ryEdit},row))}
+  else{const id=uid();riyMark(id);mut('payments','ins',Object.assign({id},row))}
+  toast('Riyayat '+rs(a)+' save ho gayi');
+};
+$('#ryDel').onclick=()=>{
+  if(!confirm('Ye riyayat delete karein? Baqaya wapas barh jayega.')) return;
+  $('#ry').hidden=true; mut('payments','del',{id:ryEdit});
+};
+
+</script>
+<script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='saada2-09nov';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='riy-15nov';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();

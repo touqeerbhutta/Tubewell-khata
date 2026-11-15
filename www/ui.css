@@ -425,3 +425,8 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 .kb .hl{position:relative}
 .kb .hl .edbq{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.22);padding:0;margin:0;font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:none;color:#fff}
 .kb .hl .edbq:active{background:rgba(255,255,255,.4);transform:scale(.92)}
+
+/* riyayat ki row (table) */
+.kr.pay.riy .kd,.kr.pay.riy b{color:#b45309}
+.card[data-p].riy{border-left-color:#f59e0b}
+@media (prefers-color-scheme:dark){.kr.pay.riy .kd,.kr.pay.riy b{color:#fbbf24}}
