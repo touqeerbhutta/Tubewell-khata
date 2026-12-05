@@ -430,26 +430,3 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 .kr.pay.riy .kd,.kr.pay.riy b{color:#b45309}
 .card[data-p].riy{border-left-color:#f59e0b}
 @media (prefers-color-scheme:dark){.kr.pay.riy .kd,.kr.pay.riy b{color:#fbbf24}}
-
-/* =====================================================================
-   15 ---- Dark theme + bada bottom menu (sirf rang aur menu; layout wahi)
-   ===================================================================== */
-:root{--bg:#0b1417;--card:#132329;--ink:#e9f4f6;--mu:#97afb5;--ln:#243c43;--soft:#1c3a42;--sh:0 1px 2px #0008,0 8px 22px #0006}
-html,body{background:var(--bg);color:var(--ink)}
-body{background:var(--bg)}
-html.glass body::before{opacity:.55}
-html.glass :is(.card,.kb>div,.kt,.chips,.empty,#auth .card){background:rgba(19,35,41,.92);border-color:rgba(255,255,255,.07)}
-html.glass :is(input,select){background:#0e1b1f;border-color:rgba(255,255,255,.1);color:var(--ink)}
-html.glass .sheet{background:#122328}
-html.glass nav{background:rgba(18,35,40,.92)}
-input,select{background:#0e1b1f;color:var(--ink);border-color:var(--ln)}
-.chips{background:#0e1b1f}
-.chips .on{background:var(--soft);color:var(--pd)}
-.sheet{background:#122328;color:var(--ink)}
-.card{background:var(--card);color:var(--ink)}
-.kr.alt{background:#ffffff08}
-/* bottom menu: bade icons, gol highlight */
-nav{left:14px;right:14px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:999px;padding:8px}
-nav button{border-radius:999px;padding:10px 6px;font-size:12px;gap:4px}
-nav button svg,nav button .ic,nav button .em{width:26px;height:26px;font-size:22px;line-height:1}
-nav button.on{background:var(--soft);color:var(--pd)}
