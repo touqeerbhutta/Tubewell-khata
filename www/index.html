@@ -30,7 +30,7 @@
   window.addEventListener('unhandledrejection',function(e){rec('promise: '+((e.reason&&e.reason.message)||e.reason))});
 })();
 </script>
-<script>(function(){var h=document.documentElement;try{var L=JSON.parse(localStorage.getItem('tk_look')||'{}');if(L.acc&&L.acc!=='teal')h.setAttribute('data-acc',L.acc);if(L.dens==='compact')h.setAttribute('data-dens','compact');if(L.bg==='waves')h.setAttribute('data-bg','waves')}catch(e){}try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=2)||(c&&c<=4))h.classList.add('lite')}catch(e){}try{var g=JSON.parse(localStorage.getItem('tk_glass')||'{"on":true,"v":80}');h.classList.toggle('glass',!!g.on);h.style.setProperty('--gl',(g.v/100).toFixed(2))}catch(e){}try{var an=(typeof L==='object'&&L&&L.anim)||'auto',rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(an==='on'||(an==='auto'&&!h.classList.contains('lite')&&!rm))h.classList.add('anim')}catch(e){}})()</script>
+<script>(function(){var h=document.documentElement;try{var L=JSON.parse(localStorage.getItem('tk_look')||'{}');if(L.acc&&L.acc!=='teal')h.setAttribute('data-acc',L.acc);if(L.dens==='compact')h.setAttribute('data-dens','compact');if(L.bg==='waves')h.setAttribute('data-bg','waves')}catch(e){}try{var m=navigator.deviceMemory,c=navigator.hardwareConcurrency;if((m&&m<=2)||(c&&c<=4))h.classList.add('lite')}catch(e){}try{var an=(typeof L==='object'&&L&&L.anim)||'auto',rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(an==='on'||(an==='auto'&&!h.classList.contains('lite')&&!rm))h.classList.add('anim')}catch(e){}})()</script>
 <title>Tubewell Khata</title>
 <script src="supabase.js"></script>
 <style>
@@ -1685,23 +1685,6 @@ $('#pSave').onclick=()=>{
 
 </script>
 <script>
-/* ---- Liquid Glass (Setting mein on/off + intensity) ---- */
-function glassGet(){try{return JSON.parse(localStorage.getItem('tk_glass')||'{"on":true,"v":80}')}catch(e){return{on:true,v:80}}}
-function glassSet(g){localStorage.setItem('tk_glass',JSON.stringify(g));const h=document.documentElement;h.classList.toggle('glass',!!g.on);h.style.setProperty('--gl',(g.v/100).toFixed(2))}
-const _rsGl=rSettings;
-rSettings=function(){
-  _rsGl();
-  const g=glassGet();
-  $('#main').insertAdjacentHTML('afterbegin',`<div class="card" id="glCard"><b>✨ Liquid Glass</b><div class="mu">Sheesha jaisa look (iOS style)</div>
-  <div class="chips" style="margin-top:10px"><button data-gl="1" class="${g.on?'on':''}">On</button><button data-gl="0" class="${g.on?'':'on'}">Off</button></div>
-  <div id="glRow" style="${g.on?'':'opacity:.45;pointer-events:none'}"><label style="display:flex;justify-content:space-between"><span>Intensity</span><span id="glV">${g.v}%</span></label>
-  <input type="range" id="glR" min="10" max="100" step="5" value="${g.v}"></div></div>`);
-  document.querySelectorAll('[data-gl]').forEach(b=>b.onclick=()=>{const o=glassGet();o.on=b.dataset.gl==='1';glassSet(o);rSettings()});
-  $('#glR').oninput=e=>{const o=glassGet();o.v=+e.target.value;$('#glV').textContent=o.v+'%';glassSet(o)};
-};
-
-</script>
-<script>
 /* ---- speed: ek render ke dauran hisaab ek hi baar nikalta ha ---- */
 const _rFast=render;
 render=function(){_inR=true;_grpE=null;_csM=new Map();try{_rFast()}finally{_inR=false;_grpE=null;_csM=null}liveSync()};
@@ -2005,7 +1988,7 @@ $('#ryDel').onclick=()=>{
 </script>
 <script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='riy-15nov';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='glass-hata-30nov';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();
