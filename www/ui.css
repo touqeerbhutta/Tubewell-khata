@@ -13,7 +13,7 @@
   --bg:#eef3f5;--card:#fff;
   --ink:#0f2327;--mu:#667a80;--ln:#e2eaec;--ok:#16794a;--red:#c0392b;
   --r-lg:24px;--r-md:18px;--r-sm:14px;
-  --sh:0 1px 2px #0b2a3010,0 8px 24px #0b2a3012;
+  --sh:0 1px 2px #0b2a3014,0 2px 8px #0b2a3010;
   --grad:linear-gradient(140deg,var(--a1) 0%,var(--a2h) 52%,var(--a3h) 100%);
 }
 html[data-acc=blue]{--a1:#0f2f6e;--a2:#1d4fbf;--a2h:#2358c9;--a3:#2f7de0;--a3h:#3b9cf0;--ar1:15,47,110;--ar2:29,79,191;--ar3:47,125,224;--arp:141,180,255;--p:#1d4fbf;--p2:#2f7de0;--soft:#e6eefc;--pd:#8db4ff;--p2d:#4f8df0;--softd:#1c2a4a}
@@ -43,7 +43,7 @@ header button#bOut{background:#ffffff1f;border:1px solid #ffffff2b;border-radius
 .hero>*{position:relative;z-index:1}
 .ktop{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .klbl{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;opacity:.82}
-.kchip{background:#ffffff26;border:1px solid #ffffff30;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;backdrop-filter:blur(6px)}
+.kchip{background:#ffffff26;border:1px solid #ffffff30;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:700;}
 .hero .big{display:flex;align-items:baseline;gap:8px;margin:12px 0 16px;font-size:44px;line-height:1.05;font-weight:800;letter-spacing:-1px}
 .hero .cur{font-size:18px;font-weight:700;opacity:.78;letter-spacing:.4px}
 .kfoot{display:flex;align-items:center;gap:8px;border-top:1px solid #ffffff2b;padding-top:13px;font-size:13px}
@@ -98,7 +98,7 @@ label{font-size:11px;font-weight:800;letter-spacing:.7px;text-transform:uppercas
 .prev{background:linear-gradient(135deg,var(--soft),#d3eaef);color:var(--p);border-radius:var(--r-sm)}
 /* 8 ---- Bottom nav + FAB ---- */
 nav{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));border:1px solid #0b2a3010;border-radius:28px;
-  background:#ffffffeb;backdrop-filter:blur(16px);box-shadow:0 12px 32px #0a2a3033;padding:6px;gap:6px}
+  background:#ffffffeb;box-shadow:0 12px 32px #0a2a3033;padding:6px;gap:6px}
 nav button{border-radius:22px;padding:9px;font-weight:700;font-size:11.5px;letter-spacing:.2px}
 nav button.on{background:var(--soft);color:var(--p)}
 .fab{bottom:calc(96px + env(safe-area-inset-bottom));right:18px;border-radius:22px;padding:15px 22px;font-weight:800;
@@ -130,7 +130,7 @@ nav button.on{background:var(--soft);color:var(--p)}
 input[type=range]{padding:0;border:0;background:transparent;height:34px;accent-color:var(--p2);box-shadow:none}
 input[type=range]:focus{box-shadow:none}
 /* kamzor phone (<=2GB RAM ya <=4 cores): blur band, baqi look wahi. html.lite JS lagata ha */
-html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite *,html.lite *::before,html.lite *::after{}
 /* ---- fixes ---- */
 /* banday ke khate ka hero: avatar ka harf beech mein (.khd span avatar par bhi lagta tha) */
 .khd .av{display:flex;align-items:center;justify-content:center;margin:0;opacity:1}
@@ -296,7 +296,7 @@ html.lite[data-bg=waves] body::after{display:none}
    ===================================================================== */
 #pg2,#pgdim{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 #pg2{contain:layout style;transform:translateZ(0);box-shadow:-6px 0 16px rgba(0,0,0,.2)}
-body.noblur :is(header,.fab,.stat,.kchip,.lnk,#back,header button#bOut){backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.noblur :is(header,.fab,.stat,.kchip,.lnk,#back,header button#bOut){}
 body.noblur header{background:var(--grad)!important}
 body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!important}
 /* login ki mudat khatam: app chalti rahe, sirf yaad dihani */

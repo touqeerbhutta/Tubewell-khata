@@ -102,8 +102,6 @@ header h1{font-size:19px;font-weight:800}
 .stat::before{content:'';width:7px;height:7px;border-radius:50%;background:#5ce38a;margin-right:6px}
 .stat.off::before{background:#ff6b5e}.stat.wait::before{background:#ffb347}
 main{padding:18px 16px 190px}
-main>*{animation:rise .28s ease both}
-main>*:nth-child(2){animation-delay:.04s}main>*:nth-child(3){animation-delay:.08s}main>*:nth-child(4){animation-delay:.12s}main>*:nth-child(n+5){animation-delay:.16s}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .greet{margin:2px 4px 14px;font-size:21px;font-weight:800}
 .greet small{display:block;font-size:13px;font-weight:500;color:var(--mu);margin-top:2px}
@@ -138,17 +136,17 @@ input,select{background:var(--card);border:1.5px solid var(--ln);border-radius:1
 input:focus,select:focus{outline:0;border-color:var(--p2);box-shadow:0 0 0 4px #0f8aa022}
 label{font-weight:700;letter-spacing:.3px;text-transform:uppercase;font-size:11px}
 label[style*="display:flex"]{text-transform:none;letter-spacing:0;font-weight:600}
-nav{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));border:0;border-radius:26px;background:#ffffffee;backdrop-filter:blur(14px);box-shadow:0 10px 30px #0a2a3030;padding:6px;gap:6px}
+nav{left:16px;right:16px;bottom:calc(12px + env(safe-area-inset-bottom));border:0;border-radius:26px;background:#fffffff2;box-shadow:0 10px 30px #0a2a3030;padding:6px;gap:6px}
 nav button{border-radius:20px;padding:9px;transition:background .2s,color .2s}
 nav button.on{background:var(--soft);color:var(--p)}
 .fab{bottom:calc(94px + env(safe-area-inset-bottom));right:20px;border-radius:20px;background:linear-gradient(135deg,#0a5f6e,#0f8aa0);padding:15px 20px}
-.modal{background:#06181c80;backdrop-filter:blur(4px);animation:fade .2s}
+.modal{background:#06181c80;animation:fade .2s}
 .sheet{background:var(--card);border-radius:28px 28px 0 0;padding-top:28px;position:relative;animation:slide .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 40px #0004}
 .sheet::before{content:'';position:absolute;top:10px;left:50%;width:44px;height:5px;margin-left:-22px;border-radius:3px;background:var(--ln)}
 @keyframes fade{from{opacity:0}}
 @keyframes slide{from{transform:translateY(40px);opacity:.4}}
 .prev{background:linear-gradient(135deg,var(--soft),#d6ecf0);border-radius:16px;font-size:17px}
-#toast{background:#102226e6;backdrop-filter:blur(8px);border-radius:16px;bottom:calc(112px + env(safe-area-inset-bottom));box-shadow:0 8px 24px #0005}
+#toast{background:#102226e6;border-radius:16px;bottom:calc(112px + env(safe-area-inset-bottom));box-shadow:0 8px 24px #0005}
 #auth{background:linear-gradient(160deg,#07434f,#0c7488 60%,#17a2b8);position:relative;overflow:hidden}
 #auth::before{content:'';position:absolute;width:320px;height:320px;border-radius:50%;background:#ffffff12;top:-90px;right:-110px}
 #auth::after{content:'';position:absolute;width:240px;height:240px;border-radius:50%;background:#ffffff0e;bottom:-70px;left:-80px}
@@ -184,17 +182,10 @@ nav{background:#13242aee}
 </style>
 <style>
 main>*{animation:none!important}
-main.enter>*{animation:rise2 .45s cubic-bezier(.22,1,.36,1) both!important}
-main.enter>*:nth-child(2){animation-delay:.05s!important}
-main.enter>*:nth-child(3){animation-delay:.1s!important}
-main.enter>*:nth-child(4){animation-delay:.15s!important}
-main.enter>*:nth-child(n+5){animation-delay:.2s!important}
-@keyframes rise2{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.modal,.modal[hidden]{display:flex!important}
-.modal{animation:none;opacity:1;visibility:visible;transition:opacity .28s ease,visibility 0s}
-.modal[hidden]{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .28s ease,visibility 0s .28s}
-.sheet{animation:none;transition:transform .38s cubic-bezier(.22,1,.36,1);will-change:transform}
-.modal[hidden] .sheet{transform:translateY(105%)}
+.modal{display:flex}
+.modal[hidden]{display:none!important}
+.modal:not([hidden]){animation:fade .2s}
+.modal:not([hidden]) .sheet{animation:slide .28s cubic-bezier(.2,.8,.2,1)}
 .bar i{transition:width 1s cubic-bezier(.22,1,.36,1)}
 .card,.chips button,nav button,.btn,.lnk{transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .25s,color .25s,box-shadow .25s}
 .ttlw{flex:1;min-width:0;padding-left:4px}
@@ -597,7 +588,6 @@ render=function(){
     document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v==='settings'));
     rSettings();
   }else{_r4(); $('#fab').hidden=false}
-  if(changed&&$('#main').animate) $('#main').animate([{transform:'translateX('+(fwd?30:-30)+'px)',opacity:0},{transform:'none',opacity:1}],{duration:340,easing:'cubic-bezier(.22,1,.36,1)'});
 };
 
 /* ---- back: button aur slide ---- */
@@ -1302,10 +1292,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)otaCheck(f
 window.addEventListener('online',()=>setTimeout(()=>otaCheck(false),1500));
 
 /* ---- Telegram jaisi slide (asli do layers, bina copy) ---- */
-document.head.insertAdjacentHTML('beforeend','<style>#pg2{position:fixed;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:44px;background:var(--bg);touch-action:pan-y;box-shadow:-8px 0 22px #00000038}#pgdim{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#000;opacity:0;pointer-events:none}body.noblur nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:var(--card)!important}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>#pg2{position:fixed;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:44px;background:var(--bg);touch-action:pan-y;box-shadow:-8px 0 22px #00000038}#pgdim{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#000;opacity:0;pointer-events:none}body.noblur nav{background:var(--card)!important}</style>');
 $('#app').insertAdjacentHTML('beforeend','<div id="pgdim" hidden></div><main id="pg2" hidden></main>');
 const pgDim=$('#pgdim'), PGE='cubic-bezier(.22,1,.36,1)', PGD=300;
-const par=()=>!document.documentElement.classList.contains('lite');   // kamzor phone par neeche ki list saath nahi khichti (bhaari layer)
+const par=()=>false;   // kamzor phone par neeche ki list saath nahi khichti (bhaari layer)
 let pgOpen=false, pgBusy=false, pgBase=0, pgTok=0, inPg=false;
 
 function pgChrome(){
@@ -1952,6 +1942,7 @@ document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="ry" hidden>
 <label>Riyayat ki rakam (Rs)</label><input type="number" id="ryA" inputmode="decimal">
 <div class="prev" id="ryP">-</div>
 <button class="btn" id="rySave">Save karein</button>
+<button class="btn s" id="ryJ" hidden>Ye riyayat nahi, jama thi (jama mein badlein)</button>
 <button class="btn d" id="ryDel" hidden>Delete karein</button>
 <button class="btn s" id="ryX">Band karein</button></div></div>`);
 let ryEdit=null, ryC=null;
@@ -1968,7 +1959,7 @@ function openRiy(z){
   $('#ryT').textContent=z?'\u{1F3F7}\uFE0F Riyayat theek karein':'\u{1F3F7}\uFE0F Riyayat dein';
   $('#ryInfo').textContent=c.name+' \u00b7 abhi baqaya '+rs(ps(c).bq)+(z?'':'. Jo raqam likhenge wo baqaya se kam ho jayegi (ye jama nahi ginti).');
   $('#ryD').value=z?ymd(new Date(z.paid_at)):ymd(new Date()); $('#ryA').value=z?z.amount:'';
-  $('#ryDel').hidden=!z; ryCalc(); $('#ry').hidden=false;
+  $('#ryDel').hidden=!z; $('#ryJ').hidden=!z; ryCalc(); $('#ry').hidden=false;
 }
 $('#ryA').oninput=ryCalc; $('#ryX').onclick=()=>$('#ry').hidden=true;
 $('#rySave').onclick=()=>{
@@ -1980,6 +1971,14 @@ $('#rySave').onclick=()=>{
   else{const id=uid();riyMark(id);mut('payments','ins',Object.assign({id},row))}
   toast('Riyayat '+rs(a)+' save ho gayi');
 };
+function riyUnmark(id){const s2=riySet();s2.delete(id);_riyC=s2;try{localStorage.setItem('tk_riy',JSON.stringify([...s2].slice(-500)))}catch(e){}}
+$('#ryJ').onclick=()=>{
+  const z=payments.find(x=>x.id===ryEdit); if(!z) return;
+  if(!confirm('Ye '+rs(z.amount)+' riyayat nahi, asal jama (paise mile) thay? Jama mein badal dein?')) return;
+  $('#ry').hidden=true; riyUnmark(z.id);
+  mut('payments','upd',{id:z.id,paid_at:new Date(ymd(new Date(z.paid_at))+'T12:00:00').toISOString(),applied:true});
+  toast('Jama mein badal gayi: '+rs(z.amount));
+};
 $('#ryDel').onclick=()=>{
   if(!confirm('Ye riyayat delete karein? Baqaya wapas barh jayega.')) return;
   $('#ry').hidden=true; mut('payments','del',{id:ryEdit});
@@ -1988,7 +1987,7 @@ $('#ryDel').onclick=()=>{
 </script>
 <script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='glass-hata-30nov';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='smooth2-10dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();
