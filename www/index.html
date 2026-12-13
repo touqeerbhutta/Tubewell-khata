@@ -741,7 +741,6 @@ async function drawKhata(c){
     }
     g.p.slice().sort(payOrd).forEach(z=>{
       if(z.applied) bal-=z.amount;
-      if(z.applied&&!isRiy(z)) return;
       rows.push({d:sd(d),t:[isRiy(z)?'Riyayat':'Jama pesay'+(z.applied?'':' (abhi minus nahi)')],h:'',a:(z.applied?'- ':'')+rs(z.amount),b:rs(bal),k:'p'});
     });
   });
@@ -1700,7 +1699,7 @@ function rDetail(){
   });
   const sel=rows.filter(r=>inFlt({start_at:r.d+'T12:00:00'}));
   const tms=sel.reduce((a,r)=>a+(r.ms||0),0), tam=sel.reduce((a,r)=>a+(r.k==='e'?r.a:0),0);
-  const ord=(asc?sel:sel.slice().reverse()).filter(r=>!(r.k==='p'&&r.z.applied&&!isRiy(r.z)));
+  const ord=asc?sel:sel.slice().reverse();   // ab jama ki saari rows (date aur rakam ke saath) dikhti hain
   const row=(r,i)=>{
     const alt=i%2?' alt':'';
     if(r.k==='e') return `<div class="kr${alt}"><div class="kd">${sd(r.d)}</div><div>${r.es.map(e=>`<div class="rg" data-e="${e.id}"><b>${tm(e.start_at)}</b><button class="xd xe" data-edit="${e.id}" aria-label="Edit">\u270F\uFE0F</button><span class="to${isRun(e)?' wr':''}">&rarr; ${et(e)}${disc(e)?' <span class="mu">(riyat)</span>':''}</span><button class="xd" data-del="${e.id}" aria-label="Delete">\u{1F5D1}</button></div>`).join('')}</div><div>${hh(r.ms)}</div><div><b>${num(r.a)}</b></div><div>${num(r.b)}</div></div>`;
@@ -1723,6 +1722,7 @@ function rDetail(){
   <div class="kt"><div class="kr kh"><div>Tarikh</div><div>Tafseel</div><div>Ghantay</div><div>Rakam</div><div>Baqaya</div></div>
   ${body||'<div class="empty" style="padding:22px;border:0">Is muddat mein koi entry nahi.</div>'}
   <div class="kr tot"><div>${all?'Kul':'Total'}</div><div></div><div>${hh(all?k.ms:tms)}</div><div>${num(all?k.m:tam)}</div><div>${num(q.bq)}</div></div></div>
+  ${(()=>{const L=payments.filter(z=>z.customer_id===c.id&&!isRiy(z)).sort((a,b)=>new Date(b.paid_at)-new Date(a.paid_at))[0];return L?`<div class="mu lastj">\u{1F4B0} Aakhri jama: <b>${rs(L.amount)}</b> &middot; ${sd(ymd(new Date(L.paid_at)))}</div>`:''})()}
   ${payments.some(z=>z.customer_id===c.id)?`<button class="btn s" id="jhBtn" style="margin:0 0 10px"><span class="em">&#128176;</span> Jama ki list (theek / delete)</button>`:''}
   <button class="btn s" id="shotBtn" style="margin:0 0 10px"><span class="em">📷</span> Tasveer gallery mein save karein</button>
   <div class="two2"><button class="btn s" id="eC">\u270F\uFE0F Naam / rate / rang / emoji badlein</button><button class="btn d" id="dC">Banda hatayen</button></div>`;
@@ -1987,7 +1987,7 @@ $('#ryDel').onclick=()=>{
 </script>
 <script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='smooth2-10dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='jama-date-12dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();

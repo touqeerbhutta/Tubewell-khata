@@ -315,3 +315,6 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 .card[data-p].riy{border-left-color:#f59e0b}
 @media (prefers-color-scheme:dark){.kr.pay.riy .kd,.kr.pay.riy b{color:#fbbf24}
 }
+
+.lastj{margin:-2px 2px 10px;font-size:13.5px}
+.lastj b{color:var(--ink)}
