@@ -1907,7 +1907,6 @@ const ACC=[['teal','#0a5f6e','Teal'],['blue','#1d4fbf','Neela'],['green','#14804
 const lookGet=()=>{try{return JSON.parse(localStorage.getItem('tk_look')||'{}')}catch(e){return{}}};
 function lookApply(){
   const L=lookGet(), h=document.documentElement;
-  if(L.theme==='newyear') h.setAttribute('data-theme','newyear'); else h.removeAttribute('data-theme');
   if(L.acc&&L.acc!=='teal') h.setAttribute('data-acc',L.acc); else h.removeAttribute('data-acc');
   if(L.dens==='compact') h.setAttribute('data-dens','compact'); else h.removeAttribute('data-dens');
   if(L.bg==='waves') h.setAttribute('data-bg','waves'); else h.removeAttribute('data-bg');
@@ -1916,19 +1915,18 @@ function lookApply(){
 const _rsLook=rSettings;
 rSettings=function(){
   _rsLook();
-  const L=lookGet(), acc=L.acc||'teal', dens=L.dens||'comfy', bg=L.bg||'plain', theme=L.theme||'normal';
+  const L=lookGet(), acc=L.acc||'teal', dens=L.dens||'comfy', bg=L.bg||'plain';
   $('#main').insertAdjacentHTML('afterbegin',`<div class="card" id="lkCard"><b>\u{1F3A8} Look aur rang</b>
   <div class="mu">App ka rang chunein. Har banday ka apna rang aur emoji: banday ka khata kholein, uske avatar ke paas 🎨 dabayen.</div>
   <div class="sws">${ACC.map(([k,c,n])=>`<button type="button" class="sw ${acc===k?'on':''}" data-lacc="${k}" style="--sw:${c}" aria-label="${n}"></button>`).join('')}</div>
   <label>Card ka andaaz</label>
   <div class="chips"><button data-ldens="comfy" class="${dens==='comfy'?'on':''}">Aaram wala</button><button data-ldens="compact" class="${dens==='compact'?'on':''}">Compact</button></div>
   <label style="margin-top:12px;display:block">Background</label>
-  <div class="chips"><button data-lbg="plain" class="${bg==='plain'?'on':''}">Saada</button><button data-lbg="waves" class="${bg==='waves'?'on':''}">Pani ki lehrein</button></div><label style="margin-top:12px;display:block">Seasonal theme</label><div class="chips"><button data-ltheme="normal" class="${theme==='normal'?'on':''}">Normal</button><button data-ltheme="newyear" class="${theme==='newyear'?'on':''}">🎊 New Year</button></div></div>`);
+  <div class="chips"><button data-lbg="plain" class="${bg==='plain'?'on':''}">Saada</button><button data-lbg="waves" class="${bg==='waves'?'on':''}">Pani ki lehrein</button></div></div>`);
   const save=(k,v)=>{const o=lookGet();o[k]=v;localStorage.setItem('tk_look',JSON.stringify(o));lookApply();rSettings()};
   document.querySelectorAll('[data-lacc]').forEach(b=>b.onclick=()=>save('acc',b.dataset.lacc));
   document.querySelectorAll('[data-ldens]').forEach(b=>b.onclick=()=>save('dens',b.dataset.ldens));
   document.querySelectorAll('[data-lbg]').forEach(b=>b.onclick=()=>save('bg',b.dataset.lbg));
-  document.querySelectorAll('[data-ltheme]').forEach(b=>b.onclick=()=>save('theme',b.dataset.ltheme));
 };
 lookApply();
 
