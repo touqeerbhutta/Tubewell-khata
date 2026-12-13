@@ -2062,39 +2062,4 @@ try{boot()}catch(e){window.__errs.push('boot: '+e.message)}
 
 </script>
 <link rel="stylesheet" href="ui.css">
-
-<script>
-/* New Year celebration layer: CSS-only animation after one-time DOM setup. */
-(function(){
-  try {
-    if(document.getElementById('ny-celebration')) return;
-    var header=document.querySelector('header');
-    if(header && !document.getElementById('ny-banner')){
-      var banner=document.createElement('div');
-      banner.id='ny-banner'; banner.className='ny-banner';
-      banner.innerHTML='<span class="ny-crown">✦</span> 🎆 HAPPY NEW YEAR 2027 🎊 <span class="ny-crown">✦</span>';
-      header.insertAdjacentElement('afterend',banner);
-    }
-    var layer=document.createElement('div');
-    layer.id='ny-celebration'; layer.className='ny-celebration';
-    layer.setAttribute('aria-hidden','true');
-    for(var i=0;i<26;i++){
-      var p=document.createElement('i'); p.className='ny-confetti';
-      p.style.left=(Math.random()*100)+'%';
-      p.style.animationDelay=(-Math.random()*12)+'s';
-      p.style.animationDuration=(8+Math.random()*8)+'s';
-      p.style.setProperty('--ny-drift',((Math.random()*120)-60)+'px');
-      p.style.setProperty('--ny-spin',(Math.random()*900+360)+'deg');
-      p.style.setProperty('--ny-hue',(Math.random()*360)+'deg');
-      layer.appendChild(p);
-    }
-    for(var j=0;j<4;j++){
-      var f=document.createElement('i'); f.className='ny-burst ny-burst-'+j;
-      layer.appendChild(f);
-    }
-    document.body.appendChild(layer);
-  } catch(e) { /* celebration must never block the app */ }
-})();
-</script>
-
 </body></html>
