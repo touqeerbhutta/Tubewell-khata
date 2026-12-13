@@ -318,3 +318,14 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 
 .lastj{margin:-2px 2px 10px;font-size:13.5px}
 .lastj b{color:var(--ink)}
+
+
+/* New Year seasonal look: optional, reversible from Settings > Look aur rang */
+html[data-theme=newyear]{--a1:#14264b;--a2:#203d70;--a3:#d7ad52;--a3h:#f0ca72;--ar3:215,173,82}
+html[data-theme=newyear] body{background:linear-gradient(155deg,#101b35 0%,#18294a 48%,#263c60 100%);color:#f6f0df}
+html[data-theme=newyear] :is(.card,.sheet,.modal .sheet,.stat,.kchip,.lnk){background:#1d2d4b;color:#f6f0df;border-color:rgba(231,195,112,.25)}
+html[data-theme=newyear] :is(.mu,.muted,.sub){color:#c5cde0}
+html[data-theme=newyear] header{background:linear-gradient(120deg,#101b35,#29436d)!important;border-bottom:1px solid rgba(231,195,112,.45)}
+html[data-theme=newyear] :is(button.btn,.fab){background:linear-gradient(135deg,#c49a43,#f0cf7c)!important;color:#18233b!important}
+html[data-theme=newyear] input,html[data-theme=newyear] select,html[data-theme=newyear] textarea{background:#14223d;color:#fff;border-color:#53678a}
+html[data-theme=newyear] .sw.on,html[data-theme=newyear] .chips button.on{outline:2px solid #e7c370}
