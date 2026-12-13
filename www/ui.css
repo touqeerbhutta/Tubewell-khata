@@ -319,13 +319,95 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 .lastj{margin:-2px 2px 10px;font-size:13.5px}
 .lastj b{color:var(--ink)}
 
+/* ================= NEW YEAR 2027: FULL CELEBRATION MODE ================= */
+html[data-theme=newyear]{
+  --a1:#25105f;--a2:#51218a;--a3:#ffd76a;--a3h:#fff0a8;--ar3:255,215,106;
+  --p:#8b39c9;--soft:#f4e8ff;--bg:#100b2a;--ink:#fff8e8;--mu:#d4c5ef;--ln:#60418b;
+  color-scheme:dark;
+}
+html[data-theme=newyear] body{
+  color:#fff8e8;
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(255,75,170,.25),transparent 32%),
+    radial-gradient(ellipse at 88% 20%,rgba(52,198,255,.22),transparent 30%),
+    radial-gradient(ellipse at 50% 100%,rgba(255,190,55,.18),transparent 42%),
+    linear-gradient(145deg,#100826 0%,#21104c 48%,#101b43 100%);
+}
+html[data-theme=newyear] header{
+  background:linear-gradient(105deg,#25094e,#5c168a 42%,#172b67 78%,#8a285f)!important;
+  border-bottom:1px solid rgba(255,220,130,.7);
+  box-shadow:0 5px 28px rgba(255,85,190,.25),0 2px 0 rgba(255,222,130,.28);
+}
+html[data-theme=newyear] header h1{text-shadow:0 0 14px rgba(255,226,145,.7)}
+html[data-theme=newyear] :is(.card,.sheet,.modal .sheet,.stat,.kchip,.lnk){
+  background:linear-gradient(145deg,rgba(49,31,91,.96),rgba(25,30,77,.96));
+  color:#fff8e8;border-color:rgba(255,211,113,.34);
+  box-shadow:0 8px 25px rgba(5,3,25,.22),inset 0 1px 0 rgba(255,255,255,.06);
+}
+html[data-theme=newyear] :is(.mu,.muted,.sub,label){color:#d8c8f2}
+html[data-theme=newyear] .hero{
+  position:relative;overflow:hidden;
+  background:linear-gradient(115deg,#b52d83 0%,#6925b5 42%,#174f9d 100%);
+  border:1px solid rgba(255,225,145,.72);
+  box-shadow:0 10px 32px rgba(164,47,183,.38),inset 0 1px 0 rgba(255,255,255,.28);
+}
+html[data-theme=newyear] .hero::before{
+  content:'✦  ✧  ✦  ✧  ✦';position:absolute;right:10px;top:8px;
+  color:#ffe58a;letter-spacing:8px;font-size:19px;opacity:.9;
+  text-shadow:0 0 12px #ffdc73;animation:ny-twinkle 2s ease-in-out infinite alternate;
+}
+html[data-theme=newyear] .big{color:#fff2b7;text-shadow:0 0 18px rgba(255,216,105,.55)}
+html[data-theme=newyear] :is(button.btn,.fab){
+  background:linear-gradient(115deg,#ffcf55,#ff8b58 48%,#ec4fa5)!important;
+  color:#321044!important;border:1px solid rgba(255,245,190,.8)!important;
+  box-shadow:0 5px 18px rgba(255,116,105,.3),inset 0 1px 0 #fff8d7;
+}
+html[data-theme=newyear] .fab{background:linear-gradient(115deg,#ffe16d,#ff9a50,#ed55ac)!important}
+html[data-theme=newyear] nav{
+  background:linear-gradient(100deg,#190d3d,#2a1558,#18234f);
+  border-top:1px solid rgba(255,215,106,.65);box-shadow:0 -6px 24px rgba(7,4,30,.3);
+}
+html[data-theme=newyear] nav button{color:#cdbce9}
+html[data-theme=newyear] nav button.on{color:#ffe27a;text-shadow:0 0 12px rgba(255,220,100,.8)}
+html[data-theme=newyear] :is(input,select,textarea){background:#1b1745;color:#fff;border-color:#7554a5}
+html[data-theme=newyear] input::placeholder,html[data-theme=newyear] textarea::placeholder{color:#bca9dc}
+html[data-theme=newyear] :is(.sw.on,.chips button.on){outline:2px solid #ffdf72;box-shadow:0 0 14px rgba(255,214,96,.42)}
+html[data-theme=newyear] .chips button{background:#38215f;color:#fff0c6;border-color:#8060a8}
+html[data-theme=newyear] .ny-banner{
+  display:block;margin:9px 12px 2px;padding:10px 8px;text-align:center;border-radius:14px;
+  color:#351044;font-weight:1000;letter-spacing:1.2px;font-size:13px;
+  background:linear-gradient(100deg,#ffe27a,#ff9e68,#ff75b8,#a78bff,#75dfff,#ffe27a);
+  background-size:250% 100%;border:1px solid #fff0b0;
+  box-shadow:0 4px 22px rgba(255,117,184,.32),inset 0 1px 0 #fff;
+  animation:ny-rainbow 7s linear infinite,ny-glow 2.4s ease-in-out infinite alternate;
+}
+.ny-banner{display:none}
+.ny-crown{color:#fff;font-size:16px;text-shadow:0 0 8px #fff}
+.ny-celebration{display:none;position:fixed;inset:0;z-index:4;overflow:hidden;pointer-events:none}
+html[data-theme=newyear] .ny-celebration{display:block}
+.ny-confetti{position:absolute;top:-24px;width:7px;height:13px;border-radius:2px;
+  background:linear-gradient(135deg,hsl(var(--ny-hue),100%,72%),#fff0a6);
+  box-shadow:0 0 8px rgba(255,255,255,.38);opacity:.85;
+  animation:ny-fall linear infinite;will-change:transform}
+.ny-confetti:nth-child(3n){width:5px;height:5px;border-radius:50%}
+.ny-confetti:nth-child(4n){width:4px;height:16px}
+.ny-burst{position:absolute;width:5px;height:5px;border-radius:50%;opacity:0;
+  background:#fff4ae;--spark:#ffe17b;
+  box-shadow:0 -42px var(--spark),21px -36px #ff80c8,36px -21px var(--spark),42px 0 #7ce8ff,
+  36px 21px #ff80c8,21px 36px var(--spark),0 42px #7ce8ff,-21px 36px var(--spark),
+  -36px 21px #ff80c8,-42px 0 var(--spark),-36px -21px #7ce8ff,-21px -36px var(--spark);
+  animation:ny-boom 3.8s ease-out infinite;will-change:transform,opacity}
+.ny-burst-0{left:17%;top:24%;--spark:#ffe17b;animation-delay:.2s}
+.ny-burst-1{left:78%;top:31%;--spark:#ff83c7;animation-delay:1.4s;transform:scale(.8)}
+.ny-burst-2{left:53%;top:13%;--spark:#8beaff;animation-delay:2.5s;transform:scale(.65)}
+.ny-burst-3{left:88%;top:64%;--spark:#b9ff91;animation-delay:3.1s;transform:scale(.7)}
+@keyframes ny-fall{0%{transform:translate3d(0,-5vh,0) rotate(0);opacity:0}8%{opacity:.9}90%{opacity:.85}100%{transform:translate3d(var(--ny-drift),110vh,0) rotate(var(--ny-spin));opacity:0}}
+@keyframes ny-boom{0%,8%{opacity:0;transform:scale(.08)}18%{opacity:1;transform:scale(.65)}65%{opacity:.8;transform:scale(1.25)}100%{opacity:0;transform:scale(1.8)}}
+@keyframes ny-twinkle{from{opacity:.55;transform:scale(.94)}to{opacity:1;transform:scale(1.05)}}
+@keyframes ny-rainbow{to{background-position:250% 0}}
+@keyframes ny-glow{from{box-shadow:0 4px 14px rgba(255,117,184,.22)}to{box-shadow:0 4px 26px rgba(255,215,106,.55)}}
+/* Keep celebration smooth on low-memory phones and respect reduced-motion settings. */
+html.lite .ny-confetti{animation-duration:18s!important;opacity:.5}
+html.lite .ny-burst{animation-duration:5.5s!important}
+@media(prefers-reduced-motion:reduce){.ny-confetti,.ny-burst,.ny-banner,.ny-crown,html[data-theme=newyear] .hero::before{animation:none!important}}
 
-/* New Year seasonal look: optional, reversible from Settings > Look aur rang */
-html[data-theme=newyear]{--a1:#14264b;--a2:#203d70;--a3:#d7ad52;--a3h:#f0ca72;--ar3:215,173,82}
-html[data-theme=newyear] body{background:linear-gradient(155deg,#101b35 0%,#18294a 48%,#263c60 100%);color:#f6f0df}
-html[data-theme=newyear] :is(.card,.sheet,.modal .sheet,.stat,.kchip,.lnk){background:#1d2d4b;color:#f6f0df;border-color:rgba(231,195,112,.25)}
-html[data-theme=newyear] :is(.mu,.muted,.sub){color:#c5cde0}
-html[data-theme=newyear] header{background:linear-gradient(120deg,#101b35,#29436d)!important;border-bottom:1px solid rgba(231,195,112,.45)}
-html[data-theme=newyear] :is(button.btn,.fab){background:linear-gradient(135deg,#c49a43,#f0cf7c)!important;color:#18233b!important}
-html[data-theme=newyear] input,html[data-theme=newyear] select,html[data-theme=newyear] textarea{background:#14223d;color:#fff;border-color:#53678a}
-html[data-theme=newyear] .sw.on,html[data-theme=newyear] .chips button.on{outline:2px solid #e7c370}
