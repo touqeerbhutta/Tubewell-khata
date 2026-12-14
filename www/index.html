@@ -2277,14 +2277,40 @@ function showCloudHome(){
 }
 
 function enterCloudModule(){
+  if(cloudModuleOpen) return;
+  const home = document.getElementById('spaceHome');
+  const app = document.getElementById('app');
+  const circle = document.getElementById('csTubewell');
+
+  if(!home || !app || !circle) return;
+
   cloudModuleOpen = true;
-  document.getElementById('spaceHome').hidden = true;
-  document.getElementById('app').hidden = false;
-  view = 'khata';
-  cid = null;
-  flt = 'all';
-  render();
-  window.scrollTo(0,0);
+  circle.classList.add('cs-launching');
+  home.classList.add('cs-transition-out');
+
+  setTimeout(()=>{
+    home.hidden = true;
+    home.classList.remove('cs-transition-out');
+    circle.classList.remove('cs-launching');
+
+    app.classList.add('cs-app-enter');
+    app.hidden = false;
+    view = 'khata';
+    cid = null;
+    flt = 'all';
+    render();
+    window.scrollTo(0,0);
+
+    requestAnimationFrame(()=>{
+      requestAnimationFrame(()=>{
+        app.classList.add('cs-app-ready');
+      });
+    });
+
+    setTimeout(()=>{
+      app.classList.remove('cs-app-enter','cs-app-ready');
+    },650);
+  },380);
 }
 
 document.getElementById('csTubewell').onclick = enterCloudModule;
