@@ -204,19 +204,21 @@ main>*{animation:none!important}
 <script>
 window.__errs=window.__errs||[];
 setTimeout(function chk(){
-  var a=document.getElementById('app'),u=document.getElementById('auth');
-  if(!(a&&u&&a.hidden&&u.hidden)) return;
+  var a=document.getElementById('app'),u=document.getElementById('auth'),h=document.getElementById('spaceHome');
+  if(!(a&&u&&a.hidden&&u.hidden&&(!h||h.hidden))) return;
   if(!window.__rescued&&typeof boot==='function'){window.__rescued=true;try{boot()}catch(e){window.__errs.push('rescue: '+e.message)}setTimeout(chk,2500);return}
   if(document.getElementById('errOv')) return;
   document.body.insertAdjacentHTML('beforeend','<div id="errOv" style="position:fixed;left:0;right:0;top:0;bottom:0;z-index:2000;background:#fff;color:#122428;padding:24px;font:15px system-ui;overflow:auto"><h3>App shuru nahi ho saki</h3><p>Aap ka data phone mein mehfooz ha. Neeche "Dobara koshish" dabayen. Phir bhi na khule to is ka screenshot bhej dein:</p><pre id="errPre" style="white-space:pre-wrap;background:#f2f5f7;padding:12px;border-radius:10px;font-size:12px"></pre><button onclick="location.reload()" style="width:100%;padding:14px;border:0;border-radius:14px;background:#0a5f6e;color:#fff;font-size:16px;font-weight:700">Dobara koshish</button></div>');
   document.getElementById('errPre').textContent=(window.__errs.join('\n')||'koi error nahi mila')+'\nonline='+navigator.onLine;
 },6000);
-setInterval(function(){var o=document.getElementById('errOv'),a=document.getElementById('app'),u=document.getElementById('auth');if(o&&((a&&!a.hidden)||(u&&!u.hidden)))o.remove()},1000);
+setInterval(function(){var o=document.getElementById('errOv'),a=document.getElementById('app'),u=document.getElementById('auth'),h=document.getElementById('spaceHome');if(o&&((a&&!a.hidden)||(u&&!u.hidden)||(h&&!h.hidden)))o.remove()},1000);
 </script>
 
 </head>
 <body>
-<div id="splash"><div class="spw">
+<div id="splash">
+<!-- CLOUD SPACE POSTER IMAGE -->
+<img id="cloudSplashPoster" src="cloud-space-poster.png?v=1" alt="Cloud Space by Touqeer"><div class="spw">
 <div class="spl"><svg viewBox="0 0 76 76" aria-hidden="true">
 <defs><clipPath id="spdc"><path d="M38 7C38 7 13 34 13 50a25 25 0 0 0 50 0C63 34 38 7 38 7Z"/></clipPath>
 <linearGradient id="spdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4eef4"/></linearGradient></defs>
@@ -1297,6 +1299,66 @@ const OTA_URL='https://touqeerbhutta.github.io/Tubewell-khata/version.json';
 const UP=(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorUpdater)||null;
 let otaInfo=null, otaBusy=false, otaBundle=null;
 document.head.insertAdjacentHTML('beforeend','<style>#otaBar{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#0a5f6e;color:#fff;padding:12px 14px;border-radius:18px;box-shadow:0 10px 28px #0006;transform:translateY(300%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s,visibility 0s .45s;font-weight:600}#otaBar.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s,visibility 0s}#otaBar button{background:#fff;color:#0a5f6e;border:0;border-radius:12px;padding:9px 14px;font-weight:700;width:auto;margin:0}#otaBar button:disabled{opacity:.7}</style>');
+
+/* Premium real OTA download progress */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#otaProgress[hidden]{display:none!important}
+#otaProgress{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:22px;background:#061522c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#otaProgress .op-card{width:100%;max-width:340px;padding:30px 24px 25px;border:1px solid #73d9f044;border-radius:28px;text-align:center;color:#edfaff;background:linear-gradient(145deg,#102d43,#091a2c);box-shadow:0 25px 80px #0009,inset 0 1px #ffffff20}
+#otaProgress .op-icon{width:58px;height:58px;margin:0 auto 17px;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#155d7c,#12334d);border:1px solid #79ddff55;font-size:27px;box-shadow:0 0 30px #18bde633}
+#otaProgress .op-title{font-size:19px;font-weight:850;letter-spacing:.4px}
+#otaProgress .op-sub{margin-top:7px;color:#9ab9ca;font-size:12px}
+#otaProgress .op-ring{--progress:0;width:126px;height:126px;margin:25px auto 18px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#38c9f1 calc(var(--progress)*1%),#ffffff16 0);position:relative;box-shadow:0 0 28px #20bce52b}
+#otaProgress .op-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#10283d;border:1px solid #9ae7ff24}
+#otaProgress .op-percent{position:relative;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
+#otaProgress .op-track{height:7px;border-radius:20px;background:#ffffff18;overflow:hidden}
+#otaProgress .op-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#168bdc,#55e2f4);transition:width .2s ease;box-shadow:0 0 12px #43d7ff88}
+#otaProgress .op-status{margin-top:15px;color:#a9c9da;font-size:11px;font-weight:700;letter-spacing:1px}
+@media(prefers-reduced-motion:no-preference){#otaProgress .op-icon{animation:opPulse 1.8s ease-in-out infinite}@keyframes opPulse{50%{box-shadow:0 0 38px #18bde666}}}
+</style>`);
+document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
+ <div class="op-card">
+  <div class="op-icon">☁</div>
+  <div class="op-title">Updating Cloud Space</div>
+  <div class="op-sub">Naya version download ho raha hai</div>
+  <div class="op-ring" id="opRing"><div class="op-percent" id="opPercent">0%</div></div>
+  <div class="op-track"><div class="op-fill" id="opFill"></div></div>
+  <div class="op-status" id="opStatus">PREPARING DOWNLOAD</div>
+ </div>
+</div>`);
+function otaProgressShow(){
+  const e=document.getElementById('otaProgress');
+  if(e)e.hidden=false;
+}
+function otaProgressSet(n){
+  const v=Math.max(0,Math.min(100,Math.round(Number(n)||0)));
+  const r=document.getElementById('opRing'),p=document.getElementById('opPercent'),f=document.getElementById('opFill'),t=document.getElementById('opStatus');
+  if(r)r.style.setProperty('--progress',v);
+  if(p)p.textContent=v+'%';
+  if(f)f.style.width=v+'%';
+  if(t)t.textContent=v>=100?'DOWNLOAD COMPLETE':'DOWNLOADING UPDATE';
+}
+function otaProgressHide(){
+  const e=document.getElementById('otaProgress');
+  if(e)e.hidden=true;
+}
+if(UP){
+  UP.addListener('download',e=>{
+    otaProgressShow();
+    otaProgressSet(e&&e.percent);
+  }).catch(e=>console.warn('OTA progress listener:',e));
+  UP.addListener('downloadComplete',()=>{
+    otaProgressShow();
+    otaProgressSet(100);
+    setTimeout(otaProgressHide,1800);
+  }).catch(()=>{});
+  UP.addListener('downloadFailed',()=>{
+    const t=document.getElementById('opStatus');
+    if(t)t.textContent='DOWNLOAD FAILED';
+    setTimeout(otaProgressHide,2500);
+  }).catch(()=>{});
+}
+
 document.body.insertAdjacentHTML('beforeend','<div id="otaBar"><span id="otaT">Naya update mil gaya</span><button id="otaB">Update karein</button></div>');
 if(UP) setTimeout(()=>{try{UP.notifyAppReady()}catch(e){}},1500);
 
