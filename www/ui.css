@@ -498,3 +498,78 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 #splash{position:fixed!important;inset:0!important;padding:0!important;overflow:hidden!important;background:#061522!important;z-index:9999!important}
 #splash>.spw{display:none!important}
 #cloudSplashPoster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+
+
+/* CLOUD SPACE LIGHT/DARK THEME UPDATE */
+#splash{background:#071522!important;padding:0!important}
+#cloudSplashPoster{
+ position:absolute!important;inset:0!important;width:100%!important;
+ height:100%!important;object-fit:contain!important;object-position:center!important;
+ display:block!important
+}
+@media(prefers-color-scheme:light){
+ #splash{background:#fff!important}
+ #spaceHome{
+  color:#172b3d!important;
+  background:radial-gradient(ellipse at 50% 0%,#e7f5ff,transparent 52%),
+  linear-gradient(160deg,#fff,#f5f9fd 55%,#edf4fa)!important
+ }
+ #spaceHome:before{
+  opacity:.10!important;
+  background-image:radial-gradient(#39769b .7px,transparent .7px)!important
+ }
+ #spaceHome .cs-cloud{
+  color:#087da8!important;background:linear-gradient(145deg,#fff,#eaf5fc)!important;
+  border-color:#b9d9eb!important;box-shadow:0 5px 22px #376d8b18!important
+ }
+ #spaceHome .cs-name{color:#142f45!important}
+ #spaceHome .cs-tag,#spaceHome .cs-section{color:#71899c!important}
+ #spaceHome .cs-founder{color:#71899c!important}
+ #spaceHome .cs-founder b{color:#173b58!important;text-shadow:none!important}
+ #spaceHome .cs-module{
+  color:#18354b!important;background:linear-gradient(145deg,#fff,#f7fbff)!important;
+  border-color:#dce8f1!important;box-shadow:0 8px 24px #234b6810!important
+ }
+ #spaceHome .cs-module:active{background:#e8f4fc!important;border-color:#80bde0!important}
+ #spaceHome .cs-mini-icon{
+  background:linear-gradient(145deg,#eaf6ff,#dceefa)!important;
+  border-color:#c5dfef!important;box-shadow:0 4px 14px #234b6815!important
+ }
+ #spaceHome .cs-module small{color:#71899c!important}
+ #spaceHome .cs-footer{color:#8297a8!important}
+}
+#spaceHome .cs-wrap{box-sizing:border-box;min-height:100%}
+@media(max-height:700px){
+ #spaceHome{padding-top:calc(env(safe-area-inset-top) + 18px)!important}
+ #spaceHome .cs-brand{margin-bottom:25px!important}
+ #spaceHome .cs-grid{margin-top:28px!important}
+ #spaceHome .cs-main-circle{width:190px;height:190px}
+}
+
+
+/* CLOUD SPACE POSTER FULLSCREEN FIX */
+#splash{
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+  min-height:100%!important;
+  padding:0!important;
+  margin:0!important;
+  overflow:hidden!important;
+  background:#071522!important;
+}
+#cloudSplashPoster{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+}
+#splash>.sp-by{
+  display:none!important;
+}
+@media(prefers-color-scheme:light){
+  #splash{background:#fff!important}
+}
