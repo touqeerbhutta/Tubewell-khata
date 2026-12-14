@@ -227,6 +227,52 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
 <div class="sp-t">Tubewell Khata</div><div class="sp-s">Pani ka hisaab, ab aasaan</div></div>
 <div class="sp-by"><span>MADE BY</span><b>TOUQEER</b></div></div>
 
+
+<!-- CLOUD SPACE DASHBOARD -->
+<div id="spaceHome" hidden>
+  <div class="cs-wrap">
+    <div class="cs-brand">
+      <div class="cs-cloud">☁</div>
+      <div class="cs-name">CLOUD SPACE</div>
+      <div class="cs-tag">YOUR PERSONAL DIGITAL SPACE</div>
+      <div class="cs-founder">
+        <span>MADE BY</span>
+        <b>TOUQEER</b>
+        <svg class="cs-verified" viewBox="0 0 24 24" aria-label="Verified">
+          <circle cx="12" cy="12" r="11" fill="#1689f8"/>
+          <path d="m7 12.2 3.2 3.1L17.5 8" fill="none"
+            stroke="white" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="cs-section">YOUR SPACE</div>
+
+    <button id="csTubewell" class="cs-main-circle" type="button">
+      <span class="cs-drop">💧</span>
+      <b>Tubewell</b>
+      <b>Khata</b>
+      <small>Open app →</small>
+    </button>
+
+    <div class="cs-grid">
+      <button class="cs-module" id="csVault" type="button">
+        <span class="cs-mini-icon">🔐</span>
+        <b>Secret Vault</b>
+        <small>Coming soon</small>
+      </button>
+      <button class="cs-module" id="csMore" type="button">
+        <span class="cs-mini-icon">✦</span>
+        <b>More Tools</b>
+        <small>Coming soon</small>
+      </button>
+    </div>
+
+    <div class="cs-footer">ONE SPACE · MANY POSSIBILITIES</div>
+  </div>
+</div>
+
 <div id="auth" hidden><div class="card">
 <div class="logo">💧</div>
 <h2 style="margin:0 0 2px;color:var(--p)">Tubewell Khata</h2>
@@ -238,7 +284,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
 </div></div>
 
 <div id="app" hidden>
-<header><button id="back" hidden>‹</button><div class="ttlw"><h1 id="ttl">Tubewell Khata</h1><div id="sub">Made by Touqeer</div></div><span id="stat" class="stat"></span><button id="bOut">Logout</button></header>
+<header><button id="back" hidden>‹</button><div class="ttlw"><h1 id="ttl">Tubewell Khata</h1><div id="sub">Made by Touqeer</div></div><span id="stat" class="stat"></span><button id="cloudHomeBtn" type="button" aria-label="Cloud Space Home">⌂</button><button id="bOut">Logout</button></header>
 <main id="main"></main>
 <button class="fab" id="fab">+ Nayi entry</button>
 <nav>
@@ -2140,6 +2186,67 @@ $('#bqSave').onclick=()=>{
 /* ---- shuru: upar ke extra hisson mein koi galti ho to bhi app khulni chahiye ---- */
 try{boot()}catch(e){window.__errs.push('boot: '+e.message)}
 
+/* CLOUD SPACE DASHBOARD */
+let cloudModuleOpen = false;
+
+function showCloudHome(){
+  const app = document.getElementById('app');
+  const auth = document.getElementById('auth');
+  const home = document.getElementById('spaceHome');
+  if(!app || !auth || !home || !auth.hidden) return;
+  cloudModuleOpen = false;
+  app.hidden = true;
+  home.hidden = false;
+  window.scrollTo(0,0);
+}
+
+function enterCloudModule(){
+  cloudModuleOpen = true;
+  document.getElementById('spaceHome').hidden = true;
+  document.getElementById('app').hidden = false;
+  view = 'khata';
+  cid = null;
+  flt = 'all';
+  render();
+  window.scrollTo(0,0);
+}
+
+document.getElementById('csTubewell').onclick = enterCloudModule;
+document.getElementById('csVault').onclick = () => toast('Secret Vault abhi develop hona baqi hai');
+document.getElementById('csMore').onclick = () => toast('Mazeed tools baad mein add honge');
+document.getElementById('cloudHomeBtn').onclick = showCloudHome;
+
+/* Login ke baad dashboard; login screen apni jagah rahegi */
+const cloudWatch = new MutationObserver(() => {
+  const app = document.getElementById('app');
+  const auth = document.getElementById('auth');
+  const home = document.getElementById('spaceHome');
+  if(!auth.hidden){
+    home.hidden = true;
+    return;
+  }
+  if(!app.hidden && !cloudModuleOpen) showCloudHome();
+});
+cloudWatch.observe(document.getElementById('app'), {attributes:true, attributeFilter:['hidden']});
+cloudWatch.observe(document.getElementById('auth'), {attributes:true, attributeFilter:['hidden']});
+
+if(document.getElementById('auth').hidden && !document.getElementById('app').hidden){
+  showCloudHome();
+}
+
+/* Android Back: Khata se Cloud Space */
+const cloudOldBack = goBack;
+goBack = function(){
+  const modalOpen = [...document.querySelectorAll('.modal')].some(m => !m.hidden);
+  if(modalOpen) return cloudOldBack();
+  if(cloudModuleOpen && view === 'khata'){
+    showCloudHome();
+    return true;
+  }
+  return cloudOldBack();
+};
+
+
 </script>
-<link rel="stylesheet" href="ui.css">
+<link rel="stylesheet" href="ui.css?v=cloud-premium-2">
 </body></html>
