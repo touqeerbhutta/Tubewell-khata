@@ -1343,26 +1343,28 @@ function otaProgressHide(){
   if(e)e.hidden=true;
 }
 if(UP){
-  UP.addListener('updaterEvent',event=>{
-    if(!event)return;
-    const type=event.type;
-    const data=event.data||{};
-    if(type==='download'){
-      otaProgressShow();
-      otaProgressSet(data.percent);
-    }else if(type==='downloadComplete'){
-      otaProgressShow();
-      otaProgressSet(100);
-      const t=document.getElementById('opStatus');
-      if(t)t.textContent='DOWNLOAD COMPLETE';
-      setTimeout(otaProgressHide,1800);
-    }else if(type==='downloadFailed'){
-      otaProgressShow();
-      const t=document.getElementById('opStatus');
-      if(t)t.textContent='DOWNLOAD FAILED';
-      setTimeout(otaProgressHide,2500);
-    }
-  }).catch(e=>console.warn('OTA unified listener:',e));
+  try{
+    UP.addListener('updaterEvent',event=>{
+      if(!event)return;
+      const type=event.type;
+      const data=event.data||{};
+      if(type==='download'){
+        otaProgressShow();
+        otaProgressSet(data.percent);
+      }else if(type==='downloadComplete'){
+        otaProgressShow();
+        otaProgressSet(100);
+        const t=document.getElementById('opStatus');
+        if(t)t.textContent='DOWNLOAD COMPLETE';
+        setTimeout(otaProgressHide,1800);
+      }else if(type==='downloadFailed'){
+        otaProgressShow();
+        const t=document.getElementById('opStatus');
+        if(t)t.textContent='DOWNLOAD FAILED';
+        setTimeout(otaProgressHide,2500);
+      }
+    });
+  }catch(e){console.warn('OTA unified listener:',e)}
 }
 
 document.body.insertAdjacentHTML('beforeend','<div id="otaBar"><span id="otaT">Naya update mil gaya</span><button id="otaB">Update karein</button></div>');
@@ -1852,6 +1854,8 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 .kt>.kr.tot{display:grid;grid-template-columns:56px 1fr 40px 62px 68px;border-radius:13px;margin-top:10px}
 </style>`);
 
+/* num formatter main script se available hai */
+
 function rDetail(){
   const c=customers.find(x=>x.id===cid);
   if(!c){view='khata';return render()}
@@ -2278,41 +2282,55 @@ function showCloudHome(){
 
 function enterCloudModule(){
   if(cloudModuleOpen) return;
-  const home = document.getElementById('spaceHome');
-  const app = document.getElementById('app');
-  const circle = document.getElementById('csTubewell');
+
+  const home=document.getElementById('spaceHome');
+  const app=document.getElementById('app');
+  const circle=document.getElementById('csTubewell');
 
   if(!home || !app || !circle) return;
 
-  cloudModuleOpen = true;
+  cloudModuleOpen=true;
   circle.classList.add('cs-launching');
   home.classList.add('cs-transition-out');
 
   setTimeout(()=>{
-    home.hidden = true;
+    home.hidden=true;
     home.classList.remove('cs-transition-out');
     circle.classList.remove('cs-launching');
 
+    app.hidden=false;
     app.classList.add('cs-app-enter');
-    app.hidden = false;
-    view = 'khata';
-    cid = null;
-    flt = 'all';
-    render();
+
+    view='khata';
+    cid=null;
+    flt='all';
+
+    let launchError=null;
+    try{
+      render();
+    }catch(e){
+      launchError=e;
+      try{window.__errs.push('Cloud launch render: '+(e.stack||e.message||e))}catch(x){}
+      const main=document.getElementById('main');
+      if(main){
+        main.innerHTML='<div class="card" style="margin:18px;padding:20px"><b>Khata screen load nahi ho saki.</b><p style="font-size:12px;opacity:.75">App Doctor report mein error check karein.</p><button class="btn" onclick="location.reload()">Reload app</button></div>';
+      }
+    }
+
     window.scrollTo(0,0);
 
     requestAnimationFrame(()=>{
       requestAnimationFrame(()=>{
         app.classList.add('cs-app-ready');
+        if(launchError) app.classList.remove('cs-app-enter');
       });
     });
 
     setTimeout(()=>{
       app.classList.remove('cs-app-enter','cs-app-ready');
-    },650);
+    },700);
   },380);
 }
-
 document.getElementById('csTubewell').onclick = enterCloudModule;
 document.getElementById('csVault').onclick = () => toast('Secret Vault abhi develop hona baqi hai');
 document.getElementById('csMore').onclick = () => toast('Mazeed tools baad mein add honge');
