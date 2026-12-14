@@ -1343,20 +1343,26 @@ function otaProgressHide(){
   if(e)e.hidden=true;
 }
 if(UP){
-  UP.addListener('download',e=>{
-    otaProgressShow();
-    otaProgressSet(e&&e.percent);
-  }).catch(e=>console.warn('OTA progress listener:',e));
-  UP.addListener('downloadComplete',()=>{
-    otaProgressShow();
-    otaProgressSet(100);
-    setTimeout(otaProgressHide,1800);
-  }).catch(()=>{});
-  UP.addListener('downloadFailed',()=>{
-    const t=document.getElementById('opStatus');
-    if(t)t.textContent='DOWNLOAD FAILED';
-    setTimeout(otaProgressHide,2500);
-  }).catch(()=>{});
+  UP.addListener('updaterEvent',event=>{
+    if(!event)return;
+    const type=event.type;
+    const data=event.data||{};
+    if(type==='download'){
+      otaProgressShow();
+      otaProgressSet(data.percent);
+    }else if(type==='downloadComplete'){
+      otaProgressShow();
+      otaProgressSet(100);
+      const t=document.getElementById('opStatus');
+      if(t)t.textContent='DOWNLOAD COMPLETE';
+      setTimeout(otaProgressHide,1800);
+    }else if(type==='downloadFailed'){
+      otaProgressShow();
+      const t=document.getElementById('opStatus');
+      if(t)t.textContent='DOWNLOAD FAILED';
+      setTimeout(otaProgressHide,2500);
+    }
+  }).catch(e=>console.warn('OTA unified listener:',e));
 }
 
 document.body.insertAdjacentHTML('beforeend','<div id="otaBar"><span id="otaT">Naya update mil gaya</span><button id="otaB">Update karein</button></div>');
@@ -1367,6 +1373,10 @@ async function otaCurrent(){
   try{const c=await UP.current();return (c.bundle&&c.bundle.version)||'builtin'}catch(e){return ''}
 }
 async function otaDl(){
+  otaProgressShow();
+  otaProgressSet(0);
+  const st=document.getElementById('opStatus');
+  if(st)st.textContent='PREPARING DOWNLOAD';
   const o={url:otaInfo.url,version:String(otaInfo.version)};
   if(otaInfo.checksum){
     try{return await UP.download(Object.assign({checksum:otaInfo.checksum},o))}
@@ -1407,6 +1417,10 @@ $('#otaB').onclick=async()=>{
   try{
     await flush();
     if(!otaBundle) otaBundle=await otaDl();
+    otaProgressShow();
+    otaProgressSet(100);
+    const st=document.getElementById('opStatus');
+    if(st)st.textContent='APPLYING UPDATE';
     await UP.set(otaBundle);
   }catch(e){otaBusy=false;b.disabled=false;b.textContent='Dobara koshish';{toast('Update nahi hua');alert('Update nahi hua: '+(e&&e.message||JSON.stringify(e)))}}
 };
