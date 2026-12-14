@@ -165,20 +165,37 @@ nav{background:#13242aee}
 
 </style>
 <style>
-#splash{position:fixed;inset:0;z-index:1000;background:#f7fbfc;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .25s}
+#splash{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f8fbff;color:#102b40;transition:opacity .3s}
 #splash.out{opacity:0;pointer-events:none}
-#splash::before{content:'';position:absolute;left:50%;top:40%;width:360px;height:360px;margin:-180px 0 0 -180px;border-radius:50%;background:radial-gradient(circle,rgba(18,160,182,.13),transparent 68%)}
-.spw{position:relative;display:flex;flex-direction:column;align-items:center}
-.spl{width:116px;height:116px;border-radius:30px;background:linear-gradient(145deg,#073f49,#0a6272 55%,#12a0b6);box-shadow:0 18px 40px rgba(10,95,110,.35),inset 0 1px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center}
-.spl svg{width:78px;height:78px;display:block}
-.sp-t{font:800 30px/1.1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#0a3f4a;margin-top:26px;letter-spacing:-.4px}
-.sp-s{font:500 14px system-ui,sans-serif;color:#5b7c84;margin-top:9px;letter-spacing:.2px}
-.sp-by{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:5px}
-.sp-by::before{content:'';width:34px;height:2px;border-radius:2px;background:rgba(10,95,110,.25);margin-bottom:9px}
-.sp-by span{font:600 10.5px system-ui,sans-serif;letter-spacing:3px;color:#7b9ba2}
-.sp-by b{font:800 15px system-ui,sans-serif;letter-spacing:4px;color:#0a5f6e}
-@media (prefers-color-scheme:dark){#splash{background:#0a1315}.sp-t{color:#e8f3f5}.sp-s{color:#8fa8ae}.sp-by span{color:#6f8c93}.sp-by b{color:#5fd0e6}.sp-by::before{background:rgba(95,208,230,.25)}}
-
+#splash:before,#splash:after{content:'';position:absolute;width:260px;height:260px;border-radius:50%;filter:blur(2px);pointer-events:none}
+#splash:before{background:radial-gradient(circle,#53c8e522,transparent 70%);top:-100px;right:-90px}
+#splash:after{background:radial-gradient(circle,#1689f822,transparent 70%);bottom:-120px;left:-100px}
+.spw{position:relative;z-index:1;display:flex;align-items:center;flex-direction:column;width:100%;padding:24px}
+.sp-logo{width:112px;height:112px;border-radius:34px;background:linear-gradient(145deg,#fff,#eaf6fc);border:1px solid #dcecf5;box-shadow:0 18px 48px #167ca522,inset 0 1px #fff;display:grid;place-items:center;animation:spFloat 3s ease-in-out infinite}
+.sp-logo svg{width:76px;height:76px}
+.sp-title{margin-top:27px;font:850 clamp(27px,8vw,36px)/1 system-ui,sans-serif;letter-spacing:1.5px;color:#17384e}
+.sp-title span{color:#168fc4}
+.sp-tag{margin-top:12px;font:600 10px system-ui;letter-spacing:2.2px;color:#78909e;text-align:center}
+.sp-line{width:130px;height:3px;border-radius:9px;background:#dceaf1;margin-top:35px;overflow:hidden}
+.sp-line i{display:block;width:42%;height:100%;border-radius:9px;background:linear-gradient(90deg,#168fc4,#65d8f0);animation:spLoad 1.5s ease-in-out infinite}
+.sp-loading{margin-top:12px;font:600 9px system-ui;letter-spacing:2px;color:#91a5b1}
+.sp-by{position:absolute;z-index:1;bottom:calc(32px + env(safe-area-inset-bottom));display:flex;align-items:center;flex-direction:column;gap:7px}
+.sp-by span{font:600 9px system-ui;letter-spacing:3px;color:#8da1ad}
+.sp-by b{display:flex;align-items:center;gap:7px;font:800 14px system-ui;letter-spacing:3px;color:#176d91}
+.sp-by svg{width:17px;height:17px}
+@keyframes spLoad{0%{transform:translateX(-140%)}100%{transform:translateX(340%)}}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(prefers-color-scheme:dark){
+#splash{background:#09151e;color:#edf7fc}
+.sp-logo{background:linear-gradient(145deg,#142b39,#10202c);border-color:#244353;box-shadow:0 18px 48px #0006,inset 0 1px #ffffff18}
+.sp-title{color:#edf7fc}
+.sp-title span{color:#59c9ed}
+.sp-tag{color:#91aab8}
+.sp-line{background:#203946}
+.sp-loading,.sp-by span{color:#718d9d}
+.sp-by b{color:#65c9e8}
+}
+@media(max-height:560px){.sp-logo{width:82px;height:82px;border-radius:25px}.sp-logo svg{width:58px;height:58px}.sp-title{margin-top:15px}.sp-line{margin-top:20px}}
 </style>
 <style>
 main>*{animation:none!important}
@@ -217,19 +234,84 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
 </head>
 <body>
 <div id="splash">
-<!-- CLOUD SPACE POSTER IMAGE -->
-<img id="cloudSplashPoster" src="cloud-space-poster.png?v=1" alt="Cloud Space by Touqeer"><div class="spw">
-<div class="spl"><svg viewBox="0 0 76 76" aria-hidden="true">
-<defs><clipPath id="spdc"><path d="M38 7C38 7 13 34 13 50a25 25 0 0 0 50 0C63 34 38 7 38 7Z"/></clipPath>
-<linearGradient id="spdg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d4eef4"/></linearGradient></defs>
-<path d="M38 7C38 7 13 34 13 50a25 25 0 0 0 50 0C63 34 38 7 38 7Z" fill="url(#spdg)"/>
-<g clip-path="url(#spdc)"><path d="M6 49q8-7 16 0t16 0 16 0 16 0V80H6Z" fill="#12a0b6"/><path d="M6 58q8-7 16 0t16 0 16 0 16 0V80H6Z" fill="#0a6272"/></g>
-<path d="M24 44c1-6 4-11 9-16" fill="none" stroke="#0a6272" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>
-</svg></div>
-<div class="sp-t">Tubewell Khata</div><div class="sp-s">Pani ka hisaab, ab aasaan</div></div>
-<div class="sp-by"><span>MADE BY</span><b>TOUQEER</b></div></div>
-
-
+  <div class="sp-orbit sp-orbit-one"></div>
+  <div class="sp-orbit sp-orbit-two"></div>
+  <div class="spw">
+    <div class="sp-emblem">
+      <div class="sp-emblem-inner">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M25 65h49a16 16 0 0 0 1-32 26 26 0 0 0-49-3A18 18 0 0 0 25 65Z"
+          fill="none" stroke="url(#spg)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="m36 49 11 11 21-23" fill="none" stroke="url(#spg)"
+          stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="spg" x1="20" y1="20" x2="80" y2="80">
+          <stop stop-color="#8ce7ff"/><stop offset="1" stop-color="#1688df"/></linearGradient></defs>
+        </svg>
+      </div>
+      <div class="sp-emblem-dot"></div>
+    </div>
+    <div class="sp-eyebrow">WELCOME TO YOUR WORLD</div>
+    <div class="sp-title">Cloud<span>Space</span></div>
+    <div class="sp-subtitle">Everything, beautifully connected.</div>
+    <div class="sp-progress"><i></i></div>
+    <div class="sp-loading">PREPARING YOUR EXPERIENCE</div>
+  </div>
+  <div class="sp-by">
+    <span>CRAFTED BY</span>
+    <b>TOUQEER <svg viewBox="0 0 24 24" aria-label="Verified">
+      <circle cx="12" cy="12" r="11" fill="#1689f8"/>
+      <path d="m7 12 3.2 3.1L17.5 8" fill="none" stroke="white"
+      stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg></b>
+  </div>
+</div>
+<style id="premium-splash-v2">
+#splash{background:#f5f8fc;color:#172b40;isolation:isolate;overflow:hidden}
+#splash:before{content:"";position:absolute;width:360px;height:360px;top:-190px;right:-120px;border-radius:50%;background:#80c9ff35;filter:blur(45px)}
+#splash:after{content:"";position:absolute;width:340px;height:340px;bottom:-210px;left:-120px;border-radius:50%;background:#8c9ffb28;filter:blur(50px)}
+#splash .spw{z-index:2;text-align:center}
+#splash .sp-emblem{width:126px;height:126px;border-radius:38px;padding:1px;background:linear-gradient(145deg,#fff,#b9d9ed);box-shadow:0 24px 65px #386d9925,0 4px 12px #376d9915;position:relative;margin-bottom:38px}
+#splash .sp-emblem-inner{width:100%;height:100%;border-radius:37px;background:linear-gradient(145deg,#fff,#edf5fb);display:grid;place-items:center}
+#splash .sp-emblem svg{width:86px;height:86px;filter:drop-shadow(0 5px 8px #1688df20)}
+#splash .sp-emblem-dot{position:absolute;width:13px;height:13px;border-radius:50%;background:#3bb8ee;right:10px;top:10px;border:3px solid #f5f8fc;box-shadow:0 0 15px #3bb8ee90}
+#splash .sp-eyebrow{font:700 9px system-ui;letter-spacing:3.5px;color:#8197a9;margin-bottom:13px}
+#splash .sp-title{font:800 clamp(37px,10vw,46px)/1 system-ui;letter-spacing:-2px;color:#182e43;margin:0}
+#splash .sp-title span{font-weight:400;color:#248bc4}
+#splash .sp-subtitle{font:400 13px system-ui;letter-spacing:.2px;color:#8194a4;margin-top:13px}
+#splash .sp-progress{height:2px;width:118px;background:#dce7ef;margin:38px auto 14px;border-radius:8px;overflow:hidden}
+#splash .sp-progress i{display:block;width:38%;height:100%;background:linear-gradient(90deg,#5dc9ed,#267acb);border-radius:8px;animation:spv2load 1.6s ease-in-out infinite}
+#splash .sp-loading{font:600 8px system-ui;letter-spacing:2.4px;color:#91a3b0}
+#splash .sp-by{bottom:calc(35px + env(safe-area-inset-bottom));gap:8px}
+#splash .sp-by span{font:600 8px system-ui;letter-spacing:3px;color:#91a3b0}
+#splash .sp-by b{font:800 13px system-ui;letter-spacing:3px;color:#397b9e}
+#splash .sp-by svg{width:17px;height:17px}
+#splash .sp-orbit{position:absolute;z-index:0;border:1px solid #8bbbd51c;border-radius:50%;pointer-events:none}
+#splash .sp-orbit-one{width:300px;height:300px}
+#splash .sp-orbit-two{width:390px;height:390px}
+@keyframes spv2load{0%{transform:translateX(-130%)}100%{transform:translateX(360%)}}
+@media(prefers-color-scheme:dark){
+#splash{background:#080f19;color:#edf6ff}
+#splash:before{background:#147dc52b}
+#splash:after{background:#4658b32b}
+#splash .sp-emblem{background:linear-gradient(145deg,#31546a,#172d40);box-shadow:0 24px 65px #0007}
+#splash .sp-emblem-inner{background:linear-gradient(145deg,#172b3c,#0d1a28)}
+#splash .sp-emblem-dot{border-color:#172b3c}
+#splash .sp-title{color:#eff7ff}
+#splash .sp-title span{color:#69c9f2}
+#splash .sp-eyebrow{color:#7894a8}
+#splash .sp-subtitle{color:#8ba2b5}
+#splash .sp-progress{background:#203446}
+#splash .sp-loading,#splash .sp-by span{color:#718da2}
+#splash .sp-by b{color:#75c8ed}
+#splash .sp-orbit{border-color:#8bbbd510}
+}
+@media(max-height:560px){
+#splash .sp-emblem{width:85px;height:85px;border-radius:27px;margin-bottom:18px}
+#splash .sp-emblem-inner{border-radius:26px}
+#splash .sp-emblem svg{width:60px;height:60px}
+#splash .sp-progress{margin-top:20px}
+}
+</style>
 <!-- CLOUD SPACE DASHBOARD -->
 <div id="spaceHome" hidden>
   <div class="cs-wrap">
@@ -448,15 +530,20 @@ async function loadAll(){
   await flush();
   if(Q.length) return render();
   const s0=_mseq;
-  const c=await sb.from('customers').select('*').order('name');
-  if(c.error) return render();
-  let all=[],from=0;
-  while(true){
+  const [c,first,pr]=await Promise.all([
+    sb.from('customers').select('*').order('name'),
+    sb.from('entries').select('*').order('start_at',{ascending:false}).range(0,999),
+    sb.from('payments').select('*').order('paid_at',{ascending:false})
+  ]);
+  if(c.error||first.error) return render();
+  let all=first.data||[],from=1000;
+  while(all.length>=from){
     const r=await sb.from('entries').select('*').order('start_at',{ascending:false}).range(from,from+999);
     if(r.error) return render();
-    all=all.concat(r.data); if(r.data.length<1000) break; from+=1000;
+    all=all.concat(r.data||[]);
+    if((r.data||[]).length<1000) break;
+    from+=1000;
   }
-  const pr=await sb.from('payments').select('*').order('paid_at',{ascending:false});
   if(pr.error&&isNet(pr.error)) return render();
   const newPay=pr.error?null:pr.data;
   if(_mseq!==s0||Q.length) return render();
@@ -688,14 +775,19 @@ if(AppP) AppP.addListener('backButton',()=>{
   document.addEventListener('touchcancel',end,{passive:true});
 })();
 
-/* ---- shuru ka screen: app tayyar hote hi (kam az kam 0.8 second) hat jata ha ---- */
+/* ---- Cloud Space splash: timer starts after first visible paint ---- */
 (function(){
   const s=document.getElementById('splash'); if(!s) return;
-  const t0=performance.now();
   const hide=()=>{if(!s.isConnected)return;s.classList.add('out');setTimeout(()=>s.remove(),300)};
-  const ready=()=>{const a=document.getElementById('app'),u=document.getElementById('auth');return (a&&!a.hidden)||(u&&!u.hidden)};
-  s.onclick=hide;
-  const iv=setInterval(()=>{ if(!s.isConnected){clearInterval(iv);return} const el=performance.now()-t0; if((ready()&&el>=800)||el>=3000){clearInterval(iv);hide()} },100);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    const t0=performance.now();
+    const ready=()=>{const a=document.getElementById('app'),u=document.getElementById('auth');return (a&&!a.hidden)||(u&&!u.hidden)};
+    const iv=setInterval(()=>{
+      if(!s.isConnected){clearInterval(iv);return}
+      const el=performance.now()-t0;
+      if((ready()&&el>=2500)||el>=4000){clearInterval(iv);hide()}
+    },100);
+  }));
 })();
 
 const _r3=render;
