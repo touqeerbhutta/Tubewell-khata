@@ -303,7 +303,8 @@ const grpE=()=>{if(!_grpE){_grpE=new Map();entries.forEach(e=>{let a=_grpE.get(e
 const cs=c=>{
   if(_inR&&_csM.has(c.id)) return _csM.get(c.id);
   const s=sum(_inR?(grpE().get(c.id)||[]):entries.filter(e=>e.customer_id===c.id)),o=+c.opening||0;
-  const r={ms:s.ms,n:s.m,o,m:s.m+o}; if(_inR) _csM.set(c.id,r); return r;
+  const f=fifoState(c);
+  const r={ms:f.ms,n:s.m,o,m:f.total}; if(_inR) _csM.set(c.id,r); return r;
 };
 
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;setTimeout(()=>e.hidden=true,2600)}
@@ -830,12 +831,35 @@ const riySet=()=>_riyC||(_riyC=(()=>{try{return new Set(JSON.parse(localStorage.
 const isRiy=z=>new Date(z.paid_at).getSeconds()===59||riySet().has(z.id);
 const payOrd=(a,b)=>(isRiy(b)-isRiy(a))||(new Date(a.paid_at)-new Date(b.paid_at));   // riyayat pehle, phir waqt ke hisaab se
 function riyMark(id){const s2=riySet();s2.add(id);_riyC=s2;try{localStorage.setItem('tk_riy',JSON.stringify([...s2].slice(-500)))}catch(e){}}
+const fifoState=c=>{
+  let credit=payments.filter(x=>x.customer_id===c.id&&x.applied)
+    .reduce((a,x)=>a+(Number(x.amount)||0),0);
+  let opening=Number(c.opening)||0;
+  if(opening<0){credit+=-opening;opening=0}
+  const openPaid=Math.min(opening,credit);
+  opening-=openPaid; credit-=openPaid;
+  const byEntry=new Map();
+  let entriesMoney=0,hours=0;
+  const es=entries.filter(e=>e.customer_id===c.id)
+    .slice().sort((a,b)=>(new Date(a.start_at)-new Date(b.start_at))||String(a.id).localeCompare(String(b.id)));
+  es.forEach(e=>{
+    const due=Math.max(0,Number(amt(e))||0);
+    const base=Math.max(0,Number(ms(e))||0);
+    const paid=Math.min(credit,due);
+    credit-=paid;
+    const remaining=Math.max(0,due-paid);
+    const remainingMs=due>0?Math.round(base*remaining/due):base;
+    byEntry.set(e.id,{amount:remaining,ms:remainingMs,paid});
+    entriesMoney+=remaining;
+    hours+=remainingMs;
+  });
+  return {byEntry,opening,entriesMoney,ms:hours,total:opening+entriesMoney-credit};
+};
 const ps=c=>{
   const k=cs(c),p=payments.filter(x=>x.customer_id===c.id),ap=p.filter(x=>x.applied);
   const pa=ap.reduce((a,x)=>a+x.amount,0), pp=p.filter(x=>!x.applied).reduce((a,x)=>a+x.amount,0);
   const riy=ap.filter(isRiy).reduce((a,x)=>a+x.amount,0);
-  const pms=ap.reduce((a,x)=>a+x.amount/(x.rate||c.rate||1)*3600000,0);
-  return{jama:pa+pp-riy,riy,pa,pp,bq:k.m-pa,bms:Math.max(0,k.ms-pms)};   // jama = sirf asli paise (riyayat nahi)
+  return{jama:pa+pp-riy,riy,pa,pp,bq:k.m,bms:Math.max(0,k.ms)};
 };
 
 /* ---- LIVE: chalte tubewell ka waqt aur paise khud badhte hain (sirf [data-lv] wale text badalte hain, poori screen dobara nahi banti) ---- */
@@ -1679,12 +1703,37 @@ const _rFast=render;
 render=function(){_inR=true;_grpE=null;_csM=new Map();try{_rFast()}finally{_inR=false;_grpE=null;_csM=null}liveSync()};
 
 /* ---- khate ki screen: tasveer jaisa jadwal (khoobsurat) ---- */
-document.head.insertAdjacentHTML('beforeend','<style>.khd{display:flex;align-items:center;gap:14px;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#08505d,#0f8aa0);box-shadow:0 12px 26px rgba(10,95,110,.28);margin-bottom:12px}.khd .av{width:64px;height:64px;font-size:26px;box-shadow:0 0 0 3px rgba(255,255,255,.55)}.khd b{display:block;font-size:22px}.khd span{display:block;font-size:13px;opacity:.92;margin-top:1px}.kb>div{border-radius:18px;padding:14px}.kb b{font-size:17px}.kb .hl{box-shadow:0 8px 18px rgba(10,95,110,.25)}.kr{grid-template-columns:56px 1fr 40px 62px 68px}.kd{font-weight:700}.rg{line-height:1.3;margin-bottom:3px}.rg .to{display:block;color:var(--mu)}.hint{font-size:12.5px;color:var(--mu);margin:0 4px 8px;line-height:1.5}.kt{box-shadow:0 8px 22px rgba(10,95,110,.12)}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.khd{display:flex;align-items:center;gap:14px;border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,#08505d,#0f8aa0);box-shadow:0 12px 26px rgba(10,95,110,.28);margin-bottom:12px}.khd .av{width:64px;height:64px;font-size:26px;box-shadow:0 0 0 3px rgba(255,255,255,.55)}.khd b{display:block;font-size:22px}.khd span{display:block;font-size:13px;opacity:.92;margin-top:1px}.kb>div{border-radius:18px;padding:14px}.kb b{font-size:17px}.kb .hl{box-shadow:0 8px 18px rgba(10,95,110,.25)}.kr{grid-template-columns:56px 1fr 40px 62px 68px}.kd{font-weight:700}.rg{line-height:1.3;margin-bottom:3px}.rg .entry-rem{grid-column:1/-1;display:block;white-space:normal;line-height:1.3;margin-top:3px;font-size:11px;color:var(--mu)}.rg .to{display:block;color:var(--mu)}.hint{font-size:12.5px;color:var(--mu);margin:0 4px 8px;line-height:1.5}.kt{box-shadow:0 8px 22px rgba(10,95,110,.12)}</style>');
+
+
+document.head.insertAdjacentHTML('beforeend',`<style>
+.kt{background:transparent;box-shadow:none;overflow:visible}
+.kt>.kr.kh{display:none}
+.tx-day{margin:0 0 12px}
+.tx-card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:13px;margin:0 0 9px;box-shadow:var(--sh);color:var(--p)}
+.tx-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.tx-top>span{font-size:11px;color:var(--mu)}
+.tx-time{font-size:12px;color:var(--mu);margin:9px 0}
+.tx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.tx-grid>div{background:var(--soft);border-radius:10px;padding:8px 6px;min-width:0}
+.tx-grid small{display:block;font-size:10px;color:var(--mu);margin-bottom:4px}
+.tx-grid b{display:block;font-size:12px;overflow-wrap:anywhere}
+.tx-grid .tx-rem{background:#15956816}
+.tx-grid .tx-rem b{color:var(--ok)}
+.tx-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:11px;color:var(--mu)}
+.tx-actions{display:flex;gap:6px}
+.tx-pay-amount{font-size:20px;font-weight:800;color:var(--ok);margin:10px 0 4px}
+.tx-payment.riy .tx-pay-amount{color:#b45309}
+.tx-pending{font-size:11px;color:var(--mu);margin-top:5px}
+.tx-balance{text-align:right;font-size:11px;color:var(--mu);padding:0 5px 8px}
+.tx-balance b{color:var(--p)}
+.kt>.kr.tot{display:grid;grid-template-columns:56px 1fr 40px 62px 68px;border-radius:13px;margin-top:10px}
+</style>`);
 
 function rDetail(){
   const c=customers.find(x=>x.id===cid);
   if(!c){view='khata';return render()}
-  const k=cs(c), q=ps(c), all=flt==='all', asc=localStorage.getItem('tk_sort')==='asc';
+  const k=cs(c), q=ps(c), fifo=fifoState(c), all=flt==='all', asc=localStorage.getItem('tk_sort')==='asc';
   const run=entries.find(e=>e.customer_id===c.id&&isRun(e));
   const rst=run?new Date(run.start_at).getTime():0, lv=(k,b)=>run?` data-lv="${k}" data-base="${b}" data-s="${rst}" data-r="${run.rate}"`:'';
   const today=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
@@ -1694,17 +1743,50 @@ function rDetail(){
   let bal=+c.opening||0; const rows=[];
   Object.keys(days).sort().forEach(d=>{
     const g=days[d], es=g.e.slice().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
-    if(es.length){const t=sum(es);bal+=t.m;rows.push({k:'e',d,es,ms:t.ms,a:t.m,b:bal})}
+    if(es.length){
+      const t=sum(es),adj=es.reduce((a,e)=>{
+        const x=fifo.byEntry.get(e.id)||{ms:ms(e),amount:amt(e)};
+        a.ms+=x.ms;a.amount+=x.amount;return a;
+      },{ms:0,amount:0});
+      bal+=t.m;rows.push({k:'e',d,es,ms:adj.ms,a:adj.amount,b:bal})
+    }
     g.p.slice().sort(payOrd).forEach(z=>{if(z.applied)bal-=z.amount;rows.push({k:'p',d,z,b:bal})});
   });
   const sel=rows.filter(r=>inFlt({start_at:r.d+'T12:00:00'}));
   const tms=sel.reduce((a,r)=>a+(r.ms||0),0), tam=sel.reduce((a,r)=>a+(r.k==='e'?r.a:0),0);
   const ord=asc?sel:sel.slice().reverse();   // ab jama ki saari rows (date aur rakam ke saath) dikhti hain
   const row=(r,i)=>{
-    const alt=i%2?' alt':'';
-    if(r.k==='e') return `<div class="kr${alt}"><div class="kd">${sd(r.d)}</div><div>${r.es.map(e=>`<div class="rg" data-e="${e.id}"><b>${tm(e.start_at)}</b><button class="xd xe" data-edit="${e.id}" aria-label="Edit">\u270F\uFE0F</button><span class="to${isRun(e)?' wr':''}">&rarr; ${et(e)}${disc(e)?' <span class="mu">(riyat)</span>':''}</span><button class="xd" data-del="${e.id}" aria-label="Delete">\u{1F5D1}</button></div>`).join('')}</div><div>${hh(r.ms)}</div><div><b>${num(r.a)}</b></div><div>${num(r.b)}</div></div>`;
-    if(isRiy(r.z)) return `<div class="kr pay riy${alt}" data-p="${r.z.id}"><div class="kd">${sd(r.d)}</div><div><b>\u{1F3F7}\uFE0F Riyayat</b></div><div></div><div><b>- ${num(r.z.amount)}</b></div><div>${num(r.b)}</div></div>`;
-    return `<div class="kr pay${alt}" data-p="${r.z.id}"><div class="kd">${sd(r.d)}</div><div><b>Jama pesay</b>${r.z.applied?'':'<br><span class="mu">(abhi minus nahi)</span>'}</div><div></div><div><b>${r.z.applied?'- ':''}${num(r.z.amount)}</b></div><div>${num(r.b)}</div></div>`;
+    if(r.k==='e'){
+      const cards=r.es.filter(e=>{const f=fifo.byEntry.get(e.id)||{amount:amt(e)};return f.amount>0.005}).map(e=>{
+        const f=fifo.byEntry.get(e.id)||{amount:amt(e),ms:ms(e),paid:0};
+        const original=amt(e),paid=Math.max(0,original-f.amount);
+        return `<article class="tx-card water">
+          <div class="tx-top"><b>💧 Pani ki entry</b><span>${sd(r.d)}</span></div>
+          <div class="tx-time">${tm(e.start_at)} → ${et(e)}${disc(e)?' <span class="mu">(riyat)</span>':''}</div>
+          <div class="tx-grid">
+            <div><small>Original</small><b>Rs ${num(original)}</b></div>
+            <div><small>Jama / adjusted</small><b>Rs ${num(paid)}</b></div>
+            <div class="tx-rem"><small>Remaining</small><b>Rs ${num(f.amount)}</b></div>
+          </div>
+          <div class="tx-foot"><span>⏱ ${hh(f.ms)} remaining</span>
+            <span class="tx-actions"><button class="xd xe" data-edit="${e.id}" aria-label="Edit">✏️</button><button class="xd" data-del="${e.id}" aria-label="Delete">🗑️</button></span>
+          </div>
+        </article>`;
+      }).join('');
+      if(!cards)return '';
+      return `<div class="tx-day">${cards}<div class="tx-balance">Din ke baad baqaya: <b>Rs ${num(r.b)}</b></div></div>`;
+    }
+    if(isRiy(r.z)) return `<article class="tx-card tx-payment riy" data-p="${r.z.id}">
+      <div class="tx-top"><b>🏷️ Riyayat</b><span>${sd(r.d)}</span></div>
+      <div class="tx-pay-amount">− Rs ${num(r.z.amount)}</div>
+      <div class="tx-foot">Baqaya: Rs ${num(r.b)}</div>
+    </article>`;
+    return `<article class="tx-card tx-payment" data-p="${r.z.id}">
+      <div class="tx-top"><b>💰 Jama payment</b><span>${sd(r.d)}</span></div>
+      <div class="tx-pay-amount">${r.z.applied?'−':'+'} Rs ${num(r.z.amount)}</div>
+      ${r.z.applied?'':'<div class="tx-pending">Abhi hisaab se minus nahi hui</div>'}
+      <div class="tx-foot">Baqaya: Rs ${num(r.b)}</div>
+    </article>`;
   };
   const opn=(all&&k.o>0)?`<div class="kr opn" id="opn"><div></div><div><b>Pehle ka hisaab</b><br><span class="mu">(purani book)</span></div><div></div><div><b>${num(k.o)}</b></div><div>${num(k.o)}</div></div>`:'';
   const body=(asc?opn:'')+ord.map(row).join('')+(asc?'':opn);
@@ -1987,7 +2069,7 @@ $('#ryDel').onclick=()=>{
 </script>
 <script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='jama-date-12dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='fifo-14dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();
