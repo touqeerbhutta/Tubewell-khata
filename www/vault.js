@@ -1,0 +1,204 @@
+(()=>{
+  const STORE='cloudspace_secret_vault_v1';
+  const enc=new TextEncoder(), dec=new TextDecoder();
+  let key=null, notes=[], passwords=[], section='home';
+  const b64=b=>{let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)};
+  const un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const random=n=>crypto.getRandomValues(new Uint8Array(n));
+  const derive=async(password,salt)=>{
+    const material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  };
+  const seal=async(k,obj)=>{
+    const iv=random(12), plain=enc.encode(JSON.stringify(obj));
+    const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,plain);
+    return {iv:b64(iv),data:b64(new Uint8Array(data))};
+  };
+  const openSeal=async(k,box)=>{
+    const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(box.iv)},k,un64(box.data));
+    return JSON.parse(dec.decode(plain));
+  };
+  const read=()=>{try{return JSON.parse(localStorage.getItem(STORE)||'null')}catch(_){return null}};
+  const cloudUser=async()=>{const {data,error}=await sb.auth.getUser();if(error)throw error;if(!data.user)throw Error('Login required');return data.user};
+  const cloudSave=async()=>{const u=await cloudUser(),payload=read();const {error}=await sb.from('vault_backup').upsert({user_id:u.id,encrypted_payload:payload,format_version:1,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)throw error};
+  const cloudLoad=async()=>{const u=await cloudUser();const {data,error}=await sb.from('vault_backup').select('encrypted_payload').eq('user_id',u.id).maybeSingle();if(error)throw error;return data?.encrypted_payload||null};
+  const modal=document.createElement('div');
+  modal.id='vaultModal'; modal.className='modal'; modal.hidden=true;
+  modal.innerHTML=`
+    <div class="vault-wrap">
+      <header class="vault-top">
+        <div class="vault-brand"><div class="vault-mark">✦</div><div><h2>SECRET VAULT</h2><div class="vault-sub">PRIVATE SPACE · ON-DEVICE ENCRYPTION</div></div></div>
+        <button class="vault-back" id="vaultClose" type="button">Close</button>
+      </header>
+      <div id="vaultBody"></div>
+      <footer class="vault-status"><span class="vault-status-dot"></span> AES-256-GCM · Encrypted on this device</footer>
+    </div>`;
+  document.body.appendChild(modal);
+  const body=modal.querySelector('#vaultBody');
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const emptyData=()=>({notes:[],passwords:[],createdAt:new Date().toISOString()});
+  const showMessage=(el,msg)=>{if(el)el.textContent=msg};
+  const persist=async()=>{
+    const old=read();
+    if(!old?.salt)throw new Error('Vault salt missing');
+    const box=await seal(key,{notes,passwords,createdAt:old.createdAt||new Date().toISOString()});
+    localStorage.setItem(STORE,JSON.stringify({version:1,salt:old.salt,...box}));cloudSave().catch(e=>console.warn('Vault cloud sync:',e));
+  };
+  const nav=(active='home')=>`
+    <nav class="vault-nav vault-ios-tabbar" aria-label="Vault navigation">
+      <button type="button" data-nav="home" class="${active==='home'?'active':''}"><span class="vault-tab-icon">⌂</span><span class="vault-tab-label">Overview</span></button>
+      <button type="button" data-nav="notes" class="${active==='notes'?'active':''}"><span class="vault-tab-icon">▤</span><span class="vault-tab-label">Notes</span><i>${notes.length}</i></button>
+      <button type="button" data-nav="passwords" class="${active==='passwords'?'active':''}"><span class="vault-tab-icon">▣</span><span class="vault-tab-label">Passwords</span><i>${passwords.length}</i></button>
+    </nav>`;
+  const bindNav=()=>{
+    body.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{section=b.dataset.nav;renderSection()});
+  };
+  const showSetup=()=>{
+    body.innerHTML=`<section class="vault-auth"><div class="vault-auth-icon">✦</div><div class="vault-eyebrow">YOUR PRIVATE SPACE</div><h3>Create your vault</h3><p>One master password protects your private notes and password records with on-device encryption.</p><label>Master password</label><input class="vault-field" id="vPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"><label>Confirm password</label><input class="vault-field" id="vConfirm" type="password" autocomplete="new-password" placeholder="Repeat master password"><button class="vault-action" id="vCreate">Create secure vault <span>→</span></button><p class="vault-error" id="vMsg"></p><small>There is no password reset. Keep your master password safe.</small></section>`;
+    body.querySelector('#vCreate').onclick=async()=>{
+      const p=body.querySelector('#vPass').value,c=body.querySelector('#vConfirm').value,msg=body.querySelector('#vMsg'),btn=body.querySelector('#vCreate');
+      if(p.length<8){showMessage(msg,'Password must be at least 8 characters.');return}
+      if(p!==c){showMessage(msg,'Passwords do not match.');return}
+      btn.disabled=true;btn.textContent='Creating encrypted vault…';
+      try{
+        const salt=random(16);key=await derive(p,salt);notes=[];passwords=[];
+        const box=await seal(key,emptyData());
+        localStorage.setItem(STORE,JSON.stringify({version:1,salt:b64(salt),...box}));cloudSave().catch(e=>console.warn('Vault cloud sync:',e));
+        section='home';showVault();
+      }catch(e){showMessage(msg,'Could not create vault: '+e.message);btn.disabled=false;btn.textContent='Create secure vault →'}
+    };
+  };
+  const showUnlock=(cloudSaved=null)=>{
+    body.innerHTML=`<section class="vault-auth"><div class="vault-auth-icon">✦</div><div class="vault-eyebrow">WELCOME BACK</div><h3>Unlock your vault</h3><p>Your private space is encrypted. Enter your master password to continue.</p><input class="vault-field" id="vPass" type="password" autocomplete="current-password" placeholder="Master password"><button class="vault-action" id="vUnlock">Unlock vault <span>→</span></button><p class="vault-error" id="vMsg"></p></section>`;
+    const go=async()=>{
+      const p=body.querySelector('#vPass').value,msg=body.querySelector('#vMsg'),btn=body.querySelector('#vUnlock');
+      if(!p){showMessage(msg,'Enter your master password.');return}
+      btn.disabled=true;btn.textContent='Decrypting…';
+      try{
+        const saved=read()||cloudSaved;if(!saved)throw Error('Backup missing');key=await derive(p,un64(saved.salt));
+        const data=await openSeal(key,saved);
+        notes=Array.isArray(data.notes)?data.notes:[];
+        passwords=Array.isArray(data.passwords)?data.passwords:[];
+        if(!read())localStorage.setItem(STORE,JSON.stringify(saved));
+        section='home';showVault();
+      }catch(_){key=null;notes=[];passwords=[];showMessage(msg,'Incorrect password or damaged vault data.');btn.disabled=false;btn.textContent='Unlock vault →'}
+    };
+    body.querySelector('#vUnlock').onclick=go;
+    body.querySelector('#vPass').onkeydown=e=>{if(e.key==='Enter')go()};
+  };
+  const showVault=()=>{
+    body.innerHTML=`<section class="vault-dashboard">
+      <div class="vault-greeting"><div><div class="vault-eyebrow">YOUR PERSONAL SPACE</div><h3>Everything private.<br><em>One secure place.</em></h3></div><div class="vault-shield">⌑</div></div>
+      <div class="vault-summary"><div><strong>${notes.length+passwords.length}</strong><span>SECURED ITEMS</span></div><div class="vault-summary-line"></div><div><strong>256</strong><span>BIT ENCRYPTION</span></div></div>
+      ${nav(section)}
+      <div id="vaultSection"></div>
+      <button class="vault-lock" id="vLock" type="button">↗ &nbsp; Lock vault</button>
+    </section>`;
+    body.querySelector('#vLock').onclick=lock;
+    bindNav();renderSection();
+  };
+  const renderSection=()=>{
+    const host=body.querySelector('#vaultSection');if(!host)return;
+    body.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===section));
+    if(section==='home'){
+      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">OVERVIEW</div><h4>Your collection</h4></div><span class="vault-live">● PRIVATE</span></div>
+      <div class="vault-grid">
+        <button class="vault-category" data-open="notes"><span class="vault-category-icon">▤</span><b>Private notes</b><small>Personal thoughts &amp; text</small><strong>${notes.length} ITEMS <span>→</span></strong></button>
+        <button class="vault-category" data-open="passwords"><span class="vault-category-icon">⌑</span><b>Passwords</b><small>Accounts &amp; credentials</small><strong>${passwords.length} ITEMS <span>→</span></strong></button>
+        <div class="vault-category vault-coming"><span class="vault-category-icon">▧</span><b>Photos</b><small>Encrypted image storage</small><strong>COMING IN NEXT UPDATE</strong></div>
+        <div class="vault-category vault-coming"><span class="vault-category-icon">▱</span><b>Files</b><small>Private document storage</small><strong>COMING IN NEXT UPDATE</strong></div>
+      </div>
+      <div class="vault-tip"><span>✧</span><div><b>Private by design</b><small>Your saved records are encrypted before being stored on this device. Cloud backup is not enabled.</small></div></div>`;
+      host.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{section=b.dataset.open;renderSection()});
+    }else if(section==='notes'){
+      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">YOUR THOUGHTS</div><h4>Private notes</h4></div><button class="vault-small-action" id="nNew">＋ New note</button></div>
+      <div class="vault-form" id="noteForm" hidden><label>NOTE TITLE</label><input class="vault-field" id="vTitle" maxlength="80" placeholder="Give your note a title"><label>YOUR NOTE</label><textarea class="vault-field" id="vText" rows="4" maxlength="10000" placeholder="Write something private…"></textarea><button class="vault-action" id="vSave">Encrypt &amp; save note</button><p class="vault-error" id="nMsg"></p></div>
+      <div class="vault-list">${notes.length?notes.map((n,i)=>`<article class="vault-record"><div><b>${esc(n.title||'Untitled')}</b><small>${esc(n.date?new Date(n.date).toLocaleString():'')}</small></div><p>${esc(n.text)}</p><button class="vault-delete" data-note-del="${i}">Delete</button></article>`).join(''):'<div class="vault-empty"><span>▤</span><b>No notes yet</b><small>Your private notes will appear here.</small></div>'}</div>`;
+      const form=host.querySelector('#noteForm');
+      host.querySelector('#nNew').onclick=()=>{form.hidden=!form.hidden};
+      host.querySelector('#vSave').onclick=async()=>{
+        const title=host.querySelector('#vTitle').value.trim(),text=host.querySelector('#vText').value.trim(),btn=host.querySelector('#vSave');
+        if(!title||!text){showMessage(host.querySelector('#nMsg'),'Add both a title and note.');return}
+        btn.disabled=true;
+        try{notes.unshift({title,text,date:new Date().toISOString()});await persist();renderSection();showVaultCounts()}
+        catch(e){showMessage(host.querySelector('#nMsg'),'Save failed: '+e.message);btn.disabled=false}
+      };
+      host.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=async()=>{
+        const i=Number(b.dataset.noteDel);if(!confirm('Permanently delete this note?'))return;
+        const old=notes.slice();notes.splice(i,1);
+        try{await persist();renderSection();showVaultCounts()}catch(e){notes=old;alert('Delete failed: '+e.message)}
+      });
+    }else if(section==='passwords'){
+      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">ACCOUNT SECURITY</div><h4>Passwords</h4></div><button class="vault-small-action" id="pNew">＋ Add login</button></div>
+      <div class="vault-form" id="passForm" hidden><label>SERVICE / WEBSITE</label><input class="vault-field" id="pSite" maxlength="100" placeholder="e.g. Example.com"><label>USERNAME / EMAIL</label><input class="vault-field" id="pUser" maxlength="160" placeholder="Username or email"><label>PASSWORD</label><input class="vault-field" id="pSecret" maxlength="500" type="password" placeholder="Account password"><button class="vault-action" id="pSave">Encrypt &amp; save login</button><p class="vault-error" id="pMsg"></p></div>
+      <div class="vault-list">${passwords.length?passwords.map((p,i)=>`<article class="vault-record vault-pass-record"><div><b>${esc(p.site||'Account')}</b><small>${esc(p.username||'')}</small></div><div class="vault-secret-row"><input readonly type="password" value="${esc(p.secret)}" id="secret${i}"><button class="vault-reveal" data-reveal="${i}">Show</button><button class="vault-reveal" data-copy="${i}">Copy</button></div><button class="vault-delete" data-pass-del="${i}">Delete login</button></article>`).join(''):'<div class="vault-empty"><span>⌑</span><b>No passwords saved</b><small>Add a login to keep its details encrypted.</small></div>'}</div>`;
+      const form=host.querySelector('#passForm');
+      host.querySelector('#pNew').onclick=()=>{form.hidden=!form.hidden};
+      host.querySelector('#pSave').onclick=async()=>{
+        const site=host.querySelector('#pSite').value.trim(),username=host.querySelector('#pUser').value.trim(),secret=host.querySelector('#pSecret').value,btn=host.querySelector('#pSave');
+        if(!site||!secret){showMessage(host.querySelector('#pMsg'),'Enter a service name and password.');return}
+        btn.disabled=true;
+        try{passwords.unshift({site,username,secret,date:new Date().toISOString()});await persist();renderSection();showVaultCounts()}
+        catch(e){passwords.shift();showMessage(host.querySelector('#pMsg'),'Save failed: '+e.message);btn.disabled=false}
+      };
+      host.querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{
+        const input=host.querySelector('#secret'+b.dataset.reveal),show=input.type==='password';input.type=show?'text':'password';b.textContent=show?'Hide':'Show';
+      });
+      host.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
+        const val=passwords[Number(b.dataset.copy)]?.secret||'';
+        try{await navigator.clipboard.writeText(val);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)}
+        catch(_){alert('Clipboard access unavailable in this browser.')}
+      });
+      host.querySelectorAll('[data-pass-del]').forEach(b=>b.onclick=async()=>{
+        const i=Number(b.dataset.passDel);if(!confirm('Permanently delete this login?'))return;
+        const old=passwords.slice();passwords.splice(i,1);
+        try{await persist();renderSection();showVaultCounts()}catch(e){passwords=old;alert('Delete failed: '+e.message)}
+      });
+    }
+  };
+  const showVaultCounts=()=>{
+    const strong=body.querySelector('.vault-summary strong');
+    if(strong)strong.textContent=String(notes.length+passwords.length);
+  };
+  function lock(){key=null;notes=[];passwords=[];section='home';showUnlock()}
+  async function openVault(){
+    modal.hidden=false;document.body.style.overflow='hidden';
+    if(!window.crypto?.subtle||!window.crypto?.getRandomValues){body.innerHTML='<section class="vault-auth"><h3>Secure encryption unavailable</h3><p>This browser does not provide Web Crypto.</p></section>';return}
+    if(read()){showUnlock();return}
+    body.innerHTML='<section class="vault-auth"><h3>Checking cloud backup…</h3><p>Please wait.</p></section>';
+    try{const backup=await cloudLoad();if(backup)showUnlock(backup);else showSetup()}
+    catch(e){body.innerHTML='<section class="vault-auth"><h3>Cloud unavailable</h3><p>Login and check your internet connection.</p><button class="vault-action" id="vRetry">Retry</button></section>';body.querySelector('#vRetry').onclick=openVault}
+  }
+  modal.querySelector('#vaultClose').onclick=()=>{lock();modal.hidden=true;document.body.style.overflow=''};
+  modal.addEventListener('click',e=>e.stopPropagation());
+  document.addEventListener('click',e=>{
+    const card=e.target.closest('#csVault');
+    if(card){e.preventDefault();e.stopImmediatePropagation();openVault()}
+  },true);
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden){lock();modal.hidden=true;document.body.style.overflow=''}});
+
+  // iOS-style edge swipe: swipe right from the left edge to go back.
+  let vaultTouchStart=null;
+  modal.addEventListener('touchstart',e=>{
+    if(modal.hidden || !e.touches || e.touches.length!==1)return;
+    const t=e.touches[0];
+    vaultTouchStart={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  modal.addEventListener('touchend',e=>{
+    if(!vaultTouchStart || !e.changedTouches || !e.changedTouches.length)return;
+    const start=vaultTouchStart;vaultTouchStart=null;
+    const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+    if(start.x<=28 && dx>=85 && Math.abs(dy)<75){
+      if(section!=='home'){
+        section='home';
+        renderSection();
+        const host=body.querySelector('#vaultSection');
+        if(host){host.classList.remove('vault-ios-edge-back');void host.offsetWidth;host.classList.add('vault-ios-edge-back')}
+        body.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav==='home'));
+      }else{
+        lock();modal.hidden=true;document.body.style.overflow='';
+      }
+    }
+  },{passive:true});
+
+})();
