@@ -257,3 +257,122 @@
   #vaultModal .vault-nav.vault-ios-tabbar{width:calc(100% - 22px);bottom:calc(9px + env(safe-area-inset-bottom))}
   #vaultModal .vault-tab-label{font-size:8px}
 }
+
+/* ===== VAULT OVERLAP FIX ===== */
+#vaultModal .vault-wrap{
+  min-height:100%;
+  padding-bottom:24px;
+}
+#vaultModal .vault-dashboard{
+  padding-bottom:18px;
+}
+#vaultModal .vault-nav.vault-ios-tabbar{
+  position:sticky;
+  left:auto;
+  bottom:8px;
+  transform:none;
+  width:min(590px,100%);
+  margin:22px auto 8px;
+  flex-shrink:0;
+}
+#vaultModal .vault-status{
+  padding-bottom:8px;
+}
+
+/* ===== FINAL VAULT TABBAR CLEARANCE ===== */
+#vaultModal .vault-wrap{
+  padding-bottom:calc(112px + env(safe-area-inset-bottom));
+}
+#vaultModal .vault-nav.vault-ios-tabbar{
+  position:fixed;
+  z-index:100001;
+  left:50%;
+  bottom:calc(13px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);
+  width:min(590px,calc(100% - 30px));
+  margin:0;
+}
+#vaultModal .vault-dashboard{
+  padding-bottom:18px;
+}
+#vaultModal .vault-status{
+  margin-top:16px;
+  padding-top:18px;
+}
+
+/* Keep note and password content clear of fixed navigation */
+#vaultModal .vault-dashboard{
+  padding-bottom:130px !important;
+}
+#vaultModal #vaultSection{
+  padding-bottom:24px;
+}
+#vaultModal .vault-list{
+  padding-bottom:24px;
+}
+
+/* ===== PREMIUM VAULT SMOOTH MOTION ===== */
+
+/* Smooth native scrolling */
+#vaultModal{
+  scroll-behavior:smooth;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-y:contain;
+}
+
+/* Section transitions */
+#vaultModal #vaultSection > *{
+  animation:vaultSectionIn .38s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes vaultSectionIn{
+  from{opacity:0;transform:translate3d(0,12px,0)}
+  to{opacity:1;transform:translate3d(0,0,0)}
+}
+
+/* Cards entrance */
+#vaultModal .vault-category,
+#vaultModal .vault-record{
+  animation:vaultCardIn .42s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes vaultCardIn{
+  from{opacity:0;transform:translate3d(0,9px,0) scale(.985)}
+  to{opacity:1;transform:translate3d(0,0,0) scale(1)}
+}
+
+/* Interactive buttons */
+#vaultModal button{
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+#vaultModal button:active{
+  transform:scale(.975);
+  transition:transform .12s ease-out;
+}
+#vaultModal .vault-nav button{
+  transition:background .22s ease,color .22s ease,
+    box-shadow .22s ease,transform .18s ease;
+}
+
+/* Smooth cards */
+#vaultModal .vault-category,
+#vaultModal .vault-record{
+  transition:transform .22s ease,border-color .22s ease,
+    box-shadow .22s ease;
+}
+#vaultModal .vault-list{
+  display:flex;
+  flex-direction:column;
+  gap:11px;
+}
+
+/* Respect accessibility settings */
+@media(prefers-reduced-motion:reduce){
+  #vaultModal,
+  #vaultModal *,
+  #vaultModal *::before,
+  #vaultModal *::after{
+    scroll-behavior:auto!important;
+    animation:none!important;
+    transition:none!important;
+  }
+}
