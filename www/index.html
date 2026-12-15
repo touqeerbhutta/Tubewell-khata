@@ -1601,7 +1601,8 @@ $('#otaB').onclick=async()=>{
     otaProgressSet(100);
     const st=document.getElementById('opStatus');
     if(st)st.textContent='APPLYING UPDATE';
-    await UP.set(otaBundle);
+    await UP.next({id:otaBundle.id});
+    await UP.reload();
   }catch(e){otaBusy=false;b.disabled=false;b.textContent='Dobara koshish';{toast('Update nahi hua');alert('Update nahi hua: '+(e&&e.message||JSON.stringify(e)))}}
 };
 const _rs3=rSettings;
@@ -2589,5 +2590,5 @@ goBack = function(){
 
 </script>
 <link rel="stylesheet" href="ui.css?v=cloud-theme-1">
-<link rel="stylesheet" href="vault.css?v=1"><script src="vault.js?v=2"></script>
+<link rel="stylesheet" href="vault.css?v=2"><script src="vault.js?v=2"></script>
 </body></html>
