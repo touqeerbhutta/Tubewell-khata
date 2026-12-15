@@ -591,6 +591,7 @@ async function boot(){
     try{loadLocal(); view='khata'; day=ymd(new Date()); render()}catch(e){window.__errs.push('boot render: '+e.message)}
     bootNet(); return;
   }
+  $('#auth').hidden=false; $('#app').hidden=true;
   const r=await sessionFast(3500), session=r&&r.data&&r.data.session;
   if(!session){
     const st=storedSession();
@@ -870,7 +871,7 @@ if(AppP) AppP.addListener('backButton',()=>{
     const iv=setInterval(()=>{
       if(!s.isConnected){clearInterval(iv);return}
       const el=performance.now()-t0;
-      if((ready()&&el>=2500)||el>=4000){clearInterval(iv);hide()}
+      if((ready()&&el>=350)||el>=1800){clearInterval(iv);hide()}
     },100);
   }));
 })();
