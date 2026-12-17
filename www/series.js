@@ -156,6 +156,11 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
  <div class="sv-editbox">
   <div class="sv-edithead"><b id="svFormTitle">Add to library</b><button id="svCancel">✕</button></div>
   <label>Title</label><input id="svName" placeholder="Series / Anime / Movie name">
+  <div class="sv-auto-tools">
+   <button type="button" id="svAutoFind">✦ Find Details Automatically</button>
+   <div id="svAutoResults"></div>
+   <small id="svAutoMessage">Search a series to automatically fill its details.</small>
+  </div>
   <div class="sv-two"><div><label>Type</label><select id="svType"><option>Series</option><option>Anime</option><option>Movie</option><option>Drama</option></select></div><div><label>Status</label><select id="svStatus"><option value="watching">Watching</option><option value="planned">Watchlist</option><option value="completed">Completed</option><option value="paused">Paused</option><option value="dropped">Dropped</option></select></div></div>
   <label>Poster image URL (optional)</label><input id="svPoster" placeholder="https://...">
   <div class="sv-two"><div><label>Genre</label><input id="svGenre" placeholder="Action, Drama..."></div><div><label>Platform</label><input id="svPlatform" placeholder="Netflix, HBO..."></div></div>
@@ -191,9 +196,77 @@ $('#svTabs').onclick=e=>{
  $('#svTabs').classList.remove('expanded');
  render();
 };
+
+let autoMatches=[];
+async function autoFind(){
+ const q=$('#svName').value.trim();
+ const results=$('#svAutoResults'),msg=$('#svAutoMessage'),btn=$('#svAutoFind');
+ if(!q){msg.textContent='First enter a series name.';return}
+ btn.disabled=true;btn.textContent='Searching...';results.innerHTML='';
+ msg.textContent='Searching TVmaze database...';
+ try{
+  const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('Search service unavailable');
+  autoMatches=await r.json();
+  if(!autoMatches.length){msg.textContent='No matching series found. Try another title.';return}
+  results.innerHTML=autoMatches.slice(0,6).map((item,i)=>{
+   const x=item.show;
+   const year=(x.premiered||'').slice(0,4);
+   return `<button type="button" class="sv-auto-result" data-auto="${i}">
+    ${x.image?.medium?`<img src="${esc(x.image.medium)}" alt="">`:'<span class="sv-auto-placeholder">✦</span>'}
+    <span><b>${esc(x.name)}</b><small>${esc(year||'Year unknown')} · ${esc((x.genres||[]).slice(0,3).join(', ')||'Genre unknown')}</small></span>
+    <strong>＋</strong>
+   </button>`;
+  }).join('');
+  msg.textContent='Select the correct title to fill its details.';
+ }catch(e){
+  msg.textContent='Could not fetch details. Check your internet and try again.';
+  console.warn('Series metadata:',e);
+ }finally{
+  btn.disabled=false;btn.textContent='✦ Find Details Automatically';
+ }
+}
+$('#svAutoFind').onclick=autoFind;
+$('#svAutoResults').onclick=async e=>{
+ const b=e.target.closest('[data-auto]');
+ if(!b)return;
+ const item=autoMatches[Number(b.dataset.auto)];
+ if(!item?.show)return;
+ const x=item.show,msg=$('#svAutoMessage');
+ msg.textContent='Loading seasons and episode counts...';
+ try{
+  const r=await fetch(`https://api.tvmaze.com/shows/${x.id}/episodes`);
+  if(!r.ok)throw new Error('Episode lookup failed');
+  const eps=await r.json(),groups=new Map();
+  eps.forEach(ep=>{
+   if(!ep.season||!ep.number)return;
+   groups.set(ep.season,(groups.get(ep.season)||0)+1);
+  });
+  $('#svName').value=x.name||'';
+  $('#svPoster').value=x.image?.original||x.image?.medium||'';
+  $('#svGenre').value=(x.genres||[]).join(', ');
+  $('#svYear').value=(x.premiered||'').slice(0,4);
+  $('#svPlatform').value=x.network?.name||x.webChannel?.name||'';
+  if(groups.size)$('#svSeasons').value=[...groups.values()].join(', ');
+  if(!$('#svNote').value.trim()&&x.summary){
+   const temp=document.createElement('div');
+   temp.innerHTML=x.summary;
+   $('#svNote').value=temp.textContent.trim();
+  }
+  $('#svType').value='Series';
+  $('#svAutoResults').innerHTML='';
+  msg.textContent='✓ Details filled. Review them and press Save title.';
+ }catch(e){
+  msg.textContent='Series found, but episode details could not load. You can still enter them manually.';
+  console.warn('Series episodes:',e);
+ }
+};
+
 function form(x){
  editing=x?.id||null;
  $('#svFormTitle').textContent=x?'Edit title':'Add to library';
+ $('#svAutoResults').innerHTML='';
+ $('#svAutoMessage').textContent='Search a series to automatically fill its details.';
  $('#svName').value=x?.name||'';
  $('#svType').value=x?.type||'Series';
  $('#svStatus').value=x?.status||'watching';
@@ -246,6 +319,9 @@ function render(){
    <div class="sv-progress"><div style="width:${pct(x)}%"></div></div>
    <small>${watched(x)} / ${total(x)} episodes · ${pct(x)}%</small>
    <button class="sv-open" data-act="open">View seasons →</button>
+   ${pct(x)===100&&total(x)>0
+    ? '<div class="sv-mark-done">✓ Fully Watched</div>'
+    : '<button class="sv-mark-all" data-act="all-watched">✓ Mark All Watched</button>'}
   </div>
  </article>`).join(''):`<div class="sv-empty"><div>✦</div><b>Your library is waiting</b><p>Add your first series, anime or movie.</p><button id="svEmptyAdd">＋ Add your first title</button></div>`;
  $('#svEmptyAdd')?.addEventListener('click',()=>form());
@@ -256,6 +332,13 @@ $('#svList').onclick=e=>{
  let act=e.target.closest('[data-act]')?.dataset.act;
  if(act==='fav'){x.favorite=!x.favorite;save()}
  else if(act==='edit')form(x);
+ else if(act==='all-watched'){
+  if(!total(x))return alert('Pehle series ke season aur episode details add karo.');
+  if(!confirm('Is series ke tamam episodes watched mark kar dein?'))return;
+  x.seasons.forEach(z=>z.episodes.fill(true));
+  x.status='completed';
+  save();
+ }
  else if(act==='open')showDetail(x);
 };
 function showDetail(x){
@@ -274,7 +357,11 @@ function showDetail(x){
  $('#svDBack').onclick=()=>detailBox.hidden=true;
  $('#svDEdit').onclick=()=>{detailBox.hidden=true;form(x)};
  $('#svDetailContent').querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{season=+b.dataset.season;draw()});
- $('#svDetailContent').querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{s.episodes[+b.dataset.episode]=!s.episodes[+b.dataset.episode];save();showDetail(x)});
+ $('#svDetailContent').querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{
+  s.episodes[+b.dataset.episode]=!s.episodes[+b.dataset.episode];
+  if(pct(x)===100&&total(x)>0)x.status='completed';
+  save();showDetail(x)
+ });
  $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);save();showDetail(x)});
  $('#svNone')?.addEventListener('click',()=>{s.episodes.fill(false);save();showDetail(x)});
  };
@@ -298,7 +385,15 @@ modal.addEventListener('touchend',e=>{
 },{passive:true});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))close()});
 
-render();
+let completionMigrated=false;
+items.forEach(x=>{
+ if(total(x)>0&&watched(x)===total(x)&&x.status!=='completed'){
+  x.status='completed';
+  completionMigrated=true;
+ }
+});
+if(completionMigrated)save();
+else render();
 
 if(typeof sb!=='undefined'&&sb?.auth){
  sb.auth.onAuthStateChange((ev,sess)=>{
