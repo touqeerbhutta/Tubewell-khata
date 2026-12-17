@@ -687,3 +687,218 @@
  #svModal .sv-episodes{grid-template-columns:repeat(3,minmax(0,1fr))!important}
  #svModal .sv-episodes button{min-height:85px!important}
 }
+
+
+/* SMART SERIES METADATA */
+.sv-auto-tools{margin:10px 0 16px}
+#svAutoFind{width:100%;border:1px solid rgba(115,210,170,.35);border-radius:12px;padding:13px;background:linear-gradient(120deg,rgba(38,125,91,.2),rgba(38,125,91,.06));color:inherit;font-weight:700}
+#svAutoFind:disabled{opacity:.6}
+#svAutoMessage{display:block;margin-top:8px;opacity:.7;font-size:11px}
+#svAutoResults{display:grid;gap:7px;margin-top:9px}
+.sv-auto-result{display:flex;align-items:center;gap:11px;width:100%;padding:9px;border:1px solid rgba(130,150,140,.2);border-radius:12px;background:rgba(120,140,130,.07);color:inherit;text-align:left}
+.sv-auto-result img,.sv-auto-placeholder{width:43px;height:58px;object-fit:cover;border-radius:7px;flex-shrink:0}
+.sv-auto-placeholder{display:grid;place-items:center;background:rgba(100,150,120,.15)}
+.sv-auto-result>span:nth-child(2){display:grid;gap:4px;min-width:0;flex:1}
+.sv-auto-result small{opacity:.65;font-size:11px}
+.sv-auto-result strong{font-size:19px}
+
+/* MARK ENTIRE SERIES WATCHED */
+.sv-mark-all{
+ width:100%;margin-top:8px;padding:10px 12px;
+ border:1px solid rgba(80,190,135,.3);
+ border-radius:10px;
+ background:rgba(55,155,105,.12);
+ color:inherit;font-size:12px;font-weight:700;
+}
+.sv-mark-all:active{transform:scale(.98)}
+
+.sv-mark-done{
+ width:100%;margin-top:8px;padding:10px 12px;
+ border:1px solid rgba(80,190,135,.3);
+ border-radius:10px;background:rgba(55,155,105,.12);
+ color:#78dba9;text-align:center;font-size:12px;font-weight:700;
+}
+
+/* SERIES VAULT — AUTOMATIC SYSTEM LIGHT THEME */
+@media(prefers-color-scheme:light){
+ #svModal{
+  background:#f4f5f8!important;
+  color:#20212a!important;
+ }
+ #svModal .sv-head h1,
+ #svModal .sv-section b,
+ #svModal .sv-cardbody>b,
+ #svModal .sv-stats b,
+ #svModal .sv-hero h2{color:#20212a!important}
+ #svModal .sv-head small,
+ #svModal .sv-hero small{color:#737783!important}
+ #svModal .sv-hero{
+  background:linear-gradient(120deg,#fff0f1,#ffffff 75%)!important;
+  border:1px solid #f0d5d8!important;
+ }
+ #svModal .sv-hero p{color:#656875!important}
+ #svModal .sv-ring{
+  background:radial-gradient(closest-side,#fff 78%,transparent 80%),conic-gradient(#e51f35 calc(var(--progress)*1%),#e8e8ed 0)!important;
+ }
+ #svModal .sv-stats>div,
+ #svModal .sv-search,
+ #svModal .sv-card{
+  background:#fff!important;
+  border:1px solid #e5e6eb!important;
+  box-shadow:0 3px 14px #20212a0a!important;
+ }
+ #svModal .sv-stats small,
+ #svModal .sv-cardtop,
+ #svModal .sv-cardbody>small,
+ #svModal .sv-section small{color:#777b87!important}
+ #svModal .sv-search input{color:#20212a!important}
+ #svModal .sv-search input::placeholder{color:#999!important}
+ #svModal .sv-tabs{
+  background:#ffffffed!important;
+  border:1px solid #e4e4e9!important;
+  box-shadow:0 5px 22px #0000000d!important;
+ }
+ #svModal .sv-tabs button{
+  color:#555966!important;
+  background:transparent!important;
+ }
+ #svModal .sv-tabs button.active{
+  background:#e51f35!important;
+  color:#fff!important;
+ }
+ #svModal .sv-tabs button.sv-tab-toggle{
+  background:#f0f0f3!important;
+  color:#333!important;
+ }
+ #svModal .sv-poster{
+  background:linear-gradient(145deg,#f5dfe2,#e9e9ee)!important;
+  color:#a4a5ad!important;
+ }
+ #svModal .sv-heart{background:#ffffffdf!important}
+ #svModal .sv-progress{background:#e8e8ed!important}
+ #svModal .sv-open{
+  background:#fff0f1!important;
+  color:#d91d32!important;
+  border:1px solid #f2cbd0!important;
+ }
+ #svModal .sv-editor,
+ #svModal .sv-detail{background:#f4f5f8f5!important}
+ #svModal .sv-editbox,
+ #svModal .sv-detailbox{
+  background:#fff!important;
+  border:1px solid #e5e5ea!important;
+  box-shadow:0 15px 45px #00000012!important;
+ }
+ #svModal .sv-edithead,
+ #svModal .sv-edithead b,
+ #svModal .sv-detailbox h3{color:#20212a!important}
+ #svModal .sv-edithead button,
+ #svModal .sv-detailhead button{
+  background:#f1f1f4!important;
+  color:#333!important;
+  border:1px solid #e5e5e9!important;
+ }
+ #svModal .sv-editbox label,
+ #svModal .sv-reviewlabel{color:#606471!important}
+ #svModal .sv-editbox input,
+ #svModal .sv-editbox select,
+ #svModal .sv-editbox textarea{
+  background:#f8f8fa!important;
+  border:1px solid #dedfe5!important;
+  color:#20212a!important;
+ }
+ #svModal .sv-detailhero{
+  background:linear-gradient(120deg,#fff0f1,#fafafa)!important;
+  border:1px solid #f0dadd!important;
+ }
+ #svModal .sv-detailhero h2{color:#20212a!important}
+ #svModal .sv-detailhero p,
+ #svModal .sv-detailbox>p,
+ #svModal .sv-detailbox h3 small{color:#686b76!important}
+ #svModal .sv-detailstats{
+  background:linear-gradient(110deg,#fff0f1,#fff)!important;
+  border:1px solid #f0cbd0!important;
+ }
+ #svModal .sv-detailstats b{color:#20212a!important}
+ #svModal .sv-detailstats small{color:#686b76!important}
+ #svModal .sv-seasonbar button{
+  background:#f0f0f3!important;
+  color:#555!important;
+  border:1px solid #dedee4!important;
+ }
+ #svModal .sv-seasonbar button.active{
+  background:#e51f35!important;
+  color:#fff!important;
+ }
+ #svModal .sv-episodes button{
+  background:#f6f6f8!important;
+  color:#252630!important;
+  border:1px solid #e1e1e6!important;
+ }
+ #svModal .sv-episodes button small,
+ #svModal .sv-episodes button span{color:#777!important}
+ #svModal .sv-episodes button.watched{
+  background:#fff0f1!important;
+  border:1px solid #e9aab2!important;
+ }
+ #svModal .sv-episodes button.watched span{color:#d91d32!important}
+ #svModal .sv-epactions button{
+  background:#f3f3f5!important;
+  color:#444!important;
+  border:1px solid #e1e1e5!important;
+ }
+ #svModal .sv-epactions button:first-child{
+  background:#fff0f1!important;
+  color:#c91e32!important;
+  border-color:#efc3c9!important;
+ }
+ #svModal .sv-footer{color:#92949d!important}
+ #svModal .sv-auto-result{
+  background:#fff!important;
+  color:#20212a!important;
+  border-color:#e3e3e8!important;
+ }
+ #svModal .sv-mark-all,
+ #svModal .sv-mark-done{
+  background:#eaf8ef!important;
+  color:#197443!important;
+  border-color:#c5e8d1!important;
+ }
+}
+
+/* SERIES VAULT — COMPLETE SYSTEM LIGHT MODE FIX */
+@media(prefers-color-scheme:light){
+ #svModal .sv-app{
+  background:#f4f5f8!important;
+  color:#20212a!important;
+ }
+ #svModal header.sv-head{
+  background:transparent!important;
+  border-color:#e5e6eb!important;
+ }
+ #svModal header.sv-head h1,
+ #svModal header.sv-head h1 span{color:#20212a!important}
+ #svModal header.sv-head small{color:#777b87!important}
+ #svModal .sv-back,
+ #svModal .sv-export{
+  background:#fff!important;
+  color:#333!important;
+  border:1px solid #e2e3e8!important;
+ }
+ #svModal .sv-section b{color:#20212a!important}
+ #svModal .sv-empty{
+  background:#fff!important;
+  border:1px solid #e5e6eb!important;
+  box-shadow:0 3px 14px #20212a0a!important;
+ }
+ #svModal .sv-empty p{color:#777b87!important}
+ #svModal .sv-empty>div{color:#e51f35!important}
+ #svModal .sv-add,
+ #svModal .sv-empty button{
+  background:#e51f35!important;
+  color:#fff!important;
+ }
+ #svModal .sv-toolbar{background:transparent!important}
+ #svModal .sv-search{background:#fff!important}
+ #svModal .sv-cardbody>b{color:#20212a!important}
+}
