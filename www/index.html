@@ -1582,12 +1582,15 @@ document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
   <div class="op-foot">Please keep the app open</div>
  </div>
 </div>`);
+let otaProgressMax=0,otaDownloadActive=false;
 function otaProgressShow(){
   const e=document.getElementById('otaProgress');
   if(e)e.hidden=false;
 }
 function otaProgressSet(n){
-  const v=Math.max(0,Math.min(100,Math.round(Number(n)||0)));
+  const incoming=Math.max(0,Math.min(100,Math.round(Number(n)||0)));
+  otaProgressMax=Math.max(otaProgressMax,incoming);
+  const v=otaProgressMax;
   const r=document.getElementById('opRing'),p=document.getElementById('opPercent'),f=document.getElementById('opFill'),t=document.getElementById('opStatus');
   if(r)r.style.setProperty('--progress',v);
   if(p)p.textContent=v+'%';
@@ -1605,15 +1608,21 @@ if(UP){
       const type=event.type;
       const data=event.data||{};
       if(type==='download'){
+        if(!otaDownloadActive){
+          otaProgressMax=0;
+          otaDownloadActive=true;
+        }
         otaProgressShow();
         otaProgressSet(data.percent);
       }else if(type==='downloadComplete'){
+        otaDownloadActive=false;
         otaProgressShow();
         otaProgressSet(100);
         const t=document.getElementById('opStatus');
         if(t)t.textContent='DOWNLOAD COMPLETE';
         setTimeout(otaProgressHide,1800);
       }else if(type==='downloadFailed'){
+        otaDownloadActive=false;
         otaProgressShow();
         const t=document.getElementById('opStatus');
         if(t)t.textContent='DOWNLOAD FAILED';
