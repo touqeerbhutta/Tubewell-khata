@@ -86,76 +86,224 @@
     body.querySelector('#vUnlock').onclick=go;
     body.querySelector('#vPass').onkeydown=e=>{if(e.key==='Enter')go()};
   };
+
   const showVault=()=>{
     body.innerHTML=`<section class="vault-dashboard">
-      <div class="vault-greeting"><div><div class="vault-eyebrow">YOUR PERSONAL SPACE</div><h3>Everything private.<br><em>One secure place.</em></h3></div><div class="vault-shield">⌑</div></div>
-      <div class="vault-summary"><div><strong>${notes.length+passwords.length}</strong><span>SECURED ITEMS</span></div><div class="vault-summary-line"></div><div><strong>256</strong><span>BIT ENCRYPTION</span></div></div>
-      ${nav(section)}
-      <div id="vaultSection"></div>
-      <button class="vault-lock" id="vLock" type="button">↗ &nbsp; Lock vault</button>
-    </section>`;
-    body.querySelector('#vLock').onclick=lock;
-    bindNav();renderSection();
-  };
-  const renderSection=()=>{
-    const host=body.querySelector('#vaultSection');if(!host)return;
-    body.querySelectorAll('[data-nav]').forEach(b=>b.classList.toggle('active',b.dataset.nav===section));
-    if(section==='home'){
-      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">OVERVIEW</div><h4>Your collection</h4></div><span class="vault-live">● PRIVATE</span></div>
-      <div class="vault-grid">
-        <button class="vault-category" data-open="notes"><span class="vault-category-icon">▤</span><b>Private notes</b><small>Personal thoughts &amp; text</small><strong>${notes.length} ITEMS <span>→</span></strong></button>
-        <button class="vault-category" data-open="passwords"><span class="vault-category-icon">⌑</span><b>Passwords</b><small>Accounts &amp; credentials</small><strong>${passwords.length} ITEMS <span>→</span></strong></button>
-        <div class="vault-category vault-coming"><span class="vault-category-icon">▧</span><b>Photos</b><small>Encrypted image storage</small><strong>COMING IN NEXT UPDATE</strong></div>
-        <div class="vault-category vault-coming"><span class="vault-category-icon">▱</span><b>Files</b><small>Private document storage</small><strong>COMING IN NEXT UPDATE</strong></div>
+      <div class="obs-header">
+        <div class="obs-brand">
+          <div class="obs-brand-icon">✦</div>
+          <div><b>OBSIDIAN</b><small>PERSONAL SECURITY SYSTEM</small></div>
+        </div>
+        <button class="obs-lock" id="vLock" type="button" aria-label="Lock vault">⌑</button>
       </div>
-      <div class="vault-tip"><span>✧</span><div><b>Private by design</b><small>Your saved records are encrypted before being stored on this device. Cloud backup is not enabled.</small></div></div>`;
-      host.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{section=b.dataset.open;renderSection()});
+
+      <div class="obs-hero">
+        <div class="obs-hero-copy">
+          <div class="obs-kicker"><span></span> YOUR PRIVATE WORLD</div>
+          <h3>Privacy is<br><em>your power.</em></h3>
+          <p>Everything important. One protected space.</p>
+        </div>
+        <div class="obs-emblem">
+          <div class="obs-emblem-ring"></div>
+          <div class="obs-emblem-core">⌑</div>
+        </div>
+      </div>
+
+      <div class="obs-security">
+        <div class="obs-security-icon">✓</div>
+        <div><b>Vault secured</b><small>AES-256-GCM encryption active</small></div>
+        <span>PROTECTED</span>
+      </div>
+
+      <div class="obs-metrics">
+        <div class="obs-metric"><small>YOUR ITEMS</small><strong>${notes.length+passwords.length}</strong><span>Encrypted records</span></div>
+        <div class="obs-metric"><small>ENCRYPTION</small><strong>256<span class="obs-unit">-BIT</span></strong><span>AES-GCM standard</span></div>
+      </div>
+
+      <div id="vaultSection" class="obs-content"></div>
+      ${nav(section)}
+    </section>`;
+
+    body.querySelector('#vLock').onclick=lock;
+    bindNav();
+    renderSection();
+  };
+
+  const renderSection=()=>{
+    const host=body.querySelector('#vaultSection');
+    if(!host)return;
+
+    body.querySelectorAll('[data-nav]').forEach(b=>
+      b.classList.toggle('active',b.dataset.nav===section)
+    );
+
+    if(section==='home'){
+      host.innerHTML=`
+        <div class="obs-section-title">
+          <div><small>YOUR COLLECTION</small><h4>Explore vault</h4></div>
+          <span class="obs-private"><i></i> PRIVATE</span>
+        </div>
+
+        <div class="obs-grid">
+          <button class="obs-card obs-card-notes" data-open="notes">
+            <div class="obs-card-top"><span class="obs-card-icon">▤</span><span class="obs-arrow">↗</span></div>
+            <b>Private Notes</b>
+            <small>Your thoughts, ideas and memories</small>
+            <div class="obs-card-bottom"><strong>${notes.length}</strong><span>RECORDS</span></div>
+          </button>
+
+          <button class="obs-card obs-card-passwords" data-open="passwords">
+            <div class="obs-card-top"><span class="obs-card-icon">⌑</span><span class="obs-arrow">↗</span></div>
+            <b>Password Manager</b>
+            <small>Keep your account credentials safe</small>
+            <div class="obs-card-bottom"><strong>${passwords.length}</strong><span>ACCOUNTS</span></div>
+          </button>
+
+          <div class="obs-card obs-card-coming">
+            <div class="obs-card-top"><span class="obs-card-icon">▧</span><span class="obs-coming">SOON</span></div>
+            <b>Private Photos</b>
+            <small>Encrypted image collection</small>
+            <div class="obs-card-bottom"><span>COMING SOON</span></div>
+          </div>
+
+          <div class="obs-card obs-card-coming">
+            <div class="obs-card-top"><span class="obs-card-icon">▱</span><span class="obs-coming">SOON</span></div>
+            <b>Secure Files</b>
+            <small>Documents in your private space</small>
+            <div class="obs-card-bottom"><span>COMING SOON</span></div>
+          </div>
+        </div>
+
+        <div class="obs-privacy-note">
+          <span>✧</span>
+          <div><b>Your privacy comes first</b><small>Your records are encrypted before local storage. Encrypted cloud backup is also supported.</small></div>
+        </div>`;
+      host.querySelectorAll('[data-open]').forEach(b=>{
+        b.onclick=()=>{section=b.dataset.open;renderSection()};
+      });
+
     }else if(section==='notes'){
-      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">YOUR THOUGHTS</div><h4>Private notes</h4></div><button class="vault-small-action" id="nNew">＋ New note</button></div>
-      <div class="vault-form" id="noteForm" hidden><label>NOTE TITLE</label><input class="vault-field" id="vTitle" maxlength="80" placeholder="Give your note a title"><label>YOUR NOTE</label><textarea class="vault-field" id="vText" rows="4" maxlength="10000" placeholder="Write something private…"></textarea><button class="vault-action" id="vSave">Encrypt &amp; save note</button><p class="vault-error" id="nMsg"></p></div>
-      <div class="vault-list">${notes.length?notes.map((n,i)=>`<article class="vault-record"><div><b>${esc(n.title||'Untitled')}</b><small>${esc(n.date?new Date(n.date).toLocaleString():'')}</small></div><p>${esc(n.text)}</p><button class="vault-delete" data-note-del="${i}">Delete</button></article>`).join(''):'<div class="vault-empty"><span>▤</span><b>No notes yet</b><small>Your private notes will appear here.</small></div>'}</div>`;
+      host.innerHTML=`
+        <div class="obs-section-title">
+          <div><small>PERSONAL COLLECTION</small><h4>Private notes</h4></div>
+          <button class="vault-small-action" id="nNew">＋ New note</button>
+        </div>
+        <div class="vault-form obs-form" id="noteForm" hidden>
+          <label>NOTE TITLE</label>
+          <input class="vault-field" id="vTitle" maxlength="80" placeholder="Give your note a title">
+          <label>YOUR NOTE</label>
+          <textarea class="vault-field" id="vText" rows="4" maxlength="10000" placeholder="Write something private…"></textarea>
+          <button class="vault-action" id="vSave">Encrypt &amp; save note →</button>
+          <p class="vault-error" id="nMsg"></p>
+        </div>
+        <div class="obs-record-heading"><span>YOUR RECORDS</span><b>${notes.length} ITEMS</b></div>
+        <div class="vault-list">${notes.length?notes.map((n,i)=>`
+          <article class="vault-record">
+            <div><b>${esc(n.title||'Untitled')}</b><small>${esc(n.date?new Date(n.date).toLocaleString():'')}</small></div>
+            <p>${esc(n.text)}</p>
+            <button class="vault-delete" data-note-del="${i}">Delete</button>
+          </article>`).join(''):`<div class="vault-empty"><span>▤</span><b>Your space is empty</b><small>Create your first private note.</small></div>`}</div>`;
+
       const form=host.querySelector('#noteForm');
       host.querySelector('#nNew').onclick=()=>{form.hidden=!form.hidden};
       host.querySelector('#vSave').onclick=async()=>{
-        const title=host.querySelector('#vTitle').value.trim(),text=host.querySelector('#vText').value.trim(),btn=host.querySelector('#vSave');
+        const title=host.querySelector('#vTitle').value.trim();
+        const text=host.querySelector('#vText').value.trim();
+        const btn=host.querySelector('#vSave');
         if(!title||!text){showMessage(host.querySelector('#nMsg'),'Add both a title and note.');return}
         btn.disabled=true;
-        try{notes.unshift({title,text,date:new Date().toISOString()});await persist();renderSection();showVaultCounts()}
-        catch(e){showMessage(host.querySelector('#nMsg'),'Save failed: '+e.message);btn.disabled=false}
+        try{
+          notes.unshift({title,text,date:new Date().toISOString()});
+          await persist();
+          renderSection();
+          showVaultCounts();
+        }catch(e){
+          showMessage(host.querySelector('#nMsg'),'Save failed: '+e.message);
+          btn.disabled=false;
+        }
       };
       host.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=async()=>{
-        const i=Number(b.dataset.noteDel);if(!confirm('Permanently delete this note?'))return;
-        const old=notes.slice();notes.splice(i,1);
-        try{await persist();renderSection();showVaultCounts()}catch(e){notes=old;alert('Delete failed: '+e.message)}
+        const i=Number(b.dataset.noteDel);
+        if(!confirm('Permanently delete this note?'))return;
+        const old=notes.slice();
+        notes.splice(i,1);
+        try{await persist();renderSection();showVaultCounts()}
+        catch(e){notes=old;alert('Delete failed: '+e.message)}
       });
+
     }else if(section==='passwords'){
-      host.innerHTML=`<div class="vault-section-head"><div><div class="vault-eyebrow">ACCOUNT SECURITY</div><h4>Passwords</h4></div><button class="vault-small-action" id="pNew">＋ Add login</button></div>
-      <div class="vault-form" id="passForm" hidden><label>SERVICE / WEBSITE</label><input class="vault-field" id="pSite" maxlength="100" placeholder="e.g. Example.com"><label>USERNAME / EMAIL</label><input class="vault-field" id="pUser" maxlength="160" placeholder="Username or email"><label>PASSWORD</label><input class="vault-field" id="pSecret" maxlength="500" type="password" placeholder="Account password"><button class="vault-action" id="pSave">Encrypt &amp; save login</button><p class="vault-error" id="pMsg"></p></div>
-      <div class="vault-list">${passwords.length?passwords.map((p,i)=>`<article class="vault-record vault-pass-record"><div><b>${esc(p.site||'Account')}</b><small>${esc(p.username||'')}</small></div><div class="vault-secret-row"><input readonly type="password" value="${esc(p.secret)}" id="secret${i}"><button class="vault-reveal" data-reveal="${i}">Show</button><button class="vault-reveal" data-copy="${i}">Copy</button></div><button class="vault-delete" data-pass-del="${i}">Delete login</button></article>`).join(''):'<div class="vault-empty"><span>⌑</span><b>No passwords saved</b><small>Add a login to keep its details encrypted.</small></div>'}</div>`;
+      host.innerHTML=`
+        <div class="obs-section-title">
+          <div><small>CREDENTIAL STORAGE</small><h4>Password manager</h4></div>
+          <button class="vault-small-action" id="pNew">＋ Add login</button>
+        </div>
+        <div class="vault-form obs-form" id="passForm" hidden>
+          <label>SERVICE / WEBSITE</label>
+          <input class="vault-field" id="pSite" maxlength="100" placeholder="e.g. Example.com">
+          <label>USERNAME / EMAIL</label>
+          <input class="vault-field" id="pUser" maxlength="160" placeholder="Username or email">
+          <label>PASSWORD</label>
+          <input class="vault-field" id="pSecret" maxlength="500" type="password" placeholder="Account password">
+          <button class="vault-action" id="pSave">Encrypt &amp; save login →</button>
+          <p class="vault-error" id="pMsg"></p>
+        </div>
+        <div class="obs-record-heading"><span>SAVED ACCOUNTS</span><b>${passwords.length} ITEMS</b></div>
+        <div class="vault-list">${passwords.length?passwords.map((p,i)=>`
+          <article class="vault-record vault-pass-record">
+            <div><b>${esc(p.site||'Account')}</b><small>${esc(p.username||'')}</small></div>
+            <div class="vault-secret-row">
+              <input readonly type="password" value="${esc(p.secret)}" id="secret${i}">
+              <button class="vault-reveal" data-reveal="${i}">Show</button>
+              <button class="vault-reveal" data-copy="${i}">Copy</button>
+            </div>
+            <button class="vault-delete" data-pass-del="${i}">Delete login</button>
+          </article>`).join(''):`<div class="vault-empty"><span>⌑</span><b>No accounts saved</b><small>Your saved credentials will appear here.</small></div>`}</div>`;
+
       const form=host.querySelector('#passForm');
       host.querySelector('#pNew').onclick=()=>{form.hidden=!form.hidden};
       host.querySelector('#pSave').onclick=async()=>{
-        const site=host.querySelector('#pSite').value.trim(),username=host.querySelector('#pUser').value.trim(),secret=host.querySelector('#pSecret').value,btn=host.querySelector('#pSave');
+        const site=host.querySelector('#pSite').value.trim();
+        const username=host.querySelector('#pUser').value.trim();
+        const secret=host.querySelector('#pSecret').value;
+        const btn=host.querySelector('#pSave');
         if(!site||!secret){showMessage(host.querySelector('#pMsg'),'Enter a service name and password.');return}
         btn.disabled=true;
-        try{passwords.unshift({site,username,secret,date:new Date().toISOString()});await persist();renderSection();showVaultCounts()}
-        catch(e){passwords.shift();showMessage(host.querySelector('#pMsg'),'Save failed: '+e.message);btn.disabled=false}
+        try{
+          passwords.unshift({site,username,secret,date:new Date().toISOString()});
+          await persist();
+          renderSection();
+          showVaultCounts();
+        }catch(e){
+          passwords.shift();
+          showMessage(host.querySelector('#pMsg'),'Save failed: '+e.message);
+          btn.disabled=false;
+        }
       };
       host.querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{
-        const input=host.querySelector('#secret'+b.dataset.reveal),show=input.type==='password';input.type=show?'text':'password';b.textContent=show?'Hide':'Show';
+        const input=host.querySelector('#secret'+b.dataset.reveal);
+        const show=input.type==='password';
+        input.type=show?'text':'password';
+        b.textContent=show?'Hide':'Show';
       });
       host.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{
         const val=passwords[Number(b.dataset.copy)]?.secret||'';
-        try{await navigator.clipboard.writeText(val);b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1400)}
-        catch(_){alert('Clipboard access unavailable in this browser.')}
+        try{
+          await navigator.clipboard.writeText(val);
+          b.textContent='Copied';
+          setTimeout(()=>b.textContent='Copy',1400);
+        }catch(_){alert('Clipboard access unavailable in this browser.')}
       });
       host.querySelectorAll('[data-pass-del]').forEach(b=>b.onclick=async()=>{
-        const i=Number(b.dataset.passDel);if(!confirm('Permanently delete this login?'))return;
-        const old=passwords.slice();passwords.splice(i,1);
-        try{await persist();renderSection();showVaultCounts()}catch(e){passwords=old;alert('Delete failed: '+e.message)}
+        const i=Number(b.dataset.passDel);
+        if(!confirm('Permanently delete this login?'))return;
+        const old=passwords.slice();
+        passwords.splice(i,1);
+        try{await persist();renderSection();showVaultCounts()}
+        catch(e){passwords=old;alert('Delete failed: '+e.message)}
       });
     }
   };
+
   const showVaultCounts=()=>{
     const strong=body.querySelector('.vault-summary strong');
     if(strong)strong.textContent=String(notes.length+passwords.length);
