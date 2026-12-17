@@ -1494,14 +1494,92 @@ document.head.insertAdjacentHTML('beforeend',`<style>
 #otaProgress .op-status{margin-top:15px;color:#a9c9da;font-size:11px;font-weight:700;letter-spacing:1px}
 @media(prefers-reduced-motion:no-preference){#otaProgress .op-icon{animation:opPulse 1.8s ease-in-out infinite}@keyframes opPulse{50%{box-shadow:0 0 38px #18bde666}}}
 </style>`);
+
+/* APPLE MINIMAL — OTA UPDATE SCREEN */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#otaProgress{
+ background:#f5f5f7!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+#otaProgress .op-card{
+ width:100%;max-width:340px;
+ padding:36px 27px 29px;
+ border:1px solid #e7e7eb;
+ border-radius:22px;
+ background:#fff;
+ color:#1d1d1f;
+ box-shadow:0 18px 55px #0000000c;
+}
+#otaProgress .op-icon{
+ width:44px;height:44px;
+ margin:0 auto 22px;
+ display:grid;place-items:center;
+ border-radius:50%;
+ background:#f2f2f5;
+ border:0;box-shadow:none;
+ color:#1d1d1f;font-size:23px;
+ animation:none!important;
+}
+#otaProgress .op-title{
+ font-size:21px;font-weight:700;
+ letter-spacing:-.5px;color:#1d1d1f;
+}
+#otaProgress .op-sub{
+ margin-top:9px;color:#77777e;
+ font-size:13px;line-height:1.5;
+}
+#otaProgress #opRing{display:none!important}
+#otaProgress .op-percent{
+ margin:30px 0 14px;
+ font-size:34px;font-weight:600;
+ letter-spacing:-1.5px;color:#1d1d1f;
+ font-variant-numeric:tabular-nums;
+}
+#otaProgress .op-track{
+ height:5px;border-radius:10px;
+ background:#e8e8ed;overflow:hidden;
+}
+#otaProgress .op-fill{
+ background:#1d1d1f;
+ border-radius:10px;
+ box-shadow:none;transition:width .25s ease;
+}
+#otaProgress .op-status{
+ margin-top:17px;color:#77777e;
+ font-size:10px;font-weight:700;
+ letter-spacing:1.1px;
+}
+#otaProgress .op-foot{
+ margin-top:26px;padding-top:17px;
+ border-top:1px solid #eeeeF1;
+ color:#9999a0;font-size:11px;
+}
+@media(prefers-color-scheme:dark){
+ #otaProgress{background:#000000e8!important}
+ #otaProgress .op-card{
+  background:#1c1c1e;color:#f5f5f7;
+  border-color:#38383a;box-shadow:0 18px 55px #0008;
+ }
+ #otaProgress .op-icon{background:#303034;color:#f5f5f7}
+ #otaProgress .op-title,#otaProgress .op-percent{color:#f5f5f7}
+ #otaProgress .op-sub,#otaProgress .op-status{color:#a1a1a6}
+ #otaProgress .op-track{background:#414145}
+ #otaProgress .op-fill{background:#f5f5f7}
+ #otaProgress .op-foot{border-color:#38383a;color:#88888e}
+}
+</style>`);
+
 document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
  <div class="op-card">
-  <div class="op-icon">☁</div>
-  <div class="op-title">Updating Cloud Space</div>
-  <div class="op-sub">Naya version download ho raha hai</div>
-  <div class="op-ring" id="opRing"><div class="op-percent" id="opPercent">0%</div></div>
+  <div class="op-icon">↻</div>
+  <div class="op-title">Software Update</div>
+  <div class="op-sub">Aapki app update ho rahi hai</div>
+  <div id="opRing" hidden></div>
+  <div class="op-percent" id="opPercent">0%</div>
   <div class="op-track"><div class="op-fill" id="opFill"></div></div>
   <div class="op-status" id="opStatus">PREPARING DOWNLOAD</div>
+  <div class="op-foot">Please keep the app open</div>
  </div>
 </div>`);
 function otaProgressShow(){
@@ -2591,5 +2669,5 @@ goBack = function(){
 </script>
 <link rel="stylesheet" href="ui.css?v=cloud-theme-1">
 <link rel="stylesheet" href="vault.css?v=4"><script src="vault.js?v=3"></script>
-<link rel="stylesheet" href="series.css?v=10"><script src="series.js?v=7"></script>
+<link rel="stylesheet" href="series.css?v=11"><script src="series.js?v=7"></script>
 </body></html>

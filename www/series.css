@@ -902,3 +902,25 @@
  #svModal .sv-search{background:#fff!important}
  #svModal .sv-cardbody>b{color:#20212a!important}
 }
+
+/* SERIES VAULT — ANDROID WEBVIEW SCROLL STABILITY */
+#svModal::before{
+ display:none!important;
+}
+
+#svModal{
+ background:#080808!important;
+}
+
+#svModal nav.sv-tabs{
+ left:0!important;
+ right:0!important;
+ margin-left:auto!important;
+ margin-right:auto!important;
+ transform:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ background:#171717!important;
+ box-shadow:0 5px 20px #0005!important;
+}
+
