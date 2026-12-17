@@ -415,4 +415,236 @@ window.addEventListener('online',()=>{
 window.addEventListener('focus',()=>{
  if(syncUser)setTimeout(()=>syncNow(),500);
 });
+
+/* SV_ANALYTICS_V1 — screenshot-inspired statistics */
+const svAnalytics=document.createElement('section');
+svAnalytics.id='svAnalytics';
+svAnalytics.innerHTML=`
+ <div class="sva-top">
+  <span></span><b>Stats</b>
+  <div>
+   <button id="svaShare" aria-label="Share">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+     <path d="M12 15V3m-5 5 5-5 5 5"/>
+     <path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/>
+    </svg>
+   </button>
+   <button id="svaSettings" aria-label="Settings">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+     <path d="M12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6Z"/>
+     <path d="m19.4 13.5 1.1.9-1.5 2.6-1.4-.5a7.7 7.7 0 0 1-1.7 1l-.3 1.5h-3l-.3-1.5a7.7 7.7 0 0 1-1.7-1l-1.4.5-1.5-2.6 1.1-.9a7 7 0 0 1 0-2l-1.1-.9 1.5-2.6 1.4.5a7.7 7.7 0 0 1 1.7-1l.3-1.5h3l.3 1.5a7.7 7.7 0 0 1 1.7 1l1.4-.5 1.5 2.6-1.1.9a7 7 0 0 1 0 2Z" transform="translate(-1.4 -1.5)"/>
+    </svg>
+   </button>
+  </div>
+ </div>
+ <section class="sva-rank">
+  <h3><svg class="sva-rank-medal" viewBox="0 0 32 32" aria-hidden="true"><path d="m9 3 7 10 7-10h-6l-1 5-1-5z" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="16" cy="21" r="8" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="m16 16 1.6 3.2 3.5.5-2.5 2.4.6 3.5-3.2-1.7-3.2 1.7.6-3.5-2.5-2.4 3.5-.5z" fill="currentColor"/></svg> &nbsp;Viewer Rank</h3>
+  <div class="sva-rankbody">
+   <div class="sva-chip"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="17" y="17" width="30" height="30" rx="3" fill="none" stroke="currentColor" stroke-width="3.5"/><rect x="24" y="24" width="16" height="16" rx="1" fill="none" stroke="currentColor" stroke-width="3"/><path d="M23 7v10M32 7v10M41 7v10M23 47v10M32 47v10M41 47v10M7 23h10M7 32h10M7 41h10M47 23h10M47 32h10M47 41h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+   <div><h2 id="svaRank">New Viewer</h2><p id="svaRankText">Your viewing journey starts here.</p></div>
+  </div>
+  <div class="sva-rankline"><i id="svaRankFill"></i></div>
+  <div class="sva-ranklabels"><span id="svaRankCount">0 episodes watched</span><span id="svaRankNext">Start watching</span></div>
+ </section>
+ <div class="sva-grid">
+  <article><span class="sva-icon green"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="currentColor"/><path d="M16 11.5 29 20 16 28.5z" fill="#17251b"/></svg></span><b id="svaEpisodes">0</b><small>Episodes Watched</small></article>
+  <article><span class="sva-icon blue"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="currentColor"/><path d="M20 8v12h12A12 12 0 0 0 20 8Z" fill="#172438"/><path d="M20 20V8A12 12 0 1 0 32 20Z" fill="#172438" opacity=".3"/></svg></span><b id="svaTime">Not tracked</b><small>Watch Time</small></article>
+  <article><span class="sva-icon purple"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="23" rx="4" fill="currentColor"/><path d="M16 35h8M20 32v3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><b id="svaShows">0</b><small>Total Shows</small></article>
+  <article><span class="sva-icon orange"><svg viewBox="0 0 40 40"><path d="M20 3c3 0 4 5 7 5s7-2 9 1-1 6 1 9-2 6-5 8-3 8-7 9-5-3-9-3-7 0-8-4 2-6 0-9 1-7 5-9 3-7 7-7Z" fill="currentColor"/><path d="m20 11 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="#70451d"/></svg></span><b id="svaCompleted">0</b><small>Completed</small></article>
+ </div>
+ <section class="sva-genres">
+  <h3><svg class="sva-heading-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 8 22 5l4 21-17 4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 16h4m2-1 3 2M12 22q4 5 8-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m23 11 12 2-3 20-13-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m25 19 3 1m3 0 2-1m-8 7q3 3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> &nbsp;Top Genres</h3>
+  <div id="svaGenreList"></div>
+ </section>
+ <p class="sva-note">Statistics are calculated from your Series Vault library.</p>
+`;
+modal.querySelector('.sv-app').appendChild(svAnalytics);
+
+const svPlaceholder=document.createElement('section');
+svPlaceholder.id='svPlaceholder';
+svPlaceholder.innerHTML='<div class="sva-placeholder-icon">✦</div><h2 id="svaPlaceholderTitle">Coming soon</h2><p id="svaPlaceholderText">This section is being prepared.</p>';
+modal.querySelector('.sv-app').appendChild(svPlaceholder);
+
+const svBottom=document.createElement('nav');
+svBottom.id='svBottomNav';
+svBottom.innerHTML=`
+ <i class="sva-liquid-indicator"></i>
+ <button data-page="watchlist"><span><svg viewBox="0 0 32 32"><rect x="5" y="4" width="23" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 11h12M11 16h12M11 21h12M7 11h1M7 16h1M7 21h1" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span><small>Watchlist</small></button>
+ <button data-page="schedule"><span><svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 12h22M11 3v5M21 3v5M9 17h14M9 22h9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M2 9v17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>Schedule</small></button>
+ <button data-page="shows" class="selected"><span><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2.5" fill="currentColor"/><path d="M12 27h8M16 22v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>TV Shows</small></button>
+ <button data-page="discover"><span><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m21 21 7 7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Discover</small></button>
+ <button data-page="stats"><span><svg viewBox="0 0 32 32"><rect x="4" y="17" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="9" width="6" height="20" rx="2" fill="currentColor"/><rect x="22" y="3" width="6" height="26" rx="2" fill="currentColor"/></svg></span><small>Stats</small></button>`;
+modal.appendChild(svBottom);
+
+function svAnalyticsRender(){
+ const episodes=items.reduce((n,x)=>n+watched(x),0);
+ const shows=items.length;
+ const completed=items.filter(x=>x.status==='completed').length;
+ const tiers=[
+  {name:'New Viewer',min:0,max:10,desc:'Your viewing journey starts here.'},
+  {name:'Casual Viewer',min:10,max:100,desc:'You are building your watch history.'},
+  {name:'Binge Watcher',min:100,max:500,desc:'Your dedication is showing.'},
+  {name:'The Algorithm',min:500,max:5000,desc:"Streaming platforms don't recommend shows to you. You recommend shows to them."},
+  {name:'The Diviner',min:5000,max:10000,desc:'You have reached elite viewer status.'},
+  {name:'Legendary Viewer',min:10000,max:10000,desc:'An extraordinary viewing journey.'}
+ ];
+ let rank=tiers.findIndex((t,i)=>episodes>=t.min&&(i===tiers.length-1||episodes<t.max));
+ if(rank<0)rank=tiers.length-1;
+ const tier=tiers[rank];
+ const next=tiers[rank+1];
+ const progress=next?Math.max(0,Math.min(100,(episodes-tier.min)/(tier.max-tier.min)*100)):100;
+ $('#svaRank').textContent=tier.name;
+ $('#svaRankText').textContent=tier.desc;
+ $('#svaRankFill').style.width=progress+'%';
+ $('#svaRankCount').textContent=episodes.toLocaleString()+' episodes watched';
+ $('#svaRankNext').textContent=next?(next.min-episodes).toLocaleString()+' to '+next.name:'Maximum rank reached';
+ $('#svaEpisodes').textContent=episodes.toLocaleString();
+ $('#svaShows').textContent=shows.toLocaleString();
+ $('#svaCompleted').textContent=completed.toLocaleString();
+ $('#svaTime').textContent='Not tracked';
+
+ const genres={};
+ items.forEach(x=>{
+  const names=String(x.genre||'').split(',').map(g=>g.trim()).filter(Boolean);
+  if(!names.length)return;
+  const weight=watched(x)||1;
+  names.forEach(g=>genres[g]=(genres[g]||0)+weight/names.length);
+ });
+ const sorted=Object.entries(genres).sort((a,b)=>b[1]-a[1]).slice(0,8);
+ const max=sorted[0]?.[1]||1;
+ const colors=['#ed5151','#65c96b','#7479ed','#d58b42','#b44cdb','#36b8b5','#e17caa','#8b9aaa'];
+ $('#svaGenreList').innerHTML=sorted.length?sorted.map(([name,value],i)=>`
+  <div class="sva-genre">
+   <span>${esc(name)}</span>
+   <div><i style="width:${Math.max(2,value/max*100)}%;background:${colors[i]}"></i></div>
+   <small>${Math.round(value/sorted.reduce((n,x)=>n+x[1],0)*100)}%</small>
+  </div>`).join(''):'<p class="sva-empty">Add genres to your titles to see your top genres.</p>';
+}
+
+function svNavigate(page){
+ modal.classList.remove('sv-analytics-mode','sv-special-mode');
+ svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
+ requestAnimationFrame(svUpdateLiquid);
+ if(page==='stats'){
+  modal.classList.add('sv-analytics-mode');
+  svAnalyticsRender();
+ }else if(page==='schedule'||page==='discover'){
+  modal.classList.add('sv-special-mode');
+  $('#svaPlaceholderTitle').textContent=page==='schedule'?'Schedule':'Discover';
+  $('#svaPlaceholderText').textContent=page==='schedule'?'Your watch calendar is coming soon.':'Series discovery is coming soon.';
+ }else{
+  if(page==='watchlist')tab='planned';
+  else tab='all';
+  $('#svTabs').querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+  render();
+ }
+}
+
+let svPageOrder=['watchlist','schedule','shows','discover','stats'];
+let svDrag=null,svSuppressClick=false;
+const svLiquid=svBottom.querySelector('.sva-liquid-indicator');
+
+function svUpdateLiquid(){
+ const active=svBottom.querySelector('button.selected');
+ if(!active||!svLiquid)return;
+ svLiquid.style.width=active.offsetWidth+'px';
+ svLiquid.style.transform='translateX('+active.offsetLeft+'px)';
+}
+
+function svPageAt(center){
+ const buttons=[...svBottom.querySelectorAll('button[data-page]')];
+ return buttons.reduce((best,b)=>{
+  const r=b.getBoundingClientRect();
+  const d=Math.abs(center-(r.left+r.width/2));
+  return !best||d<best.d?{page:b.dataset.page,d}:best;
+ },null)?.page;
+}
+
+svBottom.addEventListener('click',e=>{
+ if(svSuppressClick){
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  return;
+ }
+ const b=e.target.closest('button[data-page]');
+ if(b)svNavigate(b.dataset.page);
+});
+
+svBottom.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('#svBottomNav button.selected');
+ if(e.button!==0||!b)return;
+
+ const rect=svBottom.getBoundingClientRect();
+ svDrag={
+  id:e.pointerId,
+  startX:e.clientX,
+  offset:e.clientX-(rect.left+b.offsetLeft),
+  width:b.offsetWidth,
+  startLeft:b.offsetLeft,
+  targetPage:b.dataset.page,
+  moved:false
+ };
+});
+
+svBottom.addEventListener('pointermove',e=>{
+ if(!svDrag||e.pointerId!==svDrag.id)return;
+
+ const drag=svDrag;
+ const dx=Math.abs(e.clientX-drag.startX);
+
+ if(dx<6)return;
+
+ if(!drag.moved){
+  drag.moved=true;
+  if(svBottom.setPointerCapture){
+   try{svBottom.setPointerCapture(e.pointerId)}catch(_){}
+  }
+  svBottom.classList.add('sv-dragging');
+ }
+
+ const rect=svBottom.getBoundingClientRect();
+ const max=svBottom.clientWidth-drag.width;
+ const x=Math.max(0,Math.min(max,e.clientX-rect.left-drag.offset));
+
+ svLiquid.style.width=drag.width+'px';
+ svLiquid.style.transform='translateX('+x+'px)';
+
+ drag.targetPage=svPageAt(rect.left+x+drag.width/2)||drag.targetPage;
+});
+
+function svFinishDrag(e){
+ if(!svDrag||e.pointerId!==svDrag.id)return;
+
+ const drag=svDrag;
+ svDrag=null;
+ svBottom.classList.remove('sv-dragging');
+
+ if(drag.moved){
+  svSuppressClick=true;
+  svNavigate(drag.targetPage);
+  setTimeout(()=>{svSuppressClick=false},350);
+ }else{
+  svUpdateLiquid();
+ }
+}
+
+svBottom.addEventListener('pointerup',svFinishDrag);
+svBottom.addEventListener('pointercancel',e=>{
+ if(!svDrag||e.pointerId!==svDrag.id)return;
+ svDrag=null;
+ svBottom.classList.remove('sv-dragging');
+ svUpdateLiquid();
+});
+
+window.addEventListener('resize',()=>{
+ if(!svDrag)svUpdateLiquid();
+});
+$('#svaShare').onclick=()=>{
+ const text='My Series Vault Stats\nShows: '+items.length+'\nEpisodes watched: '+items.reduce((n,x)=>n+watched(x),0)+'\nCompleted: '+items.filter(x=>x.status==='completed').length;
+ if(navigator.share)navigator.share({title:'My Series Stats',text}).catch(()=>{});
+ else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>alert('Stats copied.'));
+ else alert(text);
+};
+$('#svaSettings').onclick=()=>toast('Stats settings coming soon');
+
 })();

@@ -924,3 +924,313 @@
  box-shadow:0 5px 20px #0005!important;
 }
 
+
+
+/* SV_ANALYTICS_V1 — Stats screenshot layout */
+#svModal.sv-analytics-mode,
+#svModal.sv-special-mode{background:#000!important;color:#f5f5f5!important}
+#svModal.sv-analytics-mode .sv-app,
+#svModal.sv-special-mode .sv-app{max-width:680px!important;padding:0 15px calc(110px + env(safe-area-inset-bottom))!important}
+#svModal.sv-analytics-mode .sv-app>*:not(#svAnalytics),
+#svModal.sv-special-mode .sv-app>*:not(#svPlaceholder){display:none!important}
+#svModal #svAnalytics{display:none}
+#svModal.sv-analytics-mode #svAnalytics{display:block}
+#svModal #svPlaceholder{display:none}
+#svModal.sv-special-mode #svPlaceholder{display:grid}
+#svModal #svAnalytics .sva-top{height:70px;display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;text-align:center}
+#svModal #svAnalytics .sva-top>b{font-size:25px}
+#svModal #svAnalytics .sva-top>div{display:flex;justify-content:flex-end;gap:10px}
+#svModal #svAnalytics .sva-top button{width:43px;height:43px;border:0;border-radius:50%;background:#202020;color:#75d982;font-size:25px}
+#svModal #svAnalytics .sva-rank,
+#svModal #svAnalytics .sva-genres{background:#1c1c1c;border-radius:16px;padding:22px 18px;margin:12px 0 22px}
+#svModal #svAnalytics .sva-rank h3,
+#svModal #svAnalytics .sva-genres h3{font-size:17px;margin:0 0 25px}
+#svModal #svAnalytics .sva-rankbody{display:flex;align-items:center;gap:18px;min-height:125px}
+#svModal #svAnalytics .sva-chip{font-size:55px;color:#c343df;min-width:88px;text-align:center}
+#svModal #svAnalytics .sva-rankbody h2{font-size:27px;margin:0 0 7px;line-height:1.15}
+#svModal #svAnalytics .sva-rankbody p{font-size:14px;line-height:1.5;color:#999;margin:0}
+#svModal #svAnalytics .sva-rankline{height:6px;background:#383838;border-radius:10px;margin:18px 0 10px;overflow:hidden}
+#svModal #svAnalytics .sva-rankline i{display:block;height:100%;width:0;background:#c343df;border-radius:10px}
+#svModal #svAnalytics .sva-ranklabels{display:flex;justify-content:space-between;gap:8px;color:#999;font-size:11px}
+#svModal #svAnalytics .sva-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 25px}
+#svModal #svAnalytics .sva-grid article{min-height:145px;border-radius:15px;background:#1c1c1c;display:flex;align-items:center;justify-content:center;flex-direction:column;padding:15px 5px}
+#svModal #svAnalytics .sva-grid article>b{font-size:30px;margin:10px 0 5px;text-align:center}
+#svModal #svAnalytics .sva-grid article>small{font-size:13px;color:#999;text-align:center}
+#svModal #svAnalytics .sva-icon{font-size:28px;font-weight:bold}
+#svModal #svAnalytics .green{color:#63d47c}
+#svModal #svAnalytics .blue{color:#438cf4}
+#svModal #svAnalytics .purple{color:#c343df}
+#svModal #svAnalytics .orange{color:#ee9a49}
+#svModal #svAnalytics .sva-genres{padding:22px 18px 28px}
+#svModal #svAnalytics .sva-genres h3{margin-bottom:27px}
+#svModal #svAnalytics .sva-genre{display:grid;grid-template-columns:1fr auto;gap:6px 8px;margin:16px 0}
+#svModal #svAnalytics .sva-genre>span{grid-column:1/-1;color:#aaa;font-size:14px}
+#svModal #svAnalytics .sva-genre>div{height:21px;background:#303030;border-radius:7px;overflow:hidden}
+#svModal #svAnalytics .sva-genre>div i{display:block;height:100%;border-radius:7px}
+#svModal #svAnalytics .sva-genre>small{color:#999;align-self:center;font-size:12px}
+#svModal #svAnalytics .sva-note{color:#777;text-align:center;font-size:10px;padding:5px 0 25px}
+#svModal #svAnalytics .sva-empty{color:#999;font-size:13px}
+#svModal #svPlaceholder{min-height:65vh;place-content:center;text-align:center}
+#svModal #svPlaceholder h2{font-size:25px}
+#svModal #svPlaceholder p{color:#999;font-size:13px}
+#svModal #svPlaceholder .sva-placeholder-icon{font-size:40px;color:#c343df}
+#svModal #svBottomNav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10006;width:calc(100% - 30px);max-width:620px;display:flex;justify-content:space-around;align-items:center;padding:8px 4px;background:rgba(29,29,31,.96);border:1px solid #444;border-radius:38px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+#svModal #svBottomNav button{flex:1;min-width:0;border:0;background:transparent;color:#ddd;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 1px;border-radius:28px}
+#svModal #svBottomNav button span{font-size:26px;line-height:1.1}
+#svModal #svBottomNav button small{font-size:10px}
+#svModal #svBottomNav button.selected{background:#34343a;color:#70df89}
+#svModal #svBottomNav button.selected span{color:#70df89}
+#svModal nav.sv-tabs{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:wrap!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:15px 0!important}
+#svModal nav.sv-tabs button{display:inline-flex!important}
+@media(max-width:380px){
+ #svModal #svAnalytics .sva-rank{padding:18px 14px}
+ #svModal #svAnalytics .sva-rankbody{gap:9px}
+ #svModal #svAnalytics .sva-chip{min-width:65px;font-size:43px}
+ #svModal #svAnalytics .sva-rankbody h2{font-size:23px}
+ #svModal #svAnalytics .sva-rankbody p{font-size:12px}
+ #svModal #svAnalytics .sva-ranklabels{font-size:9px}
+ #svModal #svAnalytics .sva-grid article{min-height:132px}
+ #svModal #svAnalytics .sva-grid article>b{font-size:25px}
+ #svModal #svBottomNav button span{font-size:23px}
+ #svModal #svBottomNav button small{font-size:9px}
+}
+
+/* iOS-style Stats toolbar icons */
+#svModal #svAnalytics .sva-top button{
+ width:48px!important;
+ height:48px!important;
+ display:grid!important;
+ place-items:center!important;
+ border-radius:50%!important;
+ background:#202024!important;
+ border:1px solid #34343a!important;
+ color:#75d982!important;
+}
+#svModal #svAnalytics .sva-top button svg{
+ width:27px;
+ height:27px;
+ fill:none;
+ stroke:currentColor;
+ stroke-width:1.8;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+
+/* iOS LIQUID GLASS TAB INDICATOR */
+#svModal #svBottomNav{
+ position:fixed!important;
+ overflow:hidden!important;
+ isolation:isolate;
+ touch-action:pan-y;
+}
+#svModal #svBottomNav .sva-liquid-indicator{
+ position:absolute;
+ z-index:0;
+ top:5px;
+ bottom:5px;
+ left:0;
+ width:0;
+ border-radius:32px;
+ background:linear-gradient(145deg,#3c4941,#303b34);
+ border:1px solid #70df8950;
+ box-shadow:0 0 17px #70df8920,inset 0 1px 5px #ffffff12;
+ pointer-events:none;
+ transform:translateX(0);
+ transition:
+  transform .55s cubic-bezier(.22,1,.36,1),
+  width .55s cubic-bezier(.22,1,.36,1),
+  border-radius .3s ease;
+}
+#svModal #svBottomNav button{
+ position:relative!important;
+ z-index:1!important;
+ background:transparent!important;
+ transition:color .3s ease,transform .35s cubic-bezier(.22,1,.36,1);
+}
+#svModal #svBottomNav button.selected{
+ background:transparent!important;
+ color:#70df89!important;
+ transform:scale(1.04);
+}
+#svModal #svBottomNav button.selected span{
+ color:#70df89!important;
+ filter:drop-shadow(0 0 5px #70df8950);
+}
+#svModal #svBottomNav button:active{
+ transform:scale(.92);
+}
+#svModal #svAnalytics .sva-top button svg{
+ stroke-width:1.7;
+}
+@media(prefers-reduced-motion:reduce){
+ #svModal #svBottomNav .sva-liquid-indicator{transition:none}
+}
+
+/* Directly draggable liquid navigation pill */
+#svModal #svBottomNav .sva-liquid-indicator{
+ z-index:2;
+ pointer-events:auto;
+ cursor:grab;
+ touch-action:none;
+ transform-origin:left center;
+}
+#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
+ cursor:grabbing;
+ transition:none!important;
+ filter:brightness(1.16);
+}
+#svModal #svBottomNav.sv-dragging button{
+ transition:none!important;
+}
+
+
+/* AQUA LIQUID GLASS — visible icons + water reflections */
+#svModal #svBottomNav .sva-liquid-indicator{
+ z-index:1!important;
+ background:
+  radial-gradient(ellipse at 25% 0%,rgba(255,255,255,.34),transparent 48%),
+  radial-gradient(ellipse at 80% 100%,rgba(37,235,190,.24),transparent 55%),
+  linear-gradient(145deg,rgba(91,218,190,.34),rgba(22,135,119,.42) 52%,rgba(53,190,161,.30))!important;
+ border:1px solid rgba(164,255,231,.48)!important;
+ box-shadow:
+  0 0 18px rgba(48,225,190,.22),
+  inset 0 2px 5px rgba(255,255,255,.28),
+  inset 0 -3px 7px rgba(0,65,55,.22)!important;
+ backdrop-filter:blur(12px) saturate(180%);
+ -webkit-backdrop-filter:blur(12px) saturate(180%);
+}
+#svModal #svBottomNav button{
+ z-index:2!important;
+}
+#svModal #svBottomNav button.selected span,
+#svModal #svBottomNav button.selected small{
+ color:#d5fff0!important;
+ filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));
+}
+#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
+ filter:brightness(1.2) saturate(1.2);
+}
+
+
+/* REAL-TIME TWO-PANEL PAGE SLIDE */
+#svModal .sv-preview-app{
+ position:fixed!important;
+ top:0!important;
+ left:50%!important;
+ width:100%!important;
+ max-width:600px!important;
+ height:100dvh!important;
+ max-height:100dvh!important;
+ margin:0!important;
+ overflow-y:auto!important;
+ z-index:10004!important;
+ background:#080d18!important;
+ pointer-events:none!important;
+ animation:none!important;
+ transform:translateX(-50%)!important;
+ translate:100vw 0;
+}
+#svModal .sv-preview-app>*{
+ display:revert!important;
+}
+#svModal .sv-preview-app.sv-preview-library>#svAnalytics,
+#svModal .sv-preview-app.sv-preview-library>#svPlaceholder,
+#svModal .sv-preview-app.sv-preview-stats>*:not(#svAnalytics),
+#svModal .sv-preview-app.sv-preview-special>*:not(#svPlaceholder){
+ display:none!important;
+}
+#svModal .sv-preview-app.sv-preview-stats>#svAnalytics,
+#svModal .sv-preview-app.sv-preview-special>#svPlaceholder{
+ display:block!important;
+}
+#svModal .sv-preview-app.sv-preview-special>#svPlaceholder{
+ display:grid!important;
+}
+#svModal .sv-preview-app .sv-editor,
+#svModal .sv-preview-app .sv-detail{
+ display:none!important;
+}
+
+/* SERIES VAULT — CUSTOM SVG ICONS */
+#svModal .sva-chip svg{
+ width:64px;height:64px;display:block;
+ color:#cf45f5;
+}
+#svModal .sva-icon{
+ display:grid;
+ place-items:center;
+}
+#svModal .sva-icon svg{
+ width:36px;height:36px;display:block;
+}
+#svModal .sva-heading-icon{
+ width:27px;height:27px;
+ vertical-align:middle;
+ display:inline-block;
+}
+#svModal #svBottomNav button span svg{
+ width:32px;height:32px;
+ display:block;
+}
+
+/* REFERENCE-MATCH VISUAL REFINEMENT */
+#svModal #svAnalytics .sva-top>div{
+  justify-self:end;
+  display:flex;
+  align-items:center;
+  gap:3px;
+  padding:3px 7px;
+  border:1px solid #34343a;
+  border-radius:30px;
+  background:rgba(29,29,31,.92);
+}
+#svModal #svAnalytics .sva-top button{
+  width:42px!important;
+  height:38px!important;
+  border:0!important;
+  border-radius:50%!important;
+  background:transparent!important;
+}
+#svModal #svAnalytics .sva-top button svg{
+  width:23px;
+  height:23px;
+}
+#svModal #svAnalytics .sva-chip{
+  min-width:72px;
+}
+#svModal .sva-chip svg{
+  width:52px;
+  height:52px;
+}
+#svModal #svAnalytics .sva-grid article{
+  min-height:115px;
+  padding:12px 5px;
+}
+#svModal #svAnalytics .sva-grid article>b{
+  font-size:23px;
+  margin:8px 0 4px;
+}
+#svModal #svAnalytics .sva-grid article>small{
+  font-size:12px;
+}
+#svModal #svAnalytics .sva-icon svg{
+  width:23px;
+  height:23px;
+}
+#svModal .sva-heading-icon{
+  width:23px;
+  height:23px;
+}
+#svModal .sva-rank-medal{
+  width:23px;
+  height:23px;
+  vertical-align:middle;
+  color:#f0f0f0;
+}
+#svModal #svBottomNav button span svg{
+  width:23px;
+  height:23px;
+}
+#svModal #svBottomNav button small{
+  font-size:10px;
+}
