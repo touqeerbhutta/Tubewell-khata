@@ -1579,6 +1579,7 @@ document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
   <div class="op-sub">Aapki app update ho rahi hai</div>
   <div id="opRing" hidden></div>
   <div class="op-percent" id="opPercent">0%</div>
+  <div id="opSize" style="margin:-4px 0 16px;font-size:13px;color:#77777e;font-weight:600;font-variant-numeric:tabular-nums">0 MB / Size checking...</div>
   <div class="op-track"><div class="op-fill" id="opFill"></div></div>
   <div class="op-status" id="opStatus">PREPARING DOWNLOAD</div>
   <div class="op-foot">Please keep the app open</div>
@@ -1597,6 +1598,15 @@ function otaProgressSet(n){
   if(r)r.style.setProperty('--progress',v);
   if(p)p.textContent=v+'%';
   if(f)f.style.width=v+'%';
+  const size=document.getElementById('opSize');
+  if(size){
+    const total=Number(otaInfo&&otaInfo.totalBytes)||0;
+    const mb=n=>(n/1048576).toFixed(2)+' MB';
+    const downloaded=total?total*v/100:0;
+    size.textContent=total
+      ? (v>=100?mb(total):'~'+mb(downloaded))+' / '+mb(total)
+      : 'Downloaded: '+v+'%  |  Total size unavailable';
+  }
   if(t)t.textContent=v>=100?'DOWNLOAD COMPLETE':'DOWNLOADING UPDATE';
 }
 function otaProgressHide(){
@@ -1676,6 +1686,13 @@ async function otaPrefetch(){
     setTimeout(otaProgressHide,2500);
   }
 }
+async function otaGetSize(url){
+  try{
+    const r=await fetch(url,{method:'HEAD',cache:'no-store'});
+    const n=Number(r.headers.get('content-length'))||0;
+    return r.ok?n:0;
+  }catch(e){return 0}
+}
 async function otaCheck(manual){
   if(!UP){if(manual)toast('Update sirf APK app mein chalta hai');return}
   if(!navigator.onLine){if(manual)toast('Internet chahiye');return}
@@ -1685,6 +1702,7 @@ async function otaCheck(manual){
     if(!r.ok) throw new Error('HTTP '+r.status);
     const j=await r.json(), cur=await otaCurrent();
     if(j.version&&String(j.version)!==String(cur)){
+      j.totalBytes=await otaGetSize(j.url);
       if(!otaInfo||otaInfo.version!==j.version){otaInfo=j;otaBundle=null}
       $('#otaBar').classList.add('on'); otaPrefetch();
     }else{
