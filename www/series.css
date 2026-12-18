@@ -1630,3 +1630,487 @@
 .sva-ledger-row .earned{color:#a8d9a5}
 .sva-ledger-row .spent{color:#e5b47d}
 @media(min-width:520px){.sva-shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* SERIES VAULT — PLAYER PROFILE */
+#svModal.sv-profile-mode #svProfile{display:block!important;padding:22px 16px 120px;max-width:620px;margin:0 auto}
+#svModal.sv-profile-mode .sv-app>*:not(#svProfile){display:none!important}
+#svModal #svProfile{display:none;color:#f3f0e8}
+#svModal #svProfile .svp-hero{display:flex;align-items:center;gap:17px;padding:24px 18px;border:1px solid #725b32;border-radius:22px;background:linear-gradient(135deg,#29251e,#171719 75%);box-shadow:0 12px 35px #0005}
+#svModal #svProfile .svp-avatar-wrap{width:82px;height:82px;flex-shrink:0;position:relative;border:2px solid #d4ad62;border-radius:50%;padding:3px;background:#29251e}
+#svModal #svProfile .svp-avatar-wrap img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#svModal #svProfile #svpInitial{width:100%;height:100%;place-items:center;border-radius:50%;background:#3a3428;color:#e6c47d;font-size:30px;font-weight:800}
+#svModal #svProfile .svp-camera{position:absolute;right:-4px;bottom:-2px;width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#d3ae69;color:#171719;font-weight:900}
+#svModal #svProfile .svp-identity{min-width:0}
+#svModal #svProfile .svp-identity>small,#svModal #svProfile .svp-level-top small{font-size:9px;letter-spacing:1.6px;color:#c6a66a;font-weight:800}
+#svModal #svProfile .svp-identity h2{font-size:23px;margin:6px 0;overflow-wrap:anywhere}
+#svModal #svProfile #svpEditName{border:0;background:transparent;color:#bfa36e;font-size:11px;padding:4px 0}
+#svModal #svProfile .svp-level{margin:17px 0 25px;padding:19px;border:1px solid #39342c;border-radius:18px;background:linear-gradient(135deg,#25231f,#19191b)}
+#svModal #svProfile .svp-level-top{display:flex;justify-content:space-between;align-items:center}
+#svModal #svProfile .svp-level-top h2{font-size:24px;margin:5px 0 12px;color:#e8c77f}
+#svModal #svProfile .svp-level-top>strong{font-size:13px;color:#e8c77f}
+#svModal #svProfile .svp-progress{height:9px;background:#38352f;border-radius:20px;overflow:hidden}
+#svModal #svProfile .svp-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,#98723a,#f2d18a);border-radius:20px;transition:width .3s}
+#svModal #svProfile #svpNext{display:block;margin-top:9px;color:#aaa;font-size:10px}
+#svModal #svProfile .svp-section-title{margin:23px 0 12px;color:#c7a96d;font-size:10px;font-weight:800;letter-spacing:1.6px}
+#svModal #svProfile .svp-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#svModal #svProfile .svp-stats article{padding:17px 7px;text-align:center;border:1px solid #393939;border-radius:15px;background:#202022}
+#svModal #svProfile .svp-stats strong{display:block;font-size:25px;color:#e5c47d}
+#svModal #svProfile .svp-stats small{font-size:10px;color:#aaa}
+#svModal #svProfile .svp-badge{display:flex;align-items:center;gap:14px;padding:15px;border:1px solid #51432d;border-radius:15px;background:#25221d}
+#svModal #svProfile .svp-badge>span{font-size:30px}
+#svModal #svProfile .svp-badge strong,#svModal #svProfile .svp-badge small{display:block}
+#svModal #svProfile .svp-badge small{margin-top:5px;color:#aaa;font-size:10px}
+#svModal #svProfile .svp-achievements{display:grid;gap:8px}
+#svModal #svProfile .svp-achievements article{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #393939;border-radius:13px;background:#202022}
+#svModal #svProfile .svp-achievements article>span{font-size:23px}
+#svModal #svProfile .svp-achievements article>div{flex:1;min-width:0}
+#svModal #svProfile .svp-achievements strong,#svModal #svProfile .svp-achievements small{display:block}
+#svModal #svProfile .svp-achievements small{margin-top:4px;color:#999;font-size:10px}
+#svModal #svProfile .svp-achievements article>b{font-size:13px;color:#78dba9}
+#svModal #svProfile .svp-achievements .locked{opacity:.48}
+#svModal #svProfile .svp-foot{text-align:center;color:#777;font-size:10px;margin:24px 0}
+@media(max-width:380px){
+ #svModal #svProfile .svp-hero{padding:17px 12px;gap:12px}
+ #svModal #svProfile .svp-avatar-wrap{width:68px;height:68px}
+ #svModal #svProfile .svp-identity h2{font-size:19px}
+ #svModal #svProfile .svp-stats strong{font-size:21px}
+}
+#svModal .sv-preview-app.sv-preview-profile>*:not(#svProfile){display:none!important}
+#svModal .sv-preview-app.sv-preview-profile>#svProfile{display:block!important}
+
+
+/* CINEMATIC PROFILE — SCREENSHOT MATCH */
+#svModal #svProfile{display:none;color:#f5f3ff;padding:15px 12px 120px;max-width:900px;margin:auto}
+#svModal.sv-profile-mode #svProfile{display:block!important}
+#svModal.sv-profile-mode .sv-app>*:not(#svProfile){display:none!important}
+#svModal #svProfile .svp-cinematic{
+ position:relative;isolation:isolate;overflow:hidden;min-height:215px;
+ display:grid;grid-template-columns:110px minmax(0,1fr) 112px;
+ grid-template-rows:1fr auto auto;align-items:center;gap:8px 16px;
+ padding:22px 17px 14px;border:1px solid #51406e;border-radius:23px;
+ background:radial-gradient(ellipse at 65% 0%,#562b70 0,transparent 47%),
+ linear-gradient(110deg,#080a17,#171025 55%,#090a15);
+ box-shadow:inset 0 0 35px #7e36c522,0 10px 30px #0005;
+}
+#svModal #svProfile .svp-cover-art{position:absolute;z-index:-1;inset:0;overflow:hidden;opacity:.23;background:linear-gradient(90deg,#080812 5%,transparent 55%,#160b25)}
+#svModal #svProfile .svp-cover-art span{position:absolute;right:13%;top:-35px;font-size:190px;filter:drop-shadow(0 0 18px #b44cff);transform:rotate(-12deg)}
+#svModal #svProfile .svp-avatar-wrap{grid-column:1;grid-row:1;width:100px;height:100px;position:relative;border:3px solid #b54cff;border-radius:50%;padding:4px;background:#100d20;box-shadow:0 0 12px #a52cff,0 0 28px #8d27ff}
+#svModal #svProfile .svp-avatar-wrap img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#svModal #svProfile #svpInitial{display:grid;width:100%;height:100%;place-items:center;border-radius:50%;background:#28203d;color:#e7caff;font-size:34px;font-weight:900}
+#svModal #svProfile .svp-camera{position:absolute;right:-5px;bottom:0;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#090a17;border:2px solid #b64cff;font-size:14px}
+#svModal #svProfile .svp-identity{grid-column:2;grid-row:1;min-width:0}
+#svModal #svProfile .svp-identity h2{font-size:clamp(19px,4vw,28px);margin:0 0 7px;overflow-wrap:anywhere;color:#fff}
+#svModal #svProfile .svp-identity h2 b{color:#ffc83d}
+#svModal #svProfile .svp-identity>small{display:block;color:#c5c2e0;letter-spacing:1px;font-size:11px}
+#svModal #svProfile #svpEditName{margin-top:12px;padding:8px 17px;border:1px solid #bd49ff;border-radius:22px;background:#120c20;color:#fff;font-weight:750;font-size:11px}
+#svModal #svProfile .svp-rank{grid-column:3;grid-row:1;display:grid;justify-items:center;gap:7px}
+#svModal #svProfile .svp-shield{width:91px;height:94px;clip-path:polygon(50% 0,96% 22%,91% 75%,50% 100%,9% 75%,4% 22%);background:linear-gradient(140deg,#ffdf69,#a66b08 45%,#fff0a2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;text-shadow:0 2px 5px #000}
+#svModal #svProfile .svp-shield:before{content:"";position:absolute}
+#svModal #svProfile .svp-shield span{font-size:28px;color:#ffdc53}
+#svModal #svProfile .svp-shield b{font-size:11px}
+#svModal #svProfile .svp-rank>strong{color:#ffdb66;font-size:17px}
+#svModal #svProfile .svp-xpbar{grid-column:2/4;grid-row:2;height:10px;background:#292738;border-radius:20px;overflow:hidden}
+#svModal #svProfile .svp-xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#a52bff,#e47aff);border-radius:20px;box-shadow:0 0 12px #bf39ff}
+#svModal #svProfile .svp-next{grid-column:2/4;grid-row:3;text-align:center;color:#c9b9e7;font-size:10px}
+#svModal #svProfile .svp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+#svModal #svProfile .svp-stats article{min-width:0;min-height:77px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 6px;border:1px solid #49415e;border-radius:17px;background:linear-gradient(145deg,#1d1d2c,#11111b);box-shadow:inset 0 0 20px #ffffff05}
+#svModal #svProfile .svp-stats article>div{min-width:0}
+#svModal #svProfile .svp-stats strong{display:block;font-size:23px;color:#fff}
+#svModal #svProfile .svp-stats small{display:block;font-size:10px;color:#c7c3d6}
+#svModal #svProfile .svp-stat-icon{font-size:27px;font-weight:900}
+#svModal #svProfile .svp-stat-icon.blue{color:#38bdf8}
+#svModal #svProfile .svp-stat-icon.purple{color:#d34bff}
+#svModal #svProfile .svp-stat-icon.green{color:#4be99a}
+#svModal #svProfile .svp-stat-icon.gold{color:#ffc34d}
+#svModal #svProfile .svp-mid-grid,#svModal #svProfile .svp-bottom-grid{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;margin:12px 0}
+#svModal #svProfile .svp-bottom-grid{grid-template-columns:1.15fr 1fr}
+#svModal #svProfile .svp-panel{min-width:0;padding:16px;border:1px solid #403950;border-radius:21px;background:linear-gradient(145deg,#171722,#0e0f18);box-shadow:0 7px 22px #0003}
+#svModal #svProfile .svp-panel h3,#svModal #svProfile .svp-journey h3{margin:0 0 13px;font-size:15px;color:#f4f0ff}
+#svModal #svProfile #svpBadge{display:flex;align-items:center;gap:13px;min-height:105px}
+#svModal #svProfile #svpBadge>span{font-size:57px;filter:drop-shadow(0 0 9px #ffbf38)}
+#svModal #svProfile #svpBadge strong{display:block;color:#ffcf79;font-size:15px}
+#svModal #svProfile #svpBadge small{display:block;margin-top:7px;color:#c3c0d2;font-size:10px}
+#svModal #svProfile .svp-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:5px}
+#svModal #svProfile .svp-panel-heading small{font-size:8px;color:#d45cff;letter-spacing:1px}
+#svModal #svProfile .svp-achievements{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#svModal #svProfile .svp-achievements article{min-width:0;display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center}
+#svModal #svProfile .svp-achievements article>span{width:51px;height:56px;display:grid;place-items:center;border:2px solid #9c45ff;border-radius:15px 15px 20px 20px;background:linear-gradient(145deg,#30204b,#11101c);font-size:25px;filter:drop-shadow(0 0 5px #963cff)}
+#svModal #svProfile .svp-achievements article small{font-size:9px;color:#ddd8ef;overflow-wrap:anywhere}
+#svModal #svProfile .svp-achievements article>b{font-size:10px;color:#5bea9b}
+#svModal #svProfile .svp-achievements .locked{opacity:.38}
+#svModal #svProfile .svp-genre{display:grid;grid-template-columns:22px 66px minmax(25px,1fr) 30px;align-items:center;gap:7px;margin:10px 0}
+#svModal #svProfile .svp-genre>span{font-size:16px}
+#svModal #svProfile .svp-genre>small{font-size:10px;color:#e0ddec}
+#svModal #svProfile .svp-genre>i{height:9px;border-radius:20px;background:#292735;overflow:hidden}
+#svModal #svProfile .svp-genre>i b{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#39bdf8,#a34cff)}
+#svModal #svProfile .svp-genre>strong{font-size:10px;color:#eee;text-align:right}
+#svModal #svProfile .svp-no-genres{font-size:11px;color:#999;line-height:1.5}
+#svModal #svProfile .svp-journey{display:flex;gap:13px;align-items:flex-start;padding:20px 15px;border:1px solid #7142a2;border-radius:21px;background:radial-gradient(ellipse at 100% 0,#7d22ce,#271044 55%,#11101c);min-height:150px}
+#svModal #svProfile .svp-journey>span{font-size:27px;color:#ffd15c}
+#svModal #svProfile .svp-journey h3{margin:4px 0 18px}
+#svModal #svProfile .svp-journey p{font-size:12px;line-height:1.5;color:#e5b5ff;margin:0 0 12px}
+#svModal #svProfile .svp-journey small{font-size:10px;color:#e8d6ff}
+#svModal #svProfile .svp-foot{text-align:center;color:#777;font-size:9px;letter-spacing:1px;padding:12px}
+@media(max-width:520px){
+ #svModal #svProfile{padding:10px 9px 115px}
+ #svModal #svProfile .svp-cinematic{grid-template-columns:76px minmax(0,1fr) 72px;gap:7px 9px;min-height:170px;padding:15px 10px 12px}
+ #svModal #svProfile .svp-avatar-wrap{width:70px;height:70px}
+ #svModal #svProfile .svp-camera{width:25px;height:25px}
+ #svModal #svProfile .svp-shield{width:66px;height:72px}
+ #svModal #svProfile .svp-shield span{font-size:21px}
+ #svModal #svProfile .svp-shield b{font-size:8px}
+ #svModal #svProfile .svp-rank>strong{font-size:12px}
+ #svModal #svProfile .svp-identity h2{font-size:18px}
+ #svModal #svProfile .svp-identity>small{font-size:8px}
+ #svModal #svProfile #svpEditName{padding:7px 11px;font-size:10px}
+ #svModal #svProfile .svp-stats{gap:6px}
+ #svModal #svProfile .svp-stats article{flex-direction:column;gap:3px;min-height:78px}
+ #svModal #svProfile .svp-stat-icon{font-size:20px}
+ #svModal #svProfile .svp-stats strong{font-size:18px}
+ #svModal #svProfile .svp-stats small{font-size:8px;text-align:center}
+ #svModal #svProfile .svp-mid-grid,#svModal #svProfile .svp-bottom-grid{grid-template-columns:1fr;gap:9px}
+ #svModal #svProfile .svp-panel{padding:14px}
+ #svModal #svProfile .svp-achievements article>span{width:47px;height:50px}
+ #svModal #svProfile .svp-journey{min-height:115px}
+}
+
+
+
+/* SERIES VAULT PROFILE — PREMIUM MOBILE REDESIGN */
+#svModal.sv-profile-mode{
+ background:#090811!important;
+ color:#f7f3ff!important;
+}
+#svModal.sv-profile-mode .sv-app{
+ background:radial-gradient(ellipse at 50% 0%,#24113d 0%,#0b0913 48%,#090811 100%)!important;
+ color:#f7f3ff!important;
+}
+#svModal.sv-profile-mode #svProfile{
+ display:block!important;
+ width:100%!important;
+ max-width:760px!important;
+ margin:0 auto!important;
+ padding:18px 15px 155px!important;
+ box-sizing:border-box!important;
+}
+#svModal #svProfile .svp-hero{
+ position:relative!important;
+ display:flex!important;
+ align-items:center!important;
+ gap:15px!important;
+ min-height:155px!important;
+ padding:20px 16px!important;
+ overflow:hidden!important;
+ border:1px solid #7043a9!important;
+ border-radius:23px!important;
+ background:
+ radial-gradient(circle at 85% 15%,#7726a855,transparent 38%),
+ linear-gradient(120deg,#211333,#11101d 72%)!important;
+ box-shadow:0 8px 35px #7000c52b,inset 0 0 25px #9b39ff0c!important;
+}
+#svModal #svProfile .svp-avatar-wrap{
+ width:82px!important;height:82px!important;
+ border:2px solid #c05aff!important;
+ border-radius:50%!important;
+ padding:3px!important;
+ background:#100d1c!important;
+ box-shadow:0 0 18px #a52dff88!important;
+}
+#svModal #svProfile .svp-avatar-wrap img{
+ width:100%!important;height:100%!important;
+ object-fit:cover!important;border-radius:50%!important;
+}
+#svModal #svProfile #svpInitial{
+ display:grid;
+ background:linear-gradient(145deg,#45206a,#171126)!important;
+ color:#f3d9ff!important;
+}
+#svModal #svProfile .svp-camera{
+ width:29px!important;height:29px!important;
+ border:2px solid #100d1c!important;
+ background:#bd55ff!important;color:white!important;
+}
+#svModal #svProfile .svp-identity{flex:1!important;min-width:0!important}
+#svModal #svProfile .svp-identity>small,
+#svModal #svProfile .svp-level-top small{
+ color:#c99bff!important;font-size:9px!important;
+ letter-spacing:1.5px!important;
+}
+#svModal #svProfile .svp-identity h2{
+ color:#fff!important;font-size:23px!important;
+ font-weight:800!important;margin:7px 0!important;
+}
+#svModal #svProfile #svpEditName{
+ padding:8px 14px!important;
+ border:1px solid #a83bfa!important;
+ border-radius:30px!important;
+ background:#301344!important;color:#f5dfff!important;
+ font-size:11px!important;font-weight:700!important;
+}
+#svModal #svProfile .svp-level{
+ margin:13px 0 18px!important;
+ padding:16px!important;
+ border:1px solid #49305f!important;
+ border-radius:18px!important;
+ background:linear-gradient(120deg,#1c1728,#11101a)!important;
+}
+#svModal #svProfile .svp-level-top h2{
+ color:#e8c4ff!important;font-size:24px!important;
+}
+#svModal #svProfile .svp-level-top>strong{color:#ffd66e!important}
+#svModal #svProfile .svp-progress{
+ height:10px!important;background:#30283d!important;
+}
+#svModal #svProfile .svp-progress i{
+ background:linear-gradient(90deg,#8b28ed,#e35aff)!important;
+ box-shadow:0 0 12px #bd45ff88!important;
+}
+#svModal #svProfile #svpNext{
+ color:#c3b5d4!important;text-align:right!important;
+}
+#svModal #svProfile .svp-section-title{
+ margin:22px 2px 11px!important;
+ color:#d5a2ff!important;font-size:11px!important;
+ letter-spacing:1.3px!important;
+}
+#svModal #svProfile .svp-stats{
+ display:grid!important;
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;
+ gap:8px!important;
+}
+#svModal #svProfile .svp-stats article{
+ min-width:0!important;padding:15px 4px!important;
+ border:1px solid #393047!important;
+ border-radius:15px!important;
+ background:linear-gradient(145deg,#211b2c,#12111b)!important;
+ box-shadow:0 5px 15px #0003!important;
+}
+#svModal #svProfile .svp-stats strong{
+ color:#f1caff!important;font-size:23px!important;
+}
+#svModal #svProfile .svp-stats small{
+ color:#bcb1cb!important;font-size:9px!important;
+}
+#svModal #svProfile .svp-badge{
+ min-height:105px!important;padding:19px!important;
+ border:1px solid #80602f!important;border-radius:18px!important;
+ background:linear-gradient(120deg,#302313,#17131e 75%)!important;
+ box-shadow:0 5px 22px #c28a251c!important;
+}
+#svModal #svProfile .svp-badge>span{
+ display:grid!important;place-items:center!important;
+ width:58px;height:58px;font-size:39px!important;
+ border-radius:15px;background:#f3b83b12!important;
+}
+#svModal #svProfile .svp-badge strong{
+ color:#ffda91!important;font-size:17px!important;
+}
+#svModal #svProfile .svp-badge small{
+ color:#c6b8a1!important;font-size:11px!important;
+}
+#svModal #svProfile .svp-achievements{
+ display:grid!important;
+ grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ gap:9px!important;
+}
+#svModal #svProfile .svp-achievements article{
+ min-width:0!important;padding:13px 10px!important;
+ border:1px solid #393047!important;border-radius:15px!important;
+ background:linear-gradient(145deg,#211b2c,#12111b)!important;
+}
+#svModal #svProfile .svp-achievements article>span{
+ font-size:25px!important;
+}
+#svModal #svProfile .svp-achievements strong{
+ color:#f2eaff!important;font-size:12px!important;
+}
+#svModal #svProfile .svp-achievements small{
+ color:#a99bb9!important;font-size:10px!important;
+ line-height:1.4!important;
+}
+#svModal #svProfile .svp-achievements article>b{color:#79e5ae!important}
+#svModal #svProfile .svp-achievements .locked{opacity:.52!important}
+#svModal #svProfile .svp-foot{
+ color:#82768f!important;font-size:10px!important;
+ padding-bottom:12px!important;
+}
+#svModal.sv-profile-mode #svBottomNav{
+ width:calc(100% - 22px)!important;
+ max-width:620px!important;
+ bottom:calc(8px + env(safe-area-inset-bottom))!important;
+ padding:6px 4px!important;
+ border:1px solid #55416b!important;
+ border-radius:30px!important;
+ background:rgba(17,14,25,.96)!important;
+ box-shadow:0 8px 30px #0009!important;
+}
+#svModal.sv-profile-mode #svBottomNav button{
+ gap:2px!important;padding:5px 0!important;
+}
+#svModal.sv-profile-mode #svBottomNav button span{
+ font-size:22px!important;
+}
+#svModal.sv-profile-mode #svBottomNav button span svg{
+ width:24px!important;height:24px!important;
+}
+#svModal.sv-profile-mode #svBottomNav button small{
+ font-size:9px!important;color:#c5b8d3!important;
+}
+#svModal.sv-profile-mode #svBottomNav button.selected{
+ background:linear-gradient(145deg,#42205c,#241535)!important;
+ color:#e7baff!important;
+ box-shadow:inset 0 0 0 1px #a94ee8!important;
+}
+#svModal.sv-profile-mode #svBottomNav button.selected span,
+#svModal.sv-profile-mode #svBottomNav button.selected small{
+ color:#e8baff!important;
+}
+@media(max-width:390px){
+ #svModal.sv-profile-mode #svProfile{padding:13px 11px 145px!important}
+ #svModal #svProfile .svp-hero{gap:11px!important;padding:16px 12px!important}
+ #svModal #svProfile .svp-avatar-wrap{width:68px!important;height:68px!important}
+ #svModal #svProfile .svp-identity h2{font-size:19px!important}
+ #svModal #svProfile .svp-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #svModal #svProfile .svp-stats article{padding:12px 5px!important}
+ #svModal #svProfile .svp-stats strong{font-size:22px!important}
+ #svModal.sv-profile-mode #svBottomNav button span{font-size:20px!important}
+ #svModal.sv-profile-mode #svBottomNav button small{font-size:8px!important}
+}
+
+
+
+/* PREMIUM CREST BADGES */
+#svModal .sv-badge-art{
+ width:78px;height:86px;display:block;flex:none;
+ filter:drop-shadow(0 0 8px #a64aff55);
+}
+#svModal .sva-shop-icon:has(.sv-badge-art){
+ min-height:91px;display:grid;place-items:center;
+}
+#svModal .sva-shop-icon .sv-badge-art{width:76px;height:82px}
+#svModal .sva-owned-badge{
+ display:inline-flex!important;align-items:center;gap:8px;
+ min-height:66px;padding:7px 12px!important;
+}
+#svModal .sva-owned-badge .sv-badge-art{
+ width:42px;height:48px;
+}
+#svModal #svProfile .svp-badge{
+ min-height:112px;gap:17px;
+ background:linear-gradient(135deg,#20172d,#11111b)!important;
+ border-color:#59416f!important;
+}
+#svModal #svProfile .svp-badge>span .sv-badge-art{
+ width:88px;height:96px;
+}
+#svModal #svProfile .svp-badge strong{
+ color:#f4d7ff!important;
+}
+
+
+/* NAV FIX — premium dark placeholder + smoother liquid movement */
+#svModal.sv-special-mode{
+ background:#080d18!important;
+ color:#f2edf8!important;
+}
+#svModal.sv-special-mode #svPlaceholder{
+ display:grid!important;
+ place-content:center!important;
+ justify-items:center!important;
+ align-content:center!important;
+ box-sizing:border-box!important;
+ width:100%!important;
+ min-height:calc(100dvh - 100px)!important;
+ padding:35px 22px 115px!important;
+ text-align:center!important;
+ color:#eee8f5!important;
+ background:
+  radial-gradient(ellipse at 50% 38%,rgba(93,65,125,.20),transparent 58%),
+  linear-gradient(160deg,#10101c,#080d18 75%)!important;
+}
+#svModal.sv-special-mode #svPlaceholder .sva-placeholder-icon{
+ color:#d6b16d!important;
+ filter:drop-shadow(0 0 15px #d6b16d55);
+}
+#svModal.sv-special-mode #svPlaceholder h2{
+ color:#f5dfb6!important;
+}
+#svModal.sv-special-mode #svPlaceholder p{
+ color:#a9a2b5!important;
+}
+#svModal #svBottomNav .sva-liquid-indicator{
+ transition:
+  transform .38s cubic-bezier(.2,.8,.2,1),
+  width .38s cubic-bezier(.2,.8,.2,1)!important;
+ will-change:transform,width;
+}
+#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
+ transition:none!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #svModal #svBottomNav .sva-liquid-indicator{
+  transition:none!important;
+ }
+}
+
+
+/* FINAL NAV CONSISTENCY — ALL TABS */
+#svModal.sv-profile-mode #svBottomNav{
+ bottom:calc(12px + env(safe-area-inset-bottom))!important;
+ padding:8px 4px!important;
+ border:1px solid #444!important;
+ border-radius:38px!important;
+ background:rgba(29,29,31,.96)!important;
+}
+#svModal.sv-profile-mode #svBottomNav button{
+ padding:5px 1px!important;
+ gap:3px!important;
+ border-radius:28px!important;
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#svModal.sv-profile-mode #svBottomNav button.selected{
+ background:transparent!important;
+ color:#ddd!important;
+ box-shadow:none!important;
+}
+#svModal.sv-profile-mode #svBottomNav button.selected span,
+#svModal.sv-profile-mode #svBottomNav button.selected small{
+ color:#d5fff0!important;
+}
+#svModal.sv-profile-mode #svBottomNav .sva-liquid-indicator{
+ border-radius:32px!important;
+}
+
+
+/* PROFILE NAV — EXACT SAME OUTER SHAPE */
+#svModal.sv-profile-mode #svBottomNav{
+ width:calc(100% - 30px)!important;
+ max-width:620px!important;
+ min-height:unset!important;
+ border-radius:38px!important;
+ padding:8px 4px!important;
+}
+
+/* FINAL FIX — IDENTICAL NAV PILL ON EVERY PAGE */
+#svModal.sv-profile-mode #svBottomNav{
+ width:calc(100% - 30px)!important;
+ height:auto!important;
+ min-height:68px!important;
+ padding:8px 4px!important;
+ border-radius:38px!important;
+}
+#svModal.sv-profile-mode #svBottomNav button{
+ flex:1 1 0!important;
+ min-width:0!important;
+ border-radius:28px!important;
+ transform:none!important;
+}
+#svModal.sv-profile-mode #svBottomNav button.selected{
+ background:transparent!important;
+ box-shadow:none!important;
+}
+#svModal #svBottomNav .sva-liquid-indicator{
+ border-radius:999px!important;
+}

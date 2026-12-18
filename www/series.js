@@ -37,6 +37,50 @@ function svRewardYesterday(){
  const d=new Date();d.setDate(d.getDate()-1);
  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
+
+function svBadgeArt(id){
+ const styles={
+  'bronze-elite':['#5b2819','#d99a52','#ffe0a0','🏆'],
+  'silver-star':['#32134e','#bd65ff','#f2caff','★'],
+  'golden-legend':['#54220b','#ffbd38','#fff0a0','★'],
+  'diamond-soul':['#24105d','#d46cff','#a8f6ff','◆'],
+  'royal-crown':['#351052','#e58aff','#ffe1ff','♛']
+ };
+ const s=styles[id]||styles['golden-legend'];
+ const uid='crest'+id.replace(/[^a-z0-9]/g,'');
+ return `<svg class="sv-badge-art" viewBox="0 0 110 112" role="img" aria-label="Premium badge">
+ <defs>
+  <linearGradient id="${uid}g" x1="0" y1="0" x2="1" y2="1">
+   <stop stop-color="${s[2]}"/><stop offset=".45" stop-color="${s[1]}"/>
+   <stop offset="1" stop-color="${s[0]}"/>
+  </linearGradient>
+  <linearGradient id="${uid}w" x1="0" y1="0" x2="1" y2="1">
+   <stop stop-color="${s[2]}"/><stop offset="1" stop-color="${s[1]}"/>
+  </linearGradient>
+  <filter id="${uid}glow"><feGaussianBlur stdDeviation="3" result="b"/>
+   <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <g fill="url(#${uid}w)" stroke="${s[2]}" stroke-width="1.1">
+  <path d="M28 43 Q8 18 3 30 Q11 31 8 43 Q16 39 17 54 Q23 47 28 65 L37 58Z"/>
+  <path d="M82 43 Q102 18 107 30 Q99 31 102 43 Q94 39 93 54 Q87 47 82 65 L73 58Z"/>
+  <path d="M29 49 Q12 37 13 52 Q20 52 23 66 L37 64Z" opacity=".8"/>
+  <path d="M81 49 Q98 37 97 52 Q90 52 87 66 L73 64Z" opacity=".8"/>
+ </g>
+ <path d="M55 5 L91 24 L88 66 Q78 91 55 105 Q32 91 22 66 L19 24Z"
+  fill="#100c19" stroke="url(#${uid}g)" stroke-width="5" filter="url(#${uid}glow)"/>
+ <path d="M55 13 L83 28 L80 64 Q72 83 55 94 Q38 83 30 64 L27 28Z"
+  fill="url(#${uid}g)" stroke="${s[2]}" stroke-width="1.5"/>
+ <path d="M55 20 L76 32 L74 62 Q67 77 55 84 Q43 77 36 62 L34 32Z"
+  fill="${s[0]}" stroke="${s[2]}" stroke-opacity=".75" stroke-width="1.3"/>
+ <path d="M55 27 L61 43 L78 44 L65 55 L69 71 L55 62 L41 71 L45 55 L32 44 L49 43Z"
+  fill="url(#${uid}w)" stroke="${s[2]}" stroke-width="1.2"/>
+ <path d="M55 5 L59 14 L55 19 L51 14Z" fill="${s[2]}"/>
+ <path d="M55 94 L61 103 L55 110 L49 103Z" fill="${s[1]}"/>
+ <circle cx="55" cy="52" r="5" fill="${s[2]}"/>
+ </svg>`;
+}
+
 const svRewardShop=[
  {id:'ocean',name:'Ocean Blue',type:'theme',cost:250,theme:'blue',icon:'🌊'},
  {id:'emerald',name:'Emerald',type:'theme',cost:400,theme:'green',icon:'💚'},
@@ -543,6 +587,173 @@ svPlaceholder.id='svPlaceholder';
 svPlaceholder.innerHTML='<div class="sva-placeholder-icon">✦</div><h2 id="svaPlaceholderTitle">Coming soon</h2><p id="svaPlaceholderText">This section is being prepared.</p>';
 modal.querySelector('.sv-app').appendChild(svPlaceholder);
 
+
+const SV_PROFILE_KEY='series_vault_profile_v1';
+let svProfileData={name:'Player',avatar:''};
+try{
+ const p=JSON.parse(localStorage.getItem(SV_PROFILE_KEY)||'{}');
+ if(p&&typeof p==='object'){
+  svProfileData.name=String(p.name||'Player').slice(0,24);
+  svProfileData.avatar=typeof p.avatar==='string'?p.avatar:'';
+ }
+}catch(e){}
+function svProfileSave(){
+ localStorage.setItem(SV_PROFILE_KEY,JSON.stringify(svProfileData));
+}
+
+const svProfile=document.createElement('section');
+svProfile.id='svProfile';
+svProfile.innerHTML=`
+ <div class="svp-cinematic">
+  <div class="svp-cover-art"><span>🎞</span></div>
+  <div class="svp-avatar-wrap">
+   <img id="svpAvatar" alt="Profile avatar">
+   <span id="svpInitial">P</span>
+   <label for="svpPhoto" class="svp-camera">📷</label>
+   <input id="svpPhoto" type="file" accept="image/*" hidden>
+  </div>
+  <div class="svp-identity">
+   <h2><span id="svpName">Player</span> <b>♛</b></h2>
+   <small>SERIES VAULT MEMBER</small>
+   <button id="svpEditName" type="button">✎ Edit Profile</button>
+  </div>
+  <div class="svp-rank">
+   <div class="svp-shield"><span>★</span><b id="svpLevel">LEVEL 1</b></div>
+   <strong id="svpXP">0 XP</strong>
+  </div>
+  <div class="svp-xpbar"><i id="svpProgress"></i></div>
+  <small class="svp-next" id="svpNext">250 XP to next level</small>
+ </div>
+
+ <div class="svp-stats">
+  <article><span class="svp-stat-icon blue">▣</span><div><strong id="svpShows">0</strong><small>Titles</small></div></article>
+  <article><span class="svp-stat-icon purple">▶</span><div><strong id="svpEpisodes">0</strong><small>Episodes watched</small></div></article>
+  <article><span class="svp-stat-icon green">✓</span><div><strong id="svpCompleted">0</strong><small>Completed</small></div></article>
+  <article><span class="svp-stat-icon gold">🏆</span><div><strong id="svpBadgeCount">0</strong><small>Badges</small></div></article>
+ </div>
+
+ <div class="svp-mid-grid">
+  <section class="svp-panel svp-equipped">
+   <h3>Equipped Badge</h3>
+   <div id="svpBadge">
+    <span>🏆</span><div><strong>No badge equipped</strong><small>Equip a badge in Trophy Room</small></div>
+   </div>
+  </section>
+  <section class="svp-panel">
+   <div class="svp-panel-heading"><h3>Achievement Showcase</h3><small>YOUR MILESTONES</small></div>
+   <div class="svp-achievements" id="svpAchievements"></div>
+  </section>
+ </div>
+
+ <div class="svp-bottom-grid">
+  <section class="svp-panel">
+   <h3>Favorite Genres</h3>
+   <div id="svpGenres"></div>
+  </section>
+  <section class="svp-journey">
+   <span>★</span>
+   <div><h3>Your Watching Journey</h3>
+   <p id="svpJourneyText">Your story in Series Vault starts here.</p>
+   <small id="svpStreak">Keep watching to build your journey.</small></div>
+  </section>
+ </div>
+ <p class="svp-foot">SERIES VAULT · YOUR PERSONAL WATCHING PROFILE</p>
+`;
+modal.querySelector('.sv-app').appendChild(svProfile);
+
+function svProfileRender(){
+ const xp=Math.max(0,Number(rewardData.xp)||0);
+ const level=Math.floor(xp/500)+1;
+ const progress=xp%500;
+ const episodes=items.reduce((n,x)=>n+watched(x),0);
+ const completed=items.filter(x=>x.status==='completed').length;
+ const badge=svRewardShop.find(x=>x.id===rewardData.equippedBadge&&x.type==='badge');
+ const ownedBadges=svRewardShop.filter(x=>x.type==='badge'&&rewardData.owned&&rewardData.owned[x.id]).length;
+
+ $('#svpName').textContent=svProfileData.name;
+ $('#svpInitial').textContent=(svProfileData.name.trim()[0]||'P').toUpperCase();
+ const avatar=$('#svpAvatar');
+ avatar.src=svProfileData.avatar||'';
+ avatar.style.display=svProfileData.avatar?'block':'none';
+ $('#svpInitial').style.display=svProfileData.avatar?'none':'grid';
+
+ $('#svpLevel').textContent='LEVEL '+level;
+ $('#svpXP').textContent=xp.toLocaleString()+' XP';
+ $('#svpProgress').style.width=(progress/500*100)+'%';
+ $('#svpNext').textContent=progress+' / 500 XP to next level';
+
+ $('#svpShows').textContent=items.length;
+ $('#svpEpisodes').textContent=episodes;
+ $('#svpCompleted').textContent=completed;
+ $('#svpBadgeCount').textContent=ownedBadges;
+
+ const badgeBox=$('#svpBadge');
+ badgeBox.innerHTML=badge
+  ?'<span></span><div><strong></strong><small>✦ Currently equipped</small></div>'
+  :'<span>🏆</span><div><strong>No badge equipped</strong><small>Choose one in Trophy Room</small></div>';
+ if(badge){
+  badgeBox.querySelector('span').innerHTML=svBadgeArt(badge.id);
+  badgeBox.querySelector('strong').textContent=badge.name;
+ }
+
+ const milestones=[
+  {icon:'🏆',name:'First Steps',desc:'Add your first title',done:items.length>=1},
+  {icon:'🎬',name:'Episode Explorer',desc:'Watch 10 episodes',done:episodes>=10},
+  {icon:'🏁',name:'Finisher',desc:'Complete a series',done:completed>=1},
+  {icon:'⭐',name:'Vault Veteran',desc:'Earn 500 XP',done:xp>=500}
+ ];
+ $('#svpAchievements').innerHTML=milestones.map(a=>
+  '<article class="'+(a.done?'unlocked':'locked')+'"><span>'+a.icon+'</span><small>'+a.name+'</small><b>'+(a.done?'✓':'🔒')+'</b></article>'
+ ).join('');
+
+ const genreCounts={};
+ items.forEach(x=>{
+  let g=x.genre||x.genres||x.category;
+  if(typeof g==='string')g=[g];
+  if(Array.isArray(g))g.forEach(v=>{
+   if(typeof v==='string'&&v.trim())genreCounts[v.trim()]=(genreCounts[v.trim()]||0)+1;
+  });
+ });
+ const genres=Object.entries(genreCounts).sort((a,b)=>b[1]-a[1]).slice(0,4);
+ const maxGenre=Math.max(1,...genres.map(x=>x[1]));
+ const genreIcons=['🍿','🎭','📺','💜'];
+ $('#svpGenres').innerHTML=genres.length?genres.map((g,i)=>
+  '<div class="svp-genre"><span>'+genreIcons[i]+'</span><small>'+g[0]+'</small><i><b style="width:'+(g[1]/maxGenre*100)+'%"></b></i><strong>'+Math.round(g[1]/items.length*100)+'%</strong></div>'
+ ).join(''):'<p class="svp-no-genres">Add genre information to your titles to see your favorites here.</p>';
+
+ const streak=Math.max(0,Number(rewardData.streak)||0);
+ $('#svpJourneyText').textContent=episodes
+  ?'You have watched '+episodes.toLocaleString()+' episodes. Your journey keeps growing!'
+  :'Your Series Vault journey is just getting started.';
+ $('#svpStreak').textContent=streak?('🔥 '+streak+' day streak'): 'Every great watchlist starts with one show.';
+}
+svProfile.addEventListener('click',e=>{
+ if(e.target.closest('#svpEditName')){
+  const name=prompt('Enter your player name:',svProfileData.name);
+  if(name!==null&&name.trim()){
+   svProfileData.name=name.trim().slice(0,24);
+   try{svProfileSave();svProfileRender()}
+   catch(err){alert('Could not save profile.')}
+  }
+ }
+});
+$('#svpPhoto').addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];
+ if(!file)return;
+ if(!file.type.startsWith('image/')||file.size>900*1024){
+  alert('Choose an image under 900 KB.');
+  e.target.value='';
+  return;
+ }
+ const reader=new FileReader();
+ reader.onload=()=>{
+  svProfileData.avatar=String(reader.result||'');
+  try{svProfileSave();svProfileRender()}
+  catch(err){alert('Image could not be saved. Try a smaller photo.')}
+ };
+ reader.readAsDataURL(file);
+});
+
 const svBottom=document.createElement('nav');
 svBottom.id='svBottomNav';
 svBottom.innerHTML=`
@@ -551,7 +762,8 @@ svBottom.innerHTML=`
  <button data-page="schedule"><span><svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 12h22M11 3v5M21 3v5M9 17h14M9 22h9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M2 9v17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>Schedule</small></button>
  <button data-page="shows" class="selected"><span><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2.5" fill="currentColor"/><path d="M12 27h8M16 22v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>TV Shows</small></button>
  <button data-page="discover"><span><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m21 21 7 7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Discover</small></button>
- <button data-page="stats"><span><svg viewBox="0 0 32 32"><rect x="4" y="17" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="9" width="6" height="20" rx="2" fill="currentColor"/><rect x="22" y="3" width="6" height="26" rx="2" fill="currentColor"/></svg></span><small>Stats</small></button>`;
+ <button data-page="stats"><span><svg viewBox="0 0 32 32"><rect x="4" y="17" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="9" width="6" height="20" rx="2" fill="currentColor"/><rect x="22" y="3" width="6" height="26" rx="2" fill="currentColor"/></svg></span><small>Stats</small></button>
+ <button data-page="profile"><span><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M4 28c0-7 5-11 12-11s12 4 12 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>Profile</small></button>`;
 modal.appendChild(svBottom);
 
 function svAnalyticsRender(){
@@ -685,7 +897,7 @@ function svAnalyticsRender(){
      :'<button type="button" disabled>✓ OWNED</button>')
    :`<button type="button" data-buy="${item.id}" ${rewardData.xp<item.cost?'disabled':''}>UNLOCK · ${item.cost} XP</button>`;
   return `<article class="sva-shop-item ${owned?'is-owned':''}">
-   <div class="sva-shop-icon">${item.icon}</div>
+   <div class="sva-shop-icon">${item.type==='badge'?svBadgeArt(item.id):item.icon}</div>
    <b>${esc(item.name)}</b><small>${item.type==='theme'?'PREMIUM THEME':'COLLECTIBLE BADGE'}</small>
    ${action}
   </article>`;
@@ -693,7 +905,7 @@ function svAnalyticsRender(){
 
  const badges=svRewardShop.filter(x=>x.type==='badge'&&rewardData.owned[x.id]);
  $('#svaBadgeCollection').innerHTML=badges.length
-  ?badges.map(x=>`<button type="button" class="sva-owned-badge ${rewardData.equippedBadge===x.id?'equipped':''}" data-equip="${x.id}">${x.icon} ${esc(x.name)} ${rewardData.equippedBadge===x.id?'✓ EQUIPPED':'EQUIP'}</button>`).join('')
+  ?badges.map(x=>`<button type="button" class="sva-owned-badge ${rewardData.equippedBadge===x.id?'equipped':''}" data-equip="${x.id}">${svBadgeArt(x.id)} ${esc(x.name)} ${rewardData.equippedBadge===x.id?'✓ EQUIPPED':'EQUIP'}</button>`).join('')
   :'<p class="sva-reward-empty">Your badge collection is waiting for its first unlock.</p>';
 
  const ledger=rewardData.history.slice(0,12);
@@ -828,10 +1040,13 @@ function svAnalyticsRender(){
 }
 
 function svNavigate(page){
- modal.classList.remove('sv-analytics-mode','sv-special-mode');
+ modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode');
  svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
  requestAnimationFrame(svUpdateLiquid);
- if(page==='stats'){
+ if(page==='profile'){
+  modal.classList.add('sv-profile-mode');
+  svProfileRender();
+ }else if(page==='stats'){
   modal.classList.add('sv-analytics-mode');
   svAnalyticsRender();
  }else if(page==='schedule'||page==='discover'){
@@ -846,15 +1061,18 @@ function svNavigate(page){
  }
 }
 
-let svPageOrder=['watchlist','schedule','shows','discover','stats'];
+let svPageOrder=['watchlist','schedule','shows','discover','stats','profile'];
 let svDrag=null,svSuppressClick=false;
 const svLiquid=svBottom.querySelector('.sva-liquid-indicator');
 
 function svUpdateLiquid(){
  const active=svBottom.querySelector('button.selected');
  if(!active||!svLiquid)return;
- svLiquid.style.width=active.offsetWidth+'px';
- svLiquid.style.transform='translateX('+active.offsetLeft+'px)';
+ const navRect=svBottom.getBoundingClientRect();
+ const activeRect=active.getBoundingClientRect();
+ const x=activeRect.left-navRect.left+svBottom.scrollLeft;
+ svLiquid.style.width=activeRect.width+'px';
+ svLiquid.style.transform='translate3d('+x+'px,0,0)';
 }
 
 function svPageAt(center){
@@ -884,9 +1102,9 @@ svBottom.addEventListener('pointerdown',e=>{
  svDrag={
   id:e.pointerId,
   startX:e.clientX,
-  offset:e.clientX-(rect.left+b.offsetLeft),
-  width:b.offsetWidth,
-  startLeft:b.offsetLeft,
+  offset:e.clientX-b.getBoundingClientRect().left,
+  width:b.getBoundingClientRect().width,
+  startLeft:b.getBoundingClientRect().left-rect.left,
   targetPage:b.dataset.page,
   moved:false
  };
