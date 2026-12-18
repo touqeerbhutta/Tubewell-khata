@@ -10,6 +10,47 @@ let items=[],tab='all',query='',editing=null,detail=null,season=0;
 try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
 if(!Array.isArray(items))items=[];
 
+const REWARDS_KEY='series_vault_rewards_v1';
+let rewardData={xp:0,claimed:{},history:[],daily:{},streak:0,owned:{},equippedBadge:''};
+try{
+ const saved=JSON.parse(localStorage.getItem(REWARDS_KEY)||'{}');
+ if(saved&&typeof saved==='object'&&!Array.isArray(saved)){
+  rewardData={
+   xp:Math.max(0,Number(saved.xp)||0),
+   claimed:saved.claimed&&typeof saved.claimed==='object'&&!Array.isArray(saved.claimed)?saved.claimed:{},
+   history:Array.isArray(saved.history)?saved.history:[],
+   daily:saved.daily&&typeof saved.daily==='object'?saved.daily:{},
+   streak:Math.max(0,Number(saved.streak)||0),
+   owned:saved.owned&&typeof saved.owned==='object'?saved.owned:{},
+   equippedBadge:String(saved.equippedBadge||'')
+  };
+ }
+}catch(e){}
+function saveRewardData(){
+ localStorage.setItem(REWARDS_KEY,JSON.stringify(rewardData));
+}
+function svRewardDate(){
+ const d=new Date();
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function svRewardYesterday(){
+ const d=new Date();d.setDate(d.getDate()-1);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+const svRewardShop=[
+ {id:'ocean',name:'Ocean Blue',type:'theme',cost:250,theme:'blue',icon:'🌊'},
+ {id:'emerald',name:'Emerald',type:'theme',cost:400,theme:'green',icon:'💚'},
+ {id:'royal',name:'Royal Purple',type:'theme',cost:550,theme:'purple',icon:'👑'},
+ {id:'solar',name:'Solar Gold',type:'theme',cost:700,theme:'orange',icon:'☀️'},
+ {id:'rose',name:'Rose',type:'theme',cost:850,theme:'pink',icon:'🌹'},
+ {id:'bronze-elite',name:'Bronze Elite',type:'badge',cost:300,icon:'🥉'},
+ {id:'silver-star',name:'Silver Star',type:'badge',cost:600,icon:'⭐'},
+ {id:'golden-legend',name:'Golden Legend',type:'badge',cost:1000,icon:'🏅'},
+ {id:'diamond-soul',name:'Diamond Soul',type:'badge',cost:1600,icon:'💎'},
+ {id:'royal-crown',name:'Royal Crown',type:'badge',cost:2500,icon:'👑'}
+];
+
+
 
 const DELETED_KEY=KEY+'_deleted';
 let deletedIds={};
@@ -456,6 +497,43 @@ svAnalytics.innerHTML=`
   <h3><svg class="sva-heading-icon" viewBox="0 0 40 40" aria-hidden="true"><path d="M5 8 22 5l4 21-17 4z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M10 16h4m2-1 3 2M12 22q4 5 8-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="m23 11 12 2-3 20-13-2z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m25 19 3 1m3 0 2-1m-8 7q3 3 6 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> &nbsp;Top Genres</h3>
   <div id="svaGenreList"></div>
  </section>
+
+ <section class="sva-achievements">
+  <div class="sva-ach-head">
+   <div><h3>🏆 Trophy Room</h3><p>Your journey. Your legacy.</p></div>
+   <span id="svaAchievementCount">0 / 25</span>
+  </div>
+  <div class="sva-reward-wallet">
+   <div class="sva-wallet-top">
+    <div><small>YOUR REWARD WALLET</small><strong>✦ <b id="svaRewardXP">0</b> XP</strong></div>
+    <div class="sva-wallet-claimed"><b id="svaRewardClaimed">0</b><small>CLAIMED</small></div>
+   </div>
+   <div class="sva-wallet-history">
+    <span>RECENT CLAIMS</span>
+    <div id="svaRewardHistory">No rewards claimed yet.</div>
+   </div>
+  </div>
+  <div class="sva-rewards-center" id="svaRewardsCenter">
+   <div class="sva-rewards-heading"><div><small>EXCLUSIVE REWARDS</small><h3>✦ Rewards Center</h3><p>Earn XP. Unlock your collection.</p></div><span>✦ XP</span></div>
+   <div class="sva-daily-card">
+    <div class="sva-daily-top"><div><small>DAILY BONUS</small><h4>🎁 Daily Check-in</h4><p id="svaDailyMessage">Your next reward is waiting.</p></div><div class="sva-streak"><b id="svaStreakCount">0</b><small>DAY STREAK</small></div></div>
+    <button type="button" id="svaDailyClaim" data-daily>CLAIM DAILY REWARD</button>
+   </div>
+   <div class="sva-shop-head"><div><small>SPEND YOUR XP</small><h4>🛍️ Rewards Shop</h4></div><span id="svaShopBalance">0 XP</span></div>
+   <div class="sva-shop-grid" id="svaShopGrid"></div>
+   <div class="sva-badge-section"><div class="sva-shop-head"><div><small>YOUR COLLECTION</small><h4>🏅 Collectible Badges</h4></div></div><div id="svaBadgeCollection"></div></div>
+   <div class="sva-reward-ledger"><div class="sva-shop-head"><div><small>YOUR ACTIVITY</small><h4>📜 Rewards History</h4></div></div><div id="svaRewardLedger">No transactions yet.</div></div>
+  </div>
+  <div class="sva-ach-summary">
+   <div class="sva-ach-total"><strong id="svaAchUnlocked">0</strong><span>UNLOCKED</span></div>
+   <div class="sva-ach-total"><strong id="svaAchRemaining">25</strong><span>REMAINING</span></div>
+   <div class="sva-ach-overall">
+    <div><span>COLLECTION PROGRESS</span><b id="svaAchPercent">0%</b></div>
+    <div class="sva-ach-overall-track"><i id="svaAchOverallFill"></i></div>
+   </div>
+  </div>
+  <div class="sva-ach-grid" id="svaAchievementGrid"></div>
+ </section>
  <p class="sva-note">Statistics are calculated from your Series Vault library.</p>
 `;
 modal.querySelector('.sv-app').appendChild(svAnalytics);
@@ -519,6 +597,234 @@ function svAnalyticsRender(){
    <div><i style="width:${Math.max(2,value/max*100)}%;background:${colors[i]}"></i></div>
    <small>${Math.round(value/sorted.reduce((n,x)=>n+x[1],0)*100)}%</small>
   </div>`).join(''):'<p class="sva-empty">Add genres to your titles to see your top genres.</p>';
+
+
+ const uniqueGenres=new Set(items.flatMap(x=>String(x.genre||'').split(',').map(g=>g.trim().toLowerCase()).filter(Boolean))).size;
+
+ const achievements=[
+  {name:'First Step',desc:'Watch your first episode',icon:'▶️',tier:'bronze',type:'episodes',goal:1},
+  {name:'Warm Up',desc:'Watch 10 episodes',icon:'🎬',tier:'bronze',type:'episodes',goal:10},
+  {name:'Episode Hunter',desc:'Watch 50 episodes',icon:'🎯',tier:'bronze',type:'episodes',goal:50},
+  {name:'Century Club',desc:'Reach 100 episodes',icon:'💯',tier:'silver',type:'episodes',goal:100},
+  {name:'Binge Master',desc:'Watch 500 episodes',icon:'🔥',tier:'silver',type:'episodes',goal:500},
+  {name:'Marathon Viewer',desc:'Watch 1,000 episodes',icon:'🍿',tier:'gold',type:'episodes',goal:1000},
+  {name:'Screen Legend',desc:'Watch 2,000 episodes',icon:'🎥',tier:'gold',type:'episodes',goal:2000},
+  {name:'Streaming Titan',desc:'Watch 5,000 episodes',icon:'⚡',tier:'diamond',type:'episodes',goal:5000},
+  {name:'Immortal Viewer',desc:'Watch 10,000 episodes',icon:'👑',tier:'legendary',type:'episodes',goal:10000},
+
+  {name:'Collector',desc:'Add 5 titles to your vault',icon:'📚',tier:'bronze',type:'shows',goal:5},
+  {name:'Vault Builder',desc:'Collect 10 titles',icon:'🏛️',tier:'silver',type:'shows',goal:10},
+  {name:'Curator',desc:'Collect 20 titles',icon:'🗂️',tier:'gold',type:'shows',goal:20},
+  {name:'Grand Collector',desc:'Collect 50 titles',icon:'💎',tier:'diamond',type:'shows',goal:50},
+  {name:'The Archive',desc:'Collect 100 titles',icon:'🏆',tier:'legendary',type:'shows',goal:100},
+
+  {name:'First Finale',desc:'Complete your first title',icon:'🏁',tier:'bronze',type:'completed',goal:1},
+  {name:'Completionist',desc:'Complete 5 titles',icon:'✅',tier:'silver',type:'completed',goal:5},
+  {name:'Finisher',desc:'Complete 10 titles',icon:'🎖️',tier:'gold',type:'completed',goal:10},
+  {name:'Master Finisher',desc:'Complete 25 titles',icon:'🥇',tier:'diamond',type:'completed',goal:25},
+  {name:'Perfect Record',desc:'Complete 50 titles',icon:'🌟',tier:'legendary',type:'completed',goal:50},
+  {name:'Ultimate Completionist',desc:'Complete 100 titles',icon:'👑',tier:'legendary',type:'completed',goal:100},
+
+  {name:'Genre Explorer',desc:'Explore 3 genres',icon:'🧭',tier:'bronze',type:'genres',goal:3},
+  {name:'Genre Master',desc:'Explore 6 genres',icon:'🌌',tier:'silver',type:'genres',goal:6},
+  {name:'Genre Universe',desc:'Explore 10 genres',icon:'🌐',tier:'gold',type:'genres',goal:10},
+
+  {name:'Ultimate Fan',desc:'Watch 100 episodes and complete 5 titles',icon:'💠',tier:'diamond',type:'special',goal:100,value:Math.min(episodes/100,completed/5)*100},
+  {name:'Living Legend',desc:'Watch 1,000 episodes and collect 20 titles',icon:'👑',tier:'legendary',type:'special',goal:100,value:Math.min(episodes/1000,shows/20)*100}
+ ];
+
+ const values={episodes,shows,completed,genres:uniqueGenres};
+ achievements.forEach(a=>{if(a.value===undefined)a.value=values[a.type]||0;});
+ achievements.sort((a,b)=>{
+  const doneA=a.value>=a.goal, doneB=b.value>=b.goal;
+  if(doneA!==doneB)return Number(doneB)-Number(doneA);
+  const category={episodes:1,shows:2,completed:3,genres:4,special:5};
+  return (category[a.type]||9)-(category[b.type]||9) || a.goal-b.goal;
+ });
+ const unlocked=achievements.filter(a=>a.value>=a.goal).length;
+ const percent=Math.round(unlocked/achievements.length*100);
+ $('#svaAchievementCount').textContent=unlocked+' / '+achievements.length+' unlocked';
+ $('#svaAchUnlocked').textContent=unlocked;
+ $('#svaAchRemaining').textContent=achievements.length-unlocked;
+ $('#svaAchPercent').textContent=percent+'%';
+ $('#svaAchOverallFill').style.width=percent+'%';
+
+ const tierLabel={bronze:'BRONZE',silver:'SILVER',gold:'GOLD',diamond:'DIAMOND',legendary:'LEGENDARY'};
+ const rewardXP={bronze:50,silver:100,gold:150,diamond:250,legendary:500};
+
+ $('#svaRewardXP').textContent=rewardData.xp.toLocaleString();
+ $('#svaRewardClaimed').textContent=Object.keys(rewardData.claimed).length;
+
+ const recent=rewardData.history.slice(0,5);
+ $('#svaRewardHistory').innerHTML=recent.length
+  ?recent.map(x=>`<div><span>${esc(x.name)}</span><b>+${Number(x.xp)||0} XP</b></div>`).join('')
+  :'No rewards claimed yet.';
+
+
+ const today=svRewardDate();
+ const yesterday=svRewardYesterday();
+ const dailyClaimed=rewardData.daily.lastDate===today;
+ const nextStreak=rewardData.daily.lastDate===yesterday
+  ?Math.max(0,Number(rewardData.streak)||0)+1:1;
+ const dailyXP=50+Math.min(nextStreak-1,6)*25;
+
+ $('#svaStreakCount').textContent=rewardData.streak||0;
+ $('#svaDailyMessage').textContent=dailyClaimed
+  ?'You have claimed today’s reward. Come back tomorrow!'
+  :'Claim '+dailyXP+' XP and keep your streak alive.';
+ const dailyBtn=$('#svaDailyClaim');
+ dailyBtn.disabled=dailyClaimed;
+ dailyBtn.textContent=dailyClaimed?'✓ CLAIMED TODAY':'CLAIM +'+dailyXP+' XP';
+ $('#svaShopBalance').textContent=rewardData.xp.toLocaleString()+' XP';
+
+ $('#svaShopGrid').innerHTML=svRewardShop.map(item=>{
+  const owned=!!rewardData.owned[item.id];
+  const action=owned
+   ?(item.type==='theme'
+     ?`<button type="button" data-apply="${item.id}">APPLY THEME</button>`
+     :'<button type="button" disabled>✓ OWNED</button>')
+   :`<button type="button" data-buy="${item.id}" ${rewardData.xp<item.cost?'disabled':''}>UNLOCK · ${item.cost} XP</button>`;
+  return `<article class="sva-shop-item ${owned?'is-owned':''}">
+   <div class="sva-shop-icon">${item.icon}</div>
+   <b>${esc(item.name)}</b><small>${item.type==='theme'?'PREMIUM THEME':'COLLECTIBLE BADGE'}</small>
+   ${action}
+  </article>`;
+ }).join('');
+
+ const badges=svRewardShop.filter(x=>x.type==='badge'&&rewardData.owned[x.id]);
+ $('#svaBadgeCollection').innerHTML=badges.length
+  ?badges.map(x=>`<button type="button" class="sva-owned-badge ${rewardData.equippedBadge===x.id?'equipped':''}" data-equip="${x.id}">${x.icon} ${esc(x.name)} ${rewardData.equippedBadge===x.id?'✓ EQUIPPED':'EQUIP'}</button>`).join('')
+  :'<p class="sva-reward-empty">Your badge collection is waiting for its first unlock.</p>';
+
+ const ledger=rewardData.history.slice(0,12);
+ $('#svaRewardLedger').innerHTML=ledger.length
+  ?ledger.map(x=>`<div class="sva-ledger-row"><span>${esc(x.name||'Reward')}</span><b class="${Number(x.xp)<0?'spent':'earned'}">${Number(x.xp)>0?'+':''}${Number(x.xp)||0} XP</b></div>`).join('')
+  :'<p class="sva-reward-empty">Your reward activity will appear here.</p>';
+
+ const center=$('#svaRewardsCenter');
+ if(center&&!center.dataset.bound){
+  center.dataset.bound='1';
+  center.addEventListener('click',e=>{
+   const daily=e.target.closest('[data-daily]');
+   const buy=e.target.closest('[data-buy]');
+   const apply=e.target.closest('[data-apply]');
+   const equip=e.target.closest('[data-equip]');
+   const old=JSON.stringify(rewardData);
+   let changed=false;
+
+   if(daily){
+    const date=svRewardDate();
+    if(rewardData.daily.lastDate===date)return;
+    const streak=rewardData.daily.lastDate===svRewardYesterday()
+     ?Math.max(0,Number(rewardData.streak)||0)+1:1;
+    const amount=50+Math.min(streak-1,6)*25;
+    rewardData.streak=streak;
+    rewardData.daily={...rewardData.daily,lastDate:date};
+    rewardData.xp+=amount;
+    rewardData.history.unshift({name:'Daily Check-in · Day '+streak,xp:amount,claimedAt:new Date().toISOString()});
+    changed=true;
+   }else if(buy){
+    const item=svRewardShop.find(x=>x.id===buy.dataset.buy);
+    if(!item||rewardData.owned[item.id]||rewardData.xp<item.cost)return;
+    rewardData.xp-=item.cost;
+    rewardData.owned[item.id]=true;
+    rewardData.history.unshift({name:'Unlocked '+item.name,xp:-item.cost,claimedAt:new Date().toISOString()});
+    if(item.type==='theme'){
+     try{
+      const look=JSON.parse(localStorage.getItem('tk_look')||'{}');
+      look.acc=item.theme;
+      localStorage.setItem('tk_look',JSON.stringify(look));
+      if(typeof lookApply==='function')lookApply();
+     }catch(err){}
+    }
+    changed=true;
+   }else if(apply){
+    const item=svRewardShop.find(x=>x.id===apply.dataset.apply);
+    if(!item||item.type!=='theme'||!rewardData.owned[item.id])return;
+    try{
+     const look=JSON.parse(localStorage.getItem('tk_look')||'{}');
+     look.acc=item.theme;
+     localStorage.setItem('tk_look',JSON.stringify(look));
+     if(typeof lookApply==='function')lookApply();
+    }catch(err){}
+    return;
+   }else if(equip){
+    const item=svRewardShop.find(x=>x.id===equip.dataset.equip);
+    if(!item||item.type!=='badge'||!rewardData.owned[item.id])return;
+    rewardData.equippedBadge=item.id;
+    changed=true;
+   }
+   if(!changed)return;
+   rewardData.history=rewardData.history.slice(0,100);
+   try{saveRewardData();}
+   catch(err){
+    rewardData=JSON.parse(old);
+    alert('Could not save reward. Check device storage.');
+    return;
+   }
+   svAnalyticsRender();
+  });
+ }
+
+ $('#svaAchievementGrid').innerHTML=achievements.map(a=>{
+  const done=a.value>=a.goal;
+  const progress=Math.min(100,Math.round(a.value/a.goal*100));
+  const shown=a.type==='special'
+   ?Math.min(100,Math.round(a.value))+'%'
+   :Math.min(a.value,a.goal).toLocaleString()+' / '+a.goal.toLocaleString();
+  const key=a.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const claimed=!!rewardData.claimed[key];
+  const reward=rewardXP[a.tier]||50;
+  const action=claimed
+   ?'<button class="sva-claim-btn claimed" disabled>✓ CLAIMED</button>'
+   :done
+    ?`<button class="sva-claim-btn" type="button" data-claim="${esc(key)}">CLAIM +${reward} XP</button>`
+    :'';
+
+  return `<article class="sva-ach-card ${done?'is-unlocked':'is-locked'} ${a.tier}">
+   <div class="sva-ach-icon ${a.tier}">${done?a.icon:'🔒'}</div>
+   <div class="sva-ach-info">
+    <div class="sva-ach-title">${esc(a.name)}</div>
+    <p>${esc(a.desc)}</p>
+    <div class="sva-ach-progress"><i style="width:${progress}%"></i></div>
+    <div class="sva-ach-meta"><span>${tierLabel[a.tier]}</span><span>${done?'✓ UNLOCKED':shown}</span></div>
+    ${action}
+   </div>
+   ${!done?'<span class="sva-ach-state">LOCKED</span>':''}
+  </article>`;
+ }).join('');
+
+ $('#svaAchievementGrid').onclick=e=>{
+  const btn=e.target.closest('[data-claim]');
+  if(!btn)return;
+
+  const key=btn.dataset.claim;
+  const a=achievements.find(x=>
+   x.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')===key
+  );
+  if(!a||a.value<a.goal||rewardData.claimed[key])return;
+
+  const amount=rewardXP[a.tier]||50;
+  const entry={name:a.name,xp:amount,claimedAt:new Date().toISOString()};
+
+  rewardData.claimed[key]={xp:amount,claimedAt:entry.claimedAt};
+  rewardData.xp+=amount;
+  rewardData.history.unshift(entry);
+
+  try{
+   saveRewardData();
+  }catch(err){
+   delete rewardData.claimed[key];
+   rewardData.xp-=amount;
+   rewardData.history.shift();
+   alert('Could not save reward. Check device storage.');
+   return;
+  }
+
+  svAnalyticsRender();
+ };
+
+
 }
 
 function svNavigate(page){
