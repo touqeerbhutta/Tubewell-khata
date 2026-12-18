@@ -1234,3 +1234,176 @@
 #svModal #svBottomNav button small{
   font-size:10px;
 }
+
+/* STATS TEXT CONTRAST FIX */
+#svModal #svAnalytics .sva-rank h3,
+#svModal #svAnalytics .sva-genres h3,
+#svModal #svAnalytics .sva-rankbody h2,
+#svModal #svAnalytics .sva-grid article>b{
+  color:#f5f5f5!important;
+}
+#svModal #svAnalytics .sva-rankbody p,
+#svModal #svAnalytics .sva-ranklabels,
+#svModal #svAnalytics .sva-grid article>small{
+  color:#b8b8b8!important;
+}
+
+/* PREMIUM STATS — DARK MODE SAFE REFINEMENT */
+#svModal.sv-analytics-mode #svAnalytics .sva-rank,
+#svModal.sv-analytics-mode #svAnalytics .sva-genres{
+  background:linear-gradient(145deg,#24212b 0%,#1c1c20 48%,#19191b 100%)!important;
+  border:1px solid rgba(190,125,255,.19)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rank h3,
+#svModal.sv-analytics-mode #svAnalytics .sva-genres h3{
+  color:#f5efff!important;
+  letter-spacing:.2px;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankbody h2{
+  color:#fff!important;
+  font-weight:750!important;
+  letter-spacing:-.7px;
+  text-shadow:0 2px 16px rgba(195,67,223,.16);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankbody p,
+#svModal.sv-analytics-mode #svAnalytics .sva-ranklabels,
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article>small{
+  color:#bcb9c5!important;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankline{
+  background:#39343f!important;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.35);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankline i{
+  box-shadow:0 0 12px rgba(195,67,223,.55);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-chip{
+  filter:drop-shadow(0 0 10px rgba(195,67,223,.2));
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article{
+  background:linear-gradient(145deg,#242329 0%,#1c1c20 75%,#19191b 100%)!important;
+  border:1px solid rgba(255,255,255,.075)!important;
+  box-shadow:0 9px 24px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)!important;
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article>b{
+  color:#faf8ff!important;
+  font-weight:750!important;
+  letter-spacing:-1px;
+  text-shadow:0 2px 14px rgba(255,255,255,.07);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article svg{
+  filter:drop-shadow(0 0 7px rgba(180,100,255,.2));
+}
+
+#svModal.sv-analytics-mode #svAnalytics #svaGenreList>*{
+  background:linear-gradient(135deg,#25222c,#1c1c20);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:13px;
+}
+
+@media(prefers-reduced-motion:no-preference){
+  #svModal.sv-analytics-mode #svAnalytics .sva-grid article{
+    transition:border-color .2s ease,box-shadow .2s ease;
+  }
+}
+
+/* STATS PREMIUM REDESIGN — SCOPED, THEME SAFE */
+
+/* Fix excessive heading space */
+#svModal.sv-analytics-mode #svAnalytics .sva-rank h3{
+  min-height:0!important;
+  height:auto!important;
+  flex:0 0 auto!important;
+  margin:0 0 12px!important;
+  padding:0!important;
+  display:flex;
+  align-items:center;
+  gap:12px;
+}
+
+/* Rank feature card */
+#svModal.sv-analytics-mode #svAnalytics .sva-rank{
+  background:
+    radial-gradient(ellipse at 85% 15%,rgba(177,67,230,.22),transparent 48%),
+    linear-gradient(145deg,#30213a 0%,#211e29 48%,#18181d 100%)!important;
+  border:1px solid rgba(195,110,255,.32)!important;
+  box-shadow:0 14px 38px rgba(0,0,0,.3),
+             inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+
+/* Rank identity */
+#svModal.sv-analytics-mode #svAnalytics .sva-rankbody{
+  min-height:110px!important;
+  gap:20px!important;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankbody h2{
+  color:#fff!important;
+  font-size:30px!important;
+  font-weight:800!important;
+  letter-spacing:-1px!important;
+  text-shadow:0 0 22px rgba(195,67,223,.3);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-chip{
+  filter:drop-shadow(0 0 15px rgba(195,67,223,.4));
+}
+
+/* Progress bar */
+#svModal.sv-analytics-mode #svAnalytics .sva-rankline{
+  background:#39313f!important;
+  height:8px!important;
+  border-radius:20px!important;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-rankline i{
+  background:linear-gradient(90deg,#a43de0,#e078ff)!important;
+  box-shadow:0 0 14px rgba(205,90,255,.65);
+}
+
+/* Statistic cards */
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article{
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(151,88,190,.16),transparent 65%),
+    linear-gradient(145deg,#292630,#1c1b21 75%,#17171b)!important;
+  border:1px solid rgba(190,145,220,.2)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.24),
+             inset 0 1px 0 rgba(255,255,255,.07)!important;
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article>b{
+  color:#fff!important;
+  font-weight:800!important;
+  text-shadow:0 0 18px rgba(190,120,255,.18);
+}
+
+#svModal.sv-analytics-mode #svAnalytics .sva-grid article>small{
+  color:#c4bdce!important;
+}
+
+/* Genres */
+#svModal.sv-analytics-mode #svAnalytics .sva-genres{
+  background:linear-gradient(145deg,#28232f,#1a191e)!important;
+  border:1px solid rgba(190,145,220,.2)!important;
+  box-shadow:0 12px 28px rgba(0,0,0,.22)!important;
+}
+
+
+/* PURE BLACK BACKGROUND — STATS PAGE ONLY */
+#svModal.sv-analytics-mode,
+#svModal.sv-analytics-mode .sv-app,
+#svModal.sv-analytics-mode #svAnalytics{
+  background:#000!important;
+  color:#f5f5f5!important;
+}
