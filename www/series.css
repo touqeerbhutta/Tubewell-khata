@@ -974,12 +974,6 @@
 #svModal #svPlaceholder h2{font-size:25px}
 #svModal #svPlaceholder p{color:#999;font-size:13px}
 #svModal #svPlaceholder .sva-placeholder-icon{font-size:40px;color:#c343df}
-#svModal #svBottomNav{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:10006;width:calc(100% - 30px);max-width:620px;display:flex;justify-content:space-around;align-items:center;padding:8px 4px;background:rgba(29,29,31,.96);border:1px solid #444;border-radius:38px;box-shadow:0 8px 30px #0009;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-#svModal #svBottomNav button{flex:1;min-width:0;border:0;background:transparent;color:#ddd;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;padding:5px 1px;border-radius:28px}
-#svModal #svBottomNav button span{font-size:26px;line-height:1.1}
-#svModal #svBottomNav button small{font-size:10px}
-#svModal #svBottomNav button.selected{background:#34343a;color:#70df89}
-#svModal #svBottomNav button.selected span{color:#70df89}
 #svModal nav.sv-tabs{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;transform:none!important;width:100%!important;max-width:none!important;justify-content:flex-start!important;flex-wrap:wrap!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:15px 0!important}
 #svModal nav.sv-tabs button{display:inline-flex!important}
 @media(max-width:380px){
@@ -991,8 +985,6 @@
  #svModal #svAnalytics .sva-ranklabels{font-size:9px}
  #svModal #svAnalytics .sva-grid article{min-height:132px}
  #svModal #svAnalytics .sva-grid article>b{font-size:25px}
- #svModal #svBottomNav button span{font-size:23px}
- #svModal #svBottomNav button small{font-size:9px}
 }
 
 /* iOS-style Stats toolbar icons */
@@ -1015,100 +1007,10 @@
  stroke-linecap:round;
  stroke-linejoin:round;
 }
-
-/* iOS LIQUID GLASS TAB INDICATOR */
-#svModal #svBottomNav{
- position:fixed!important;
- overflow:hidden!important;
- isolation:isolate;
- touch-action:pan-y;
-}
-#svModal #svBottomNav .sva-liquid-indicator{
- position:absolute;
- z-index:0;
- top:5px;
- bottom:5px;
- left:0;
- width:0;
- border-radius:32px;
- background:linear-gradient(145deg,#3c4941,#303b34);
- border:1px solid #70df8950;
- box-shadow:0 0 17px #70df8920,inset 0 1px 5px #ffffff12;
- pointer-events:none;
- transform:translateX(0);
- transition:
-  transform .55s cubic-bezier(.22,1,.36,1),
-  width .55s cubic-bezier(.22,1,.36,1),
-  border-radius .3s ease;
-}
-#svModal #svBottomNav button{
- position:relative!important;
- z-index:1!important;
- background:transparent!important;
- transition:color .3s ease,transform .35s cubic-bezier(.22,1,.36,1);
-}
-#svModal #svBottomNav button.selected{
- background:transparent!important;
- color:#70df89!important;
- transform:scale(1.04);
-}
-#svModal #svBottomNav button.selected span{
- color:#70df89!important;
- filter:drop-shadow(0 0 5px #70df8950);
-}
-#svModal #svBottomNav button:active{
- transform:scale(.92);
-}
 #svModal #svAnalytics .sva-top button svg{
  stroke-width:1.7;
 }
 @media(prefers-reduced-motion:reduce){
- #svModal #svBottomNav .sva-liquid-indicator{transition:none}
-}
-
-/* Directly draggable liquid navigation pill */
-#svModal #svBottomNav .sva-liquid-indicator{
- z-index:2;
- pointer-events:auto;
- cursor:grab;
- touch-action:none;
- transform-origin:left center;
-}
-#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
- cursor:grabbing;
- transition:none!important;
- filter:brightness(1.16);
-}
-#svModal #svBottomNav.sv-dragging button{
- transition:none!important;
-}
-
-
-/* AQUA LIQUID GLASS — visible icons + water reflections */
-#svModal #svBottomNav .sva-liquid-indicator{
- z-index:1!important;
- background:
-  radial-gradient(ellipse at 25% 0%,rgba(255,255,255,.34),transparent 48%),
-  radial-gradient(ellipse at 80% 100%,rgba(37,235,190,.24),transparent 55%),
-  linear-gradient(145deg,rgba(91,218,190,.34),rgba(22,135,119,.42) 52%,rgba(53,190,161,.30))!important;
- border:1px solid rgba(164,255,231,.48)!important;
- box-shadow:
-  0 0 18px rgba(48,225,190,.22),
-  inset 0 2px 5px rgba(255,255,255,.28),
-  inset 0 -3px 7px rgba(0,65,55,.22)!important;
- backdrop-filter:blur(12px) saturate(180%);
- -webkit-backdrop-filter:blur(12px) saturate(180%);
-}
-#svModal #svBottomNav button{
- z-index:2!important;
-}
-#svModal #svBottomNav button.selected span,
-#svModal #svBottomNav button.selected small{
- color:#d5fff0!important;
- filter:drop-shadow(0 1px 3px rgba(0,0,0,.35));
-}
-#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
- filter:brightness(1.2) saturate(1.2);
 }
 
 
@@ -1168,10 +1070,6 @@
  vertical-align:middle;
  display:inline-block;
 }
-#svModal #svBottomNav button span svg{
- width:32px;height:32px;
- display:block;
-}
 
 /* REFERENCE-MATCH VISUAL REFINEMENT */
 #svModal #svAnalytics .sva-top>div{
@@ -1226,13 +1124,6 @@
   height:23px;
   vertical-align:middle;
   color:#f0f0f0;
-}
-#svModal #svBottomNav button span svg{
-  width:23px;
-  height:23px;
-}
-#svModal #svBottomNav button small{
-  font-size:10px;
 }
 
 /* STATS TEXT CONTRAST FIX */
@@ -1935,37 +1826,6 @@
  color:#82768f!important;font-size:10px!important;
  padding-bottom:12px!important;
 }
-#svModal.sv-profile-mode #svBottomNav{
- width:calc(100% - 22px)!important;
- max-width:620px!important;
- bottom:calc(8px + env(safe-area-inset-bottom))!important;
- padding:6px 4px!important;
- border:1px solid #55416b!important;
- border-radius:30px!important;
- background:rgba(17,14,25,.96)!important;
- box-shadow:0 8px 30px #0009!important;
-}
-#svModal.sv-profile-mode #svBottomNav button{
- gap:2px!important;padding:5px 0!important;
-}
-#svModal.sv-profile-mode #svBottomNav button span{
- font-size:22px!important;
-}
-#svModal.sv-profile-mode #svBottomNav button span svg{
- width:24px!important;height:24px!important;
-}
-#svModal.sv-profile-mode #svBottomNav button small{
- font-size:9px!important;color:#c5b8d3!important;
-}
-#svModal.sv-profile-mode #svBottomNav button.selected{
- background:linear-gradient(145deg,#42205c,#241535)!important;
- color:#e7baff!important;
- box-shadow:inset 0 0 0 1px #a94ee8!important;
-}
-#svModal.sv-profile-mode #svBottomNav button.selected span,
-#svModal.sv-profile-mode #svBottomNav button.selected small{
- color:#e8baff!important;
-}
 @media(max-width:390px){
  #svModal.sv-profile-mode #svProfile{padding:13px 11px 145px!important}
  #svModal #svProfile .svp-hero{gap:11px!important;padding:16px 12px!important}
@@ -1974,8 +1834,6 @@
  #svModal #svProfile .svp-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  #svModal #svProfile .svp-stats article{padding:12px 5px!important}
  #svModal #svProfile .svp-stats strong{font-size:22px!important}
- #svModal.sv-profile-mode #svBottomNav button span{font-size:20px!important}
- #svModal.sv-profile-mode #svBottomNav button small{font-size:8px!important}
 }
 
 
@@ -2039,78 +1897,150 @@
 #svModal.sv-special-mode #svPlaceholder p{
  color:#a9a2b5!important;
 }
-#svModal #svBottomNav .sva-liquid-indicator{
- transition:
-  transform .38s cubic-bezier(.2,.8,.2,1),
-  width .38s cubic-bezier(.2,.8,.2,1)!important;
- will-change:transform,width;
-}
-#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{
- transition:none!important;
-}
 @media(prefers-reduced-motion:reduce){
- #svModal #svBottomNav .sva-liquid-indicator{
-  transition:none!important;
+}
+
+/* DISCOVER — PREMIUM LIGHT MODE ONLY */
+@media(prefers-color-scheme:light){
+ #svModal.sv-special-mode{
+  background:#f5f5f8!important;
+  color:#252633!important;
+ }
+ #svModal.sv-special-mode .sv-app{
+  background:#f5f5f8!important;
+ }
+ #svModal.sv-special-mode #svPlaceholder{
+  background:
+   radial-gradient(ellipse at 50% 38%,rgba(214,177,109,.13),transparent 58%),
+   linear-gradient(160deg,#ffffff,#f1f2f6 85%)!important;
+  color:#252633!important;
+ }
+ #svModal.sv-special-mode #svPlaceholder h2{
+  color:#252633!important;
+ }
+ #svModal.sv-special-mode #svPlaceholder p{
+  color:#777987!important;
+ }
+ #svModal.sv-special-mode #svPlaceholder .sva-placeholder-icon{
+  color:#bd9145!important;
+  filter:drop-shadow(0 0 12px #bd914533)!important;
+ }
+ #svModal.sv-special-mode #svBottomNav{
+  background:rgba(255,255,255,.96)!important;
+  border:1px solid #e3e3e9!important;
+  box-shadow:0 8px 28px #25263320!important;
+ }
+ #svModal.sv-special-mode #svBottomNav button{
+  color:#777987!important;
+ }
+ #svModal.sv-special-mode #svBottomNav button.selected{
+  color:#72551d!important;
+ }
+ #svModal.sv-special-mode #svBottomNav button.selected span,
+ #svModal.sv-special-mode #svBottomNav button.selected small{
+  color:#72551d!important;
+ }
+ #svModal.sv-special-mode #svBottomNav .sva-liquid-indicator{
+  background:rgba(214,177,109,.22)!important;
+  border:1px solid rgba(189,145,69,.3)!important;
  }
 }
 
-
-/* FINAL NAV CONSISTENCY — ALL TABS */
-#svModal.sv-profile-mode #svBottomNav{
+/* REFERENCE-INSPIRED APPLE TV GLASS DOCK — SINGLE SOURCE */
+#svModal #svBottomNav{
+ position:fixed!important;left:50%!important;
  bottom:calc(12px + env(safe-area-inset-bottom))!important;
- padding:8px 4px!important;
- border:1px solid #444!important;
- border-radius:38px!important;
- background:rgba(29,29,31,.96)!important;
-}
-#svModal.sv-profile-mode #svBottomNav button{
- padding:5px 1px!important;
- gap:3px!important;
- border-radius:28px!important;
- background:transparent!important;
- box-shadow:none!important;
-}
-#svModal.sv-profile-mode #svBottomNav button.selected{
- background:transparent!important;
- color:#ddd!important;
- box-shadow:none!important;
-}
-#svModal.sv-profile-mode #svBottomNav button.selected span,
-#svModal.sv-profile-mode #svBottomNav button.selected small{
- color:#d5fff0!important;
-}
-#svModal.sv-profile-mode #svBottomNav .sva-liquid-indicator{
- border-radius:32px!important;
-}
-
-
-/* PROFILE NAV — EXACT SAME OUTER SHAPE */
-#svModal.sv-profile-mode #svBottomNav{
- width:calc(100% - 30px)!important;
- max-width:620px!important;
- min-height:unset!important;
- border-radius:38px!important;
- padding:8px 4px!important;
-}
-
-/* FINAL FIX — IDENTICAL NAV PILL ON EVERY PAGE */
-#svModal.sv-profile-mode #svBottomNav{
- width:calc(100% - 30px)!important;
- height:auto!important;
- min-height:68px!important;
- padding:8px 4px!important;
- border-radius:38px!important;
-}
-#svModal.sv-profile-mode #svBottomNav button{
- flex:1 1 0!important;
- min-width:0!important;
- border-radius:28px!important;
- transform:none!important;
-}
-#svModal.sv-profile-mode #svBottomNav button.selected{
- background:transparent!important;
- box-shadow:none!important;
+ transform:translateX(-50%)!important;z-index:10006!important;
+ box-sizing:border-box!important;width:calc(100% - 30px)!important;
+ max-width:620px!important;height:76px!important;min-height:76px!important;
+ padding:4px!important;display:flex!important;align-items:center!important;
+ justify-content:space-around!important;overflow:hidden!important;
+ isolation:isolate!important;touch-action:pan-y!important;
+ border:1px solid rgba(255,255,255,.32)!important;
+ border-radius:999px!important;
+ background:linear-gradient(110deg,rgba(255,255,255,.15),rgba(255,255,255,.035) 50%,rgba(255,255,255,.13)),rgba(15,20,25,.58)!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 1px rgba(255,255,255,.25)!important;
+ backdrop-filter:blur(26px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(180%)!important;
 }
 #svModal #svBottomNav .sva-liquid-indicator{
+ position:absolute!important;z-index:1!important;left:0!important;
+ top:50%!important;bottom:auto!important;height:54px!important;
+ border-radius:50%!important;
+ background:radial-gradient(circle at 30% 20%,rgba(255,255,255,.48),transparent 54%),linear-gradient(145deg,rgba(255,255,255,.19),rgba(116,202,205,.23) 55%,rgba(255,255,255,.10))!important;
+ border:1px solid rgba(255,255,255,.4)!important;
+ box-shadow:0 3px 18px rgba(125,205,211,.18),inset 0 1px 4px rgba(255,255,255,.4)!important;
+ backdrop-filter:blur(17px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(17px) saturate(180%)!important;
+ pointer-events:auto!important;cursor:grab!important;touch-action:none!important;
+ transition:transform .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1)!important;
+}
+#svModal #svBottomNav button{
+ position:relative!important;z-index:2!important;box-sizing:border-box!important;
+ flex:1 1 0!important;min-width:0!important;width:auto!important;
+ height:100%!important;margin:0!important;padding:4px 0!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:4px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;color:rgba(255,255,255,.82)!important;
+ transform:none!important;
+}
+#svModal #svBottomNav button span{
+ color:rgba(255,255,255,.94)!important;font-size:24px!important;line-height:1!important;
+}
+#svModal #svBottomNav button span svg{width:25px!important;height:25px!important}
+#svModal #svBottomNav button small{
+ color:rgba(255,255,255,.78)!important;font-size:10px!important;
+ line-height:1.1!important;font-weight:500!important;white-space:nowrap!important;
+}
+#svModal #svBottomNav button.selected,
+#svModal #svBottomNav button.selected span,
+#svModal #svBottomNav button.selected small{
+ color:#fff!important;background:transparent!important;box-shadow:none!important;
+}
+#svModal #svBottomNav.sv-dragging .sva-liquid-indicator{transition:none!important;cursor:grabbing!important}
+@media(prefers-reduced-motion:reduce){
+ #svModal #svBottomNav .sva-liquid-indicator{transition:none!important}
+}
+
+/* FINAL APPLE TV INSPIRED WIDE GLASS TAB */
+#svModal #svBottomNav,
+#svModal.sv-profile-mode #svBottomNav,
+#svModal.sv-special-mode #svBottomNav{
+ height:76px!important;min-height:76px!important;max-height:76px!important;
+ padding:4px!important;border-radius:999px!important;
+ background:linear-gradient(110deg,rgba(255,255,255,.15),rgba(255,255,255,.035) 50%,rgba(255,255,255,.13)),rgba(15,20,25,.72)!important;
+ border:1px solid rgba(255,255,255,.32)!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.22),inset 0 1px 1px rgba(255,255,255,.25)!important;
+ backdrop-filter:blur(26px) saturate(180%)!important;
+ -webkit-backdrop-filter:blur(26px) saturate(180%)!important;
+}
+#svModal #svBottomNav .sva-liquid-indicator{
+ height:66px!important;top:50%!important;bottom:auto!important;
  border-radius:999px!important;
+ background:linear-gradient(110deg,rgba(255,255,255,.30),rgba(255,255,255,.10) 55%,rgba(130,220,210,.20))!important;
+ border:1px solid rgba(255,255,255,.38)!important;
+ box-shadow:0 3px 16px rgba(100,200,200,.15),inset 0 1px 4px rgba(255,255,255,.38)!important;
+ pointer-events:auto!important;
+}
+#svModal #svBottomNav button,
+#svModal.sv-profile-mode #svBottomNav button{
+ background:transparent!important;box-shadow:none!important;
+ color:rgba(255,255,255,.82)!important;
+}
+#svModal #svBottomNav button span,
+#svModal #svBottomNav button small,
+#svModal #svBottomNav button.selected span,
+#svModal #svBottomNav button.selected small{
+ color:#fff!important;filter:none!important;
+}
+#svModal.sv-special-mode #svBottomNav{
+ background:linear-gradient(110deg,rgba(255,255,255,.15),rgba(255,255,255,.035) 50%,rgba(255,255,255,.13)),rgba(15,20,25,.72)!important;
+ border-color:rgba(255,255,255,.32)!important;
+}
+#svModal.sv-special-mode #svBottomNav button,
+#svModal.sv-special-mode #svBottomNav button.selected,
+#svModal.sv-special-mode #svBottomNav button.selected span,
+#svModal.sv-special-mode #svBottomNav button.selected small{
+ color:#fff!important;
 }

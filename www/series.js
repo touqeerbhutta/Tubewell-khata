@@ -1070,9 +1070,15 @@ function svUpdateLiquid(){
  if(!active||!svLiquid)return;
  const navRect=svBottom.getBoundingClientRect();
  const activeRect=active.getBoundingClientRect();
+ const width=activeRect.width;
+ const height=navRect.height-10;
  const x=activeRect.left-navRect.left+svBottom.scrollLeft;
- svLiquid.style.width=activeRect.width+'px';
- svLiquid.style.transform='translate3d('+x+'px,0,0)';
+ svLiquid.style.width=width+'px';
+ svLiquid.style.height=height+'px';
+ svLiquid.style.top='50%';
+ svLiquid.style.bottom='auto';
+ svLiquid.style.borderRadius='999px';
+ svLiquid.style.transform='translate3d('+x+'px,-50%,0)';
 }
 
 function svPageAt(center){
@@ -1099,12 +1105,15 @@ svBottom.addEventListener('pointerdown',e=>{
  if(e.button!==0||!b)return;
 
  const rect=svBottom.getBoundingClientRect();
+ const br=b.getBoundingClientRect();
+ const width=br.width;
+ const pillLeft=br.left;
  svDrag={
   id:e.pointerId,
   startX:e.clientX,
-  offset:e.clientX-b.getBoundingClientRect().left,
-  width:b.getBoundingClientRect().width,
-  startLeft:b.getBoundingClientRect().left-rect.left,
+  offset:e.clientX-pillLeft,
+  width:width,
+  startLeft:pillLeft-rect.left,
   targetPage:b.dataset.page,
   moved:false
  };
@@ -1131,7 +1140,11 @@ svBottom.addEventListener('pointermove',e=>{
  const x=Math.max(0,Math.min(max,e.clientX-rect.left-drag.offset));
 
  svLiquid.style.width=drag.width+'px';
- svLiquid.style.transform='translateX('+x+'px)';
+ svLiquid.style.height=(rect.height-10)+'px';
+ svLiquid.style.top='50%';
+ svLiquid.style.bottom='auto';
+ svLiquid.style.borderRadius='999px';
+ svLiquid.style.transform='translate3d('+x+'px,-50%,0)';
 
  drag.targetPage=svPageAt(rect.left+x+drag.width/2)||drag.targetPage;
 });
