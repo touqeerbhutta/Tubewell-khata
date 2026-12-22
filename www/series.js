@@ -290,6 +290,7 @@ function svDialog({title,message='',input=false,value='',placeholder='',confirmT
   const inp=wrap.querySelector('.sv-dialog-input');
   if(inp)setTimeout(()=>{inp.focus();inp.select()},60);
   const done=val=>{wrap.remove();resolve(val)};
+  wrap._dismiss=()=>done(input?null:false);
   wrap.addEventListener('click',e=>{
    const act=e.target.closest('[data-act]')?.dataset.act;
    if(act==='cancel'||(!act&&e.target===wrap&&cancelText))done(input?null:false);
@@ -301,8 +302,10 @@ function svDialog({title,message='',input=false,value='',placeholder='',confirmT
 const svAlert=(title,message='')=>svDialog({title,message,confirmText:'OK'});
 const svConfirm=(title,message='',confirmText='Confirm',destructive=false)=>svDialog({title,message,confirmText,cancelText:'Cancel',destructive});
 const svPrompt=(title,value='',placeholder='')=>svDialog({title,input:true,value,placeholder,confirmText:'Save',cancelText:'Cancel'});
-function open(){modal.style.display='block';modal.classList.remove('closing');modal.classList.add('open');render();requestAnimationFrame(svUpdateLiquid)}
+function open(){modal.style.display='block';modal.classList.remove('closing');modal.classList.add('open');render();requestAnimationFrame(svUpdateLiquid);setTimeout(()=>{if(modal.classList.contains('open')&&!svDrag)svUpdateLiquid()},360)}
 function close(){
+ const dlg=modal.querySelector('.sv-dialog-backdrop');
+ if(dlg&&dlg._dismiss){dlg._dismiss();return}
  if(!editor.hidden){editor.hidden=true;return}
  if(!detailBox.hidden){detailBox.hidden=true;return}
  modal.classList.add('closing');
@@ -468,12 +471,14 @@ $('#svList').onclick=async e=>{
 function showDetail(x){
  detail=x;season=0;detailBox.hidden=false;
  const draw=()=>{
- let s=x.seasons[season];
+ const seasons=Array.isArray(x.seasons)?x.seasons:[];
+ if(season>=seasons.length)season=0;
+ let s=seasons[season];
  $('#svDetailContent').innerHTML=`
  <div class="sv-detailhead"><button id="svDBack">‹ Library</button><button id="svDEdit">Edit</button></div>
  <div class="sv-detailhero">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<div><small>${esc(x.type)} · ${esc(x.year||'')}</small><h2>${esc(x.name)}</h2><p>${esc(x.genre||'')}${x.platform?' · '+esc(x.platform):''}</p><b>★ ${x.rating||'Not rated'}/10</b></div></div>
  <div class="sv-detailstats"><b>${watched(x)} / ${total(x)}</b><small>Episodes watched · ${pct(x)}%</small></div>
- <div class="sv-seasonbar">${x.seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
+ <div class="sv-seasonbar">${seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
  ${s?`<h3>Season ${s.number} <small>${s.episodes.filter(Boolean).length}/${s.episodes.length} watched</small></h3>
  <div class="sv-episodes">${s.episodes.map((v,i)=>`<button data-episode="${i}" class="${v?'watched':''}"><small>EP</small><b>${i+1}</b><span>${v?'✓':'○'}</span></button>`).join('')}</div>
  <div class="sv-epactions"><button id="svAll">Mark all watched</button><button id="svNone">Reset season</button></div>`:''}
@@ -484,10 +489,10 @@ function showDetail(x){
  $('#svDetailContent').querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{
   s.episodes[+b.dataset.episode]=!s.episodes[+b.dataset.episode];
   if(pct(x)===100&&total(x)>0)x.status='completed';
-  save();showDetail(x)
+  save();draw()
  });
- $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);if(pct(x)===100&&total(x)>0)x.status='completed';save();showDetail(x)});
- $('#svNone')?.addEventListener('click',()=>{s.episodes.fill(false);save();showDetail(x)});
+ $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);if(pct(x)===100&&total(x)>0)x.status='completed';save();draw()});
+ $('#svNone')?.addEventListener('click',()=>{s.episodes.fill(false);save();draw()});
  };
  draw();
 }
@@ -1079,7 +1084,8 @@ function svAnalyticsRender(){
 }
 
 function svNavigate(page){
- modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode');
+ modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-scrolled');
+ modal.scrollTop=0;
  svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
  requestAnimationFrame(svUpdateLiquid);
  if(page==='profile'){
@@ -1175,8 +1181,8 @@ svBottom.addEventListener('pointermove',e=>{
  }
 
  const rect=svBottom.getBoundingClientRect();
- const max=svBottom.clientWidth-drag.width;
- const x=Math.max(0,Math.min(max,e.clientX-rect.left-drag.offset));
+ const max=svBottom.clientWidth-5-drag.width;
+ const x=Math.max(5,Math.min(max,e.clientX-rect.left-drag.offset));
 
  svLiquid.style.width=drag.width+'px';
  svLiquid.style.height=(rect.height-10)+'px';
