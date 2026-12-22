@@ -209,9 +209,9 @@ const modal=document.createElement('div');
 modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 <div class="sv-app">
 <header class="sv-head">
- <button class="sv-back" id="svClose">‹</button>
+ <button class="sv-back" id="svClose" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
  <div><small>YOUR PERSONAL LIBRARY</small><h1>Series <span>Vault</span></h1></div>
- <button class="sv-export" id="svExport">⇩</button>
+ <button class="sv-export" id="svExport" aria-label="Export backup"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
 </header>
 <div class="sv-hero">
  <div><small>YOUR WATCH JOURNEY</small><h2 id="svTotal">0 Titles</h2><p id="svSub">Your entertainment, organized.</p></div>
@@ -224,10 +224,10 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
  <div><b id="svRated">0</b><small>Rated</small></div>
 </div>
 <div class="sv-toolbar">
- <div class="sv-search">⌕ <input id="svSearch" placeholder="Search your library..."></div>
- <button id="svAdd" class="sv-add">＋ Add title</button>
+ <div class="sv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="svSearch" placeholder="Search library"></div>
+ <button id="svAdd" class="sv-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
 </div>
-<nav class="sv-tabs" id="svTabs"><button type="button" id="svTabToggle" class="sv-tab-toggle">☷ Filters</button>
+<nav class="sv-tabs" id="svTabs"><button type="button" id="svTabToggle" class="sv-tab-toggle">Filters</button>
  <button data-tab="all" class="active">All</button>
  <button data-tab="watching">Watching</button>
  <button data-tab="planned">Watchlist</button>
@@ -240,7 +240,8 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 </div>
 <div class="sv-editor" id="svEditor" hidden>
  <div class="sv-editbox">
-  <div class="sv-edithead"><b id="svFormTitle">Add to library</b><button id="svCancel">✕</button></div>
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="sv-edithead"><b id="svFormTitle">Add to library</b><button id="svCancel" aria-label="Close">✕</button></div>
   <label>Title</label><input id="svName" placeholder="Series / Anime / Movie name">
   <div class="sv-auto-tools">
    <button type="button" id="svAutoFind">✦ Find Details Automatically</button>
@@ -258,11 +259,48 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
  </div>
 </div>
 <div class="sv-detail" id="svDetail" hidden>
- <div class="sv-detailbox" id="svDetailContent"></div>
+ <div class="sv-detailbox">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div id="svDetailContent"></div>
+ </div>
 </div>`;
 document.body.appendChild(modal);
 
 const editor=$('#svEditor'),detailBox=$('#svDetail');
+modal.addEventListener('scroll',()=>{modal.classList.toggle('sv-scrolled',modal.scrollTop>10)},{passive:true});
+editor.addEventListener('click',e=>{if(e.target===editor)editor.hidden=true});
+detailBox.addEventListener('click',e=>{if(e.target===detailBox)detailBox.hidden=true});
+
+function svDialog({title,message='',input=false,value='',placeholder='',confirmText='OK',cancelText='',destructive=false}){
+ return new Promise(resolve=>{
+  const wrap=document.createElement('div');
+  wrap.className='sv-dialog-backdrop';
+  wrap.innerHTML=`<div class="sv-dialog" role="alertdialog" aria-modal="true">
+   <div class="sv-dialog-body">
+    <b>${esc(title)}</b>
+    ${message?`<p>${esc(message)}</p>`:''}
+    ${input?`<input class="sv-dialog-input" value="${esc(value)}" placeholder="${esc(placeholder)}">`:''}
+   </div>
+   <div class="sv-dialog-actions">
+    ${cancelText?`<button type="button" data-act="cancel">${esc(cancelText)}</button>`:''}
+    <button type="button" data-act="ok" class="${destructive?'destructive':'primary'}">${esc(confirmText)}</button>
+   </div>
+  </div>`;
+  modal.appendChild(wrap);
+  const inp=wrap.querySelector('.sv-dialog-input');
+  if(inp)setTimeout(()=>{inp.focus();inp.select()},60);
+  const done=val=>{wrap.remove();resolve(val)};
+  wrap.addEventListener('click',e=>{
+   const act=e.target.closest('[data-act]')?.dataset.act;
+   if(act==='cancel'||(!act&&e.target===wrap&&cancelText))done(input?null:false);
+   else if(act==='ok')done(input?inp.value:true);
+  });
+  if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')done(inp.value)});
+ });
+}
+const svAlert=(title,message='')=>svDialog({title,message,confirmText:'OK'});
+const svConfirm=(title,message='',confirmText='Confirm',destructive=false)=>svDialog({title,message,confirmText,cancelText:'Cancel',destructive});
+const svPrompt=(title,value='',placeholder='')=>svDialog({title,input:true,value,placeholder,confirmText:'Save',cancelText:'Cancel'});
 function open(){modal.style.display='block';modal.classList.remove('closing');modal.classList.add('open');render();requestAnimationFrame(svUpdateLiquid)}
 function close(){
  if(!editor.hidden){editor.hidden=true;return}
@@ -368,9 +406,9 @@ function form(x){
 }
 $('#svSave').onclick=()=>{
  let name=$('#svName').value.trim();
- if(!name)return alert('Title name enter karo.');
+ if(!name)return svAlert('Title Required','Title name enter karo.');
  let old=items.find(x=>x.id===editing);
- if(!old&&items.some(x=>x.name.toLowerCase()===name.toLowerCase()))return alert('Ye title pehle se library mein hai.');
+ if(!old&&items.some(x=>x.name.toLowerCase()===name.toLowerCase()))return svAlert('Already Added','Ye title pehle se library mein hai.');
  let nums=$('#svSeasons').value.split(',').map(v=>parseInt(v.trim())).filter(v=>Number.isFinite(v)&&v>0&&v<=300);
  let seasons=nums.map((n,i)=>({number:i+1,episodes:Array.from({length:n},(_,j)=>old?.seasons?.[i]?.episodes?.[j]===true)}));
  if(old&&old.seasons)seasons=seasons.map((s,i)=>({...s,episodes:s.episodes.map((v,j)=>old.seasons[i]?.episodes[j]===true)}));
@@ -379,8 +417,8 @@ $('#svSave').onclick=()=>{
  if(!old)items.unshift(x);
  editor.hidden=true;save();
 };
-$('#svDelete').onclick=()=>{
- if(!editing||!confirm('Is title ko delete karna hai?'))return;
+$('#svDelete').onclick=async()=>{
+ if(!editing||!(await svConfirm('Delete Title','Is title ko delete karna hai?','Delete',true)))return;
  items=items.filter(x=>x.id!==editing);editor.hidden=true;save();
 };
 function render(){
@@ -398,29 +436,29 @@ function render(){
  $('#svHeading').textContent=tab==='all'?'Your Library':tab[0].toUpperCase()+tab.slice(1);
  $('#svList').innerHTML=list.length?list.map(x=>`
  <article class="sv-card" data-id="${x.id}">
-  <div class="sv-poster">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<span>${esc(x.name[0]?.toUpperCase()||'S')}</span><button class="sv-heart" data-act="fav">${x.favorite?'♥':'♡'}</button></div>
-  <div class="sv-cardbody"><div class="sv-cardtop"><span>${esc(x.type)}${x.year?' · '+esc(x.year):''}</span><button data-act="edit">•••</button></div>
+  <div class="sv-poster">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<span>${esc(x.name[0]?.toUpperCase()||'S')}</span><button class="sv-heart${x.favorite?' is-fav':''}" data-act="fav" aria-label="Favorite"><svg viewBox="0 0 24 24" fill="${x.favorite?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-9C1 8.4 3.4 4.5 7.4 4.5c2 0 3.7 1 4.6 2.6.9-1.6 2.6-2.6 4.6-2.6 4 0 6.4 3.9 4.6 7.5C19 16.5 12 21 12 21z"/></svg></button></div>
+  <div class="sv-cardbody"><div class="sv-cardtop"><span>${esc(x.type)}${x.year?' · '+esc(x.year):''}</span><button data-act="edit" aria-label="Edit"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
    <b>${esc(x.name)}</b><small>${esc(x.genre||x.platform||'')}</small>
    ${x.rating?`<div class="sv-rating">★ ${x.rating}/10</div>`:''}
    <div class="sv-progress"><div style="width:${pct(x)}%"></div></div>
    <small>${watched(x)} / ${total(x)} episodes · ${pct(x)}%</small>
-   <button class="sv-open" data-act="open">View seasons →</button>
+   <button class="sv-open" data-act="open">View seasons</button>
    ${pct(x)===100&&total(x)>0
     ? '<div class="sv-mark-done">✓ Fully Watched</div>'
-    : '<button class="sv-mark-all" data-act="all-watched">✓ Mark All Watched</button>'}
+    : '<button class="sv-mark-all" data-act="all-watched">Mark All Watched</button>'}
   </div>
- </article>`).join(''):`<div class="sv-empty"><div>✦</div><b>Your library is waiting</b><p>Add your first series, anime or movie.</p><button id="svEmptyAdd">＋ Add your first title</button></div>`;
+ </article>`).join(''):`<div class="sv-empty"><div>✦</div><b>Your library is waiting</b><p>Add your first series, anime or movie.</p><button id="svEmptyAdd">Add your first title</button></div>`;
  $('#svEmptyAdd')?.addEventListener('click',()=>form());
 }
-$('#svList').onclick=e=>{
+$('#svList').onclick=async e=>{
  let card=e.target.closest('[data-id]');if(!card)return;
  let x=items.find(z=>z.id===card.dataset.id);if(!x)return;
  let act=e.target.closest('[data-act]')?.dataset.act;
  if(act==='fav'){x.favorite=!x.favorite;save()}
  else if(act==='edit')form(x);
  else if(act==='all-watched'){
-  if(!total(x))return alert('Pehle series ke season aur episode details add karo.');
-  if(!confirm('Is series ke tamam episodes watched mark kar dein?'))return;
+  if(!total(x))return svAlert('No Episodes','Pehle series ke season aur episode details add karo.');
+  if(!(await svConfirm('Mark All Watched','Is series ke tamam episodes watched mark kar dein?','Mark All')))return;
   x.seasons.forEach(z=>z.episodes.fill(true));
   x.status='completed';
   save();
@@ -728,13 +766,13 @@ function svProfileRender(){
   :'Your Series Vault journey is just getting started.';
  $('#svpStreak').textContent=streak?('🔥 '+streak+' day streak'): 'Every great watchlist starts with one show.';
 }
-svProfile.addEventListener('click',e=>{
+svProfile.addEventListener('click',async e=>{
  if(e.target.closest('#svpEditName')){
-  const name=prompt('Enter your player name:',svProfileData.name);
+  const name=await svPrompt('Edit Profile Name',svProfileData.name,'Your player name');
   if(name!==null&&name.trim()){
    svProfileData.name=name.trim().slice(0,24);
    try{svProfileSave();svProfileRender()}
-   catch(err){alert('Could not save profile.')}
+   catch(err){svAlert('Error','Could not save profile.')}
   }
  }
 });
@@ -742,7 +780,7 @@ $('#svpPhoto').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];
  if(!file)return;
  if(!file.type.startsWith('image/')||file.size>900*1024){
-  alert('Choose an image under 900 KB.');
+  svAlert('Image Too Large','Choose an image under 900 KB.');
   e.target.value='';
   return;
  }
@@ -750,7 +788,7 @@ $('#svpPhoto').addEventListener('change',e=>{
  reader.onload=()=>{
   svProfileData.avatar=String(reader.result||'');
   try{svProfileSave();svProfileRender()}
-  catch(err){alert('Image could not be saved. Try a smaller photo.')}
+  catch(err){svAlert('Error','Image could not be saved. Try a smaller photo.')}
  };
  reader.readAsDataURL(file);
 });
@@ -972,7 +1010,7 @@ function svAnalyticsRender(){
    try{saveRewardData();}
    catch(err){
     rewardData=JSON.parse(old);
-    alert('Could not save reward. Check device storage.');
+    svAlert('Storage Full','Could not save reward. Check device storage.');
     return;
    }
    svAnalyticsRender();
@@ -1030,7 +1068,7 @@ function svAnalyticsRender(){
    delete rewardData.claimed[key];
    rewardData.xp-=amount;
    rewardData.history.shift();
-   alert('Could not save reward. Check device storage.');
+   svAlert('Storage Full','Could not save reward. Check device storage.');
    return;
   }
 
@@ -1180,8 +1218,8 @@ window.addEventListener('resize',()=>{
 $('#svaShare').onclick=()=>{
  const text='My Series Vault Stats\nShows: '+items.length+'\nEpisodes watched: '+items.reduce((n,x)=>n+watched(x),0)+'\nCompleted: '+items.filter(x=>x.status==='completed').length;
  if(navigator.share)navigator.share({title:'My Series Stats',text}).catch(()=>{});
- else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>alert('Stats copied.'));
- else alert(text);
+ else if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>svAlert('Copied','Stats copied to clipboard.'));
+ else svAlert('My Series Stats',text);
 };
 $('#svaSettings').onclick=()=>toast('Stats settings coming soon');
 
