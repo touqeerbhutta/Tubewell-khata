@@ -544,7 +544,7 @@ $('#bOut').onclick=async()=>{
   if((Q.length+FQ.length)&&!confirm((Q.length+FQ.length)+' tabdeeliyan abhi sync nahi hui, logout se zaya ho jayengi. Pakka?')) return;
   try{await sb.auth.signOut()}catch(e){}
   if(ch){sb.removeChannel(ch);ch=null}
-  localStorage.removeItem('tk_uid');localStorage.removeItem(LS);FQ=[];fqSave();
+  localStorage.removeItem('tk_uid');localStorage.removeItem(LS);localStorage.removeItem('tk_riy');localStorage.removeItem('tk_trash');if(typeof _riyC!=='undefined')_riyC=null;FQ=[];fqSave();
   customers=[];entries=[];payments=[];Q=[];boot();
 };
 /* ---- Shuru hona: OFFLINE-FIRST ----
@@ -639,7 +639,7 @@ async function loadAll(){
 function mut(t,op,row){
   _mseq++;
   const arr=t==='customers'?customers:t==='payments'?payments:entries, i=arr.findIndex(x=>x.id===row.id);
-  if(op==='del'){if(i>-1)arr.splice(i,1);if(t==='customers')entries=entries.filter(e=>e.customer_id!==row.id)}
+  if(op==='del'){if(i>-1)arr.splice(i,1);if(t==='customers'){entries=entries.filter(e=>e.customer_id!==row.id);payments=payments.filter(p=>p.customer_id!==row.id)}}
   else if(i>-1) Object.assign(arr[i],row); else arr.push(Object.assign({},row));
   if(t==='customers') customers.sort(byName);
   Q.push({t,op,row}); saveLocal(); render(); flush();
@@ -653,7 +653,7 @@ function listen(){
     const arr=t==='customers'?customers:t==='payments'?payments:entries, row=(p.new&&p.new.id)?p.new:p.old;
     if(!row||!row.id) return;
     const i=arr.findIndex(x=>x.id===row.id);
-    if(p.eventType==='DELETE'){if(i>-1)arr.splice(i,1);if(t==='customers')entries=entries.filter(e=>e.customer_id!==row.id)}
+    if(p.eventType==='DELETE'){if(i>-1)arr.splice(i,1);if(t==='customers'){entries=entries.filter(e=>e.customer_id!==row.id);payments=payments.filter(z=>z.customer_id!==row.id)}}
     else if(i>-1) arr[i]=p.new; else arr.push(p.new);
     if(t==='customers') customers.sort(byName);
     dataVer++; saveLocal(); render();
@@ -1264,12 +1264,13 @@ $('#pSave').onclick=()=>{
   const v=pcalc(); if(!v) return toast('Rakam ya riyayat likhein');
   const old=payEdit&&payments.find(z=>z.id===payEdit);
   $('#pm').hidden=true;
+  const pd=$('#pd').value||ymd(new Date());
   if(v.r>0){   // riyayat pehle, taake "rasid" aakhri asli jama ki bane
     const rid=uid(); riyMark(rid);
-    mut('payments','ins',{id:rid,customer_id:v.c.id,amount:v.r,paid_at:new Date($('#pd').value+'T12:00:59').toISOString(),rate:v.c.rate,applied:true});
+    mut('payments','ins',{id:rid,customer_id:v.c.id,amount:v.r,paid_at:new Date(pd+'T12:00:59').toISOString(),rate:v.c.rate,applied:true});
   }
   if(v.a>0){
-    const row={customer_id:v.c.id,amount:v.a,paid_at:new Date($('#pd').value+'T12:00').toISOString(),
+    const row={customer_id:v.c.id,amount:v.a,paid_at:new Date(pd+'T12:00').toISOString(),
       rate:(old&&old.customer_id===v.c.id)?old.rate:v.c.rate,applied:$('#pk').checked};
     mut('payments',payEdit?'upd':'ins',Object.assign({id:payEdit||uid()},row));
   }
@@ -1585,7 +1586,7 @@ document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
   <div class="op-foot">Please keep the app open</div>
  </div>
 </div>`);
-let otaProgressMax=0,otaDownloadActive=false;
+let otaProgressMax=0,otaDownloadActive=false,otaUserTriggered=false;
 function otaProgressShow(){
   const e=document.getElementById('otaProgress');
   if(e)e.hidden=false;
@@ -1624,21 +1625,21 @@ if(UP){
           otaProgressMax=0;
           otaDownloadActive=true;
         }
-        otaProgressShow();
+        if(otaUserTriggered) otaProgressShow();
         otaProgressSet(data.percent);
       }else if(type==='downloadComplete'){
         otaDownloadActive=false;
-        otaProgressShow();
+        if(otaUserTriggered) otaProgressShow();
         otaProgressSet(100);
         const t=document.getElementById('opStatus');
         if(t)t.textContent='DOWNLOAD COMPLETE';
-        setTimeout(otaProgressHide,1800);
+        setTimeout(()=>{otaUserTriggered=false;otaProgressHide()},1800);
       }else if(type==='downloadFailed'){
         otaDownloadActive=false;
-        otaProgressShow();
+        if(otaUserTriggered) otaProgressShow();
         const t=document.getElementById('opStatus');
         if(t)t.textContent='DOWNLOAD FAILED';
-        setTimeout(otaProgressHide,2500);
+        setTimeout(()=>{otaUserTriggered=false;otaProgressHide()},2500);
       }
     });
   }catch(e){console.warn('OTA unified listener:',e)}
@@ -1656,7 +1657,7 @@ async function otaDl(){
   otaDownloadPromise=(async()=>{
     otaProgressMax=0;
     otaDownloadActive=false;
-    otaProgressShow();
+    if(otaUserTriggered) otaProgressShow();
     otaProgressSet(0);
     const st=document.getElementById('opStatus');
     if(st)st.textContent='PREPARING DOWNLOAD';
@@ -1713,17 +1714,17 @@ async function otaCheck(manual){
 }
 $('#otaB').onclick=async()=>{
   if(!otaInfo||otaBusy||!UP) return;
-  otaBusy=true; const b=$('#otaB'); b.disabled=true; b.textContent='Lag raha hai...';
+  otaBusy=true; otaUserTriggered=true; const b=$('#otaB'); b.disabled=true; b.textContent='Lag raha hai...';
   try{
     await flush();
-    if(!otaBundle) otaBundle=await otaDl();
+    if(!otaBundle){ otaProgressShow(); otaBundle=await otaDl(); }
     otaProgressShow();
     otaProgressSet(100);
     const st=document.getElementById('opStatus');
     if(st)st.textContent='APPLYING UPDATE';
     await UP.next({id:otaBundle.id});
     await UP.reload();
-  }catch(e){otaBusy=false;b.disabled=false;b.textContent='Dobara koshish';{toast('Update nahi hua');alert('Update nahi hua: '+(e&&e.message||JSON.stringify(e)))}}
+  }catch(e){otaBusy=false;otaUserTriggered=false;otaProgressHide();b.disabled=false;b.textContent='Dobara koshish';toast('Update nahi hua');alert('Update nahi hua: '+(e&&e.message||JSON.stringify(e)))}
 };
 const _rs3=rSettings;
 rSettings=function(){
@@ -1903,12 +1904,18 @@ async function flush(){
         while(n<100&&Q[n]&&Q[n].op==='ins'&&Q[n].t===f.t) n++;
         r=await sb.from(f.t).upsert(Q.slice(0,n).map(x=>x.row));
         if(r.error&&!isNet(r.error)&&n>1){
+          let done=0;
           for(let i=0;i<n;i++){
             const q=await sb.from(f.t).upsert(Q[i].row);
             if(q.error&&isNet(q.error)){r=q;break}
             if(q.error) fqAdd(Q[i],q.error);
+            done++;
           }
-          if(!(r.error&&isNet(r.error))) r={error:null};
+          if(r.error&&isNet(r.error)){
+            if(done>0){Q.splice(0,done);saveLocal();setStat()}
+          }else{
+            r={error:null};
+          }
         }
       }else if(f.op==='upd'){const {id,...rest}=f.row; r=await sb.from(f.t).update(rest).eq('id',id)}
       else r=await sb.from(f.t).delete().eq('id',f.row.id);
@@ -2473,7 +2480,8 @@ $('#rySave').onclick=()=>{
   const a=ryCalc(); if(!a) return toast('Riyayat ki rakam likhein');
   $('#ry').hidden=true;
   const old=ryEdit&&payments.find(z=>z.id===ryEdit);
-  const row={customer_id:ryC.id,amount:a,paid_at:new Date($('#ryD').value+'T12:00:59').toISOString(),rate:(old&&old.rate)||ryC.rate,applied:true};
+  const ryd=$('#ryD').value||ymd(new Date());
+  const row={customer_id:ryC.id,amount:a,paid_at:new Date(ryd+'T12:00:59').toISOString(),rate:(old&&old.rate)||ryC.rate,applied:true};
   if(ryEdit){riyMark(ryEdit);mut('payments','upd',Object.assign({id:ryEdit},row))}
   else{const id=uid();riyMark(id);mut('payments','ins',Object.assign({id},row))}
   toast('Riyayat '+rs(a)+' save ho gayi');
