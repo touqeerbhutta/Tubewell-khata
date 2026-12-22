@@ -211,7 +211,10 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 <header class="sv-head">
  <button class="sv-back" id="svClose" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
  <div><small>YOUR PERSONAL LIBRARY</small><h1>Series <span>Vault</span></h1></div>
- <button class="sv-export" id="svExport" aria-label="Export backup"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
+ <div class="sv-head-actions">
+  <button class="sv-theme-btn" id="svThemeToggle" type="button" aria-label="Toggle theme"></button>
+  <button class="sv-export" id="svExport" aria-label="Export backup"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
+ </div>
 </header>
 <div class="sv-hero">
  <div><small>YOUR WATCH JOURNEY</small><h2 id="svTotal">0 Titles</h2><p id="svSub">Your entertainment, organized.</p></div>
@@ -552,6 +555,7 @@ svAnalytics.innerHTML=`
  <div class="sva-top">
   <span></span><b>Stats</b>
   <div>
+   <button id="svaThemeToggle" type="button" aria-label="Toggle theme"></button>
    <button id="svaShare" aria-label="Share">
     <svg viewBox="0 0 24 24" aria-hidden="true">
      <path d="M12 15V3m-5 5 5-5 5 5"/>
@@ -688,6 +692,15 @@ svProfile.innerHTML=`
    <div class="svp-achievements" id="svpAchievements"></div>
   </section>
  </div>
+
+ <section class="svp-panel svp-appearance">
+  <div class="svp-appearance-head"><h3>Appearance</h3><small id="svpThemeLabel">Dark</small></div>
+  <div class="sv-theme-seg" id="svThemeSeg">
+   <button type="button" data-theme="dark"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>Dark</button>
+   <button type="button" data-theme="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>Light</button>
+   <button type="button" data-theme="auto"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>Auto</button>
+  </div>
+ </section>
 
  <div class="svp-bottom-grid">
   <section class="svp-panel">
@@ -1228,5 +1241,49 @@ $('#svaShare').onclick=()=>{
  else svAlert('My Series Stats',text);
 };
 $('#svaSettings').onclick=()=>toast('Stats settings coming soon');
+
+/* SV_THEME — Professional iOS 26 Dark / Light / Auto appearance */
+const SV_THEME_KEY='series_vault_theme_v1';
+const svSunSvg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
+const svMoonSvg='<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
+const svMediaLight=window.matchMedia?window.matchMedia('(prefers-color-scheme: light)'):null;
+let svThemeMode='dark';
+try{
+ const savedTheme=localStorage.getItem(SV_THEME_KEY);
+ if(savedTheme==='dark'||savedTheme==='light'||savedTheme==='auto')svThemeMode=savedTheme;
+}catch(e){}
+function svResolveTheme(mode){
+ return mode==='auto'?(svMediaLight?.matches?'light':'dark'):mode;
+}
+function svApplyTheme(mode){
+ if(mode==='dark'||mode==='light'||mode==='auto')svThemeMode=mode;
+ try{localStorage.setItem(SV_THEME_KEY,svThemeMode)}catch(e){}
+ const resolved=svResolveTheme(svThemeMode);
+ modal.setAttribute('data-sv-theme',resolved);
+ const icon=resolved==='dark'?svSunSvg:svMoonSvg;
+ const label=resolved==='dark'?'Switch to Light Mode':'Switch to Dark Mode';
+ const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle');
+ if(b1){b1.innerHTML=icon;b1.title=label;b1.setAttribute('aria-label',label)}
+ if(b2){b2.innerHTML=icon;b2.title=label;b2.setAttribute('aria-label',label)}
+ const tLabel=$('#svpThemeLabel');
+ if(tLabel)tLabel.textContent=svThemeMode==='auto'?'Auto ('+(resolved==='dark'?'Dark':'Light')+')':(svThemeMode==='dark'?'Dark':'Light');
+ $('#svThemeSeg')?.querySelectorAll('[data-theme]').forEach(btn=>btn.classList.toggle('active',btn.dataset.theme===svThemeMode));
+}
+function svToggleTheme(){
+ const resolved=svResolveTheme(svThemeMode);
+ svApplyTheme(resolved==='dark'?'light':'dark');
+}
+$('#svThemeToggle')?.addEventListener('click',svToggleTheme);
+$('#svaThemeToggle')?.addEventListener('click',svToggleTheme);
+$('#svThemeSeg')?.addEventListener('click',e=>{
+ const btn=e.target.closest('[data-theme]');
+ if(btn)svApplyTheme(btn.dataset.theme);
+});
+if(svMediaLight){
+ const onSysTheme=()=>{if(svThemeMode==='auto')svApplyTheme('auto')};
+ if(svMediaLight.addEventListener)svMediaLight.addEventListener('change',onSysTheme);
+ else if(svMediaLight.addListener)svMediaLight.addListener(onSysTheme);
+}
+svApplyTheme(svThemeMode);
 
 })();

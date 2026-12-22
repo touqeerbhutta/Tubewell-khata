@@ -14,13 +14,23 @@
  --fill-3:rgba(120,120,128,.12);
  --glass:rgba(28,28,30,.72);
  --glass-strong:rgba(22,22,24,.84);
+ --glass-header:rgba(0,0,0,.58);
+ --glass-header-scrolled:rgba(12,12,14,.80);
+ --glass-sheet:rgba(28,28,30,.95);
+ --glass-dialog:rgba(34,34,38,.92);
+ --glass-dock:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 45%,rgba(255,255,255,.06)),rgba(20,20,24,.72);
+ --glass-pill:linear-gradient(180deg,rgba(255,255,255,.22),rgba(10,132,255,.16) 55%,rgba(255,255,255,.08));
  --glass-rim:rgba(255,255,255,.16);
  --glass-spec:rgba(255,255,255,.28);
  --line:rgba(255,255,255,.09);
+ --track:rgba(255,255,255,.12);
+ --subtle-panel:rgba(255,255,255,.035);
+ --ring-inner:#17171A;
  --ink:#FFFFFF;
  --ink-2:rgba(235,235,245,.66);
  --ink-3:rgba(235,235,245,.42);
  --blue:#0A84FF;
+ --blue-text:#64B5FF;
  --blue-soft:rgba(10,132,255,.16);
  --green:#30D158;
  --green-soft:rgba(48,209,88,.15);
@@ -31,11 +41,33 @@
  --purple:#BF5AF2;
  --teal:#64D2FF;
  --pink:#FF375F;
+ --shadow-hero:inset 0 1px 0 rgba(255,255,255,.08),0 14px 36px rgba(0,0,0,.45);
+ --shadow-card:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.35);
+ --shadow-seg:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1);
+ --shadow-sheet:0 -18px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);
+ --shadow-dock:0 14px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.06);
+ --shadow-dialog:0 24px 60px rgba(0,0,0,.65);
+ --dock-rim:rgba(255,255,255,.22);
+ --dock-ink:rgba(235,235,245,.62);
+ --dock-ink-active:#FFFFFF;
+ --dock-pill-rim:rgba(255,255,255,.34);
+ --dock-pill-shadow:0 4px 18px rgba(10,132,255,.2),inset 0 1px 0 rgba(255,255,255,.45);
+ --grabber:rgba(255,255,255,.28);
+ --backdrop:rgba(0,0,0,.64);
+ --dialog-bg:rgba(0,0,0,.55);
+ --dialog-input-bg:rgba(0,0,0,.35);
+ --dialog-line:rgba(255,255,255,.12);
+ --dialog-active:rgba(255,255,255,.08);
+ --poster-1:#25252A;
+ --poster-2:#121214;
+ --poster-ink:rgba(255,255,255,.18);
  --r-sm:12px;
  --r-md:16px;
  --r-lg:22px;
  --r-sheet:28px;
  --spring:cubic-bezier(.32,.72,0,1);
+ color-scheme:dark;
+ transition:background-color .28s ease,color .22s ease;
 
  display:none;
  position:fixed;
@@ -107,7 +139,7 @@
  border:0!important;
  border-bottom:1px solid transparent!important;
  border-radius:0!important;
- background:rgba(0,0,0,.55)!important;
+ background:var(--glass-header)!important;
  backdrop-filter:blur(24px) saturate(180%)!important;
  -webkit-backdrop-filter:blur(24px) saturate(180%)!important;
  box-shadow:none!important;
@@ -115,7 +147,7 @@
  transition:background .25s ease,border-color .25s ease;
 }
 #svModal.sv-scrolled header.sv-head{
- background:rgba(12,12,14,.78)!important;
+ background:var(--glass-header-scrolled)!important;
  border-bottom-color:var(--line)!important;
 }
 #svModal header.sv-head > div{flex:1;min-width:0;text-align:left}
@@ -141,7 +173,8 @@
 #svModal header.sv-head h1 span{color:var(--blue)}
 
 #svModal .sv-back,
-#svModal .sv-export{
+#svModal .sv-export,
+#svModal .sv-theme-btn{
  flex:none;
  width:38px;
  height:38px;
@@ -150,16 +183,18 @@
  place-items:center;
  border-radius:50%;
  border:1px solid var(--glass-rim);
- background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),var(--glass);
+ background:var(--glass);
  color:var(--ink);
  font-size:22px;
  line-height:1;
  backdrop-filter:blur(18px) saturate(180%);
  -webkit-backdrop-filter:blur(18px) saturate(180%);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+ box-shadow:0 2px 10px rgba(0,0,0,.08),inset 0 1px 0 var(--glass-spec);
 }
 #svModal .sv-back svg,
-#svModal .sv-export svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#svModal .sv-export svg,
+#svModal .sv-theme-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:2.05;stroke-linecap:round;stroke-linejoin:round}
+#svModal .sv-head-actions{display:flex;align-items:center;gap:8px;flex:none}
 
 /* Hero Card (Apple TV OLED Glass) */
 #svModal .sv-hero{
@@ -176,7 +211,7 @@
   radial-gradient(ellipse at 95% -10%,rgba(10,132,255,.26),transparent 58%),
   radial-gradient(ellipse at 0% 110%,rgba(100,210,255,.09),transparent 50%),
   var(--surf-1);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 36px rgba(0,0,0,.45);
+ box-shadow:var(--shadow-hero);
 }
 #svModal .sv-hero small{
  display:block;
@@ -209,8 +244,8 @@
  place-content:center;
  text-align:center;
  background:
-  radial-gradient(closest-side,#17171A 79%,transparent 81%),
-  conic-gradient(var(--blue) calc(var(--progress)*1%),rgba(255,255,255,.12) 0);
+  radial-gradient(closest-side,var(--ring-inner) 79%,transparent 81%),
+  conic-gradient(var(--blue) calc(var(--progress)*1%),var(--track) 0);
  box-shadow:0 0 24px rgba(10,132,255,.18);
 }
 #svModal .sv-ring b{font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
@@ -261,7 +296,7 @@
  gap:8px;
  padding:0 12px;
  border-radius:var(--r-sm);
- border:1px solid rgba(255,255,255,.06);
+ border:1px solid var(--line);
  background:var(--fill-1);
  color:var(--ink-2);
 }
@@ -351,7 +386,7 @@
 #svModal nav.sv-tabs button.active{
  background:var(--surf-3)!important;
  color:var(--ink)!important;
- box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.1)!important;
+ box-shadow:var(--shadow-seg)!important;
 }
 
 /* Section Heading */
@@ -387,7 +422,7 @@
  border-radius:18px;
  border:1px solid var(--line);
  background:var(--surf-1);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 10px 26px rgba(0,0,0,.35);
+ box-shadow:var(--shadow-card);
 }
 #svModal .sv-poster{
  position:relative;
@@ -397,10 +432,10 @@
  overflow:hidden;
  display:grid;
  place-items:center;
- background:linear-gradient(155deg,#25252A,#121214);
+ background:linear-gradient(155deg,var(--poster-1),var(--poster-2));
  font-size:46px;
  font-weight:700;
- color:rgba(255,255,255,.18);
+ color:var(--poster-ink);
 }
 #svModal .sv-poster::after{
  content:"";
@@ -496,7 +531,7 @@
  margin:10px 0 5px;
  overflow:hidden;
  border-radius:99px;
- background:rgba(255,255,255,.12);
+ background:var(--track);
 }
 #svModal .sv-progress div{
  height:100%;
@@ -524,7 +559,7 @@
  border:1px solid rgba(10,132,255,.32);
  border-radius:10px;
  background:var(--blue-soft);
- color:#64B5FF;
+ color:var(--blue-text);
  font-size:11.5px;
  font-weight:600;
 }
@@ -594,7 +629,7 @@
  align-items:flex-end;
  justify-content:center;
  padding:calc(28px + env(safe-area-inset-top)) 0 0;
- background:rgba(0,0,0,.64);
+ background:var(--backdrop);
  backdrop-filter:blur(12px);
  -webkit-backdrop-filter:blur(12px);
  animation:svFadeIn .22s ease both;
@@ -618,10 +653,10 @@
  border:1px solid var(--glass-rim);
  border-bottom:0;
  border-radius:var(--r-sheet) var(--r-sheet) 0 0;
- background:rgba(28,28,30,.95);
+ background:var(--glass-sheet);
  backdrop-filter:blur(32px) saturate(180%);
  -webkit-backdrop-filter:blur(32px) saturate(180%);
- box-shadow:0 -18px 50px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.16);
+ box-shadow:var(--shadow-sheet);
  animation:svSheetUp .36s var(--spring) both;
  scrollbar-width:none;
 }
@@ -633,7 +668,7 @@
  height:5px;
  margin:0 auto 14px;
  border-radius:99px;
- background:rgba(255,255,255,.28);
+ background:var(--grabber);
 }
 
 #svModal .sv-edithead,
@@ -710,7 +745,7 @@
  padding:12px;
  border-radius:var(--r-md);
  border:1px solid var(--line);
- background:rgba(255,255,255,.03);
+ background:var(--subtle-panel);
 }
 #svModal #svAutoFind{
  width:100%;
@@ -718,7 +753,7 @@
  border:1px solid rgba(10,132,255,.35);
  border-radius:var(--r-sm);
  background:var(--blue-soft);
- color:#64B5FF;
+ color:var(--blue-text);
  font-size:13.5px;
  font-weight:600;
 }
@@ -853,7 +888,7 @@
 #svModal .sv-episodes button.watched{
  background:var(--blue-soft);
  border-color:rgba(10,132,255,.5);
- color:#7AC0FF;
+ color:var(--blue-text);
 }
 #svModal .sv-episodes small{font-size:8px;font-weight:600;color:var(--ink-3)}
 #svModal .sv-episodes b{font-size:16px;font-weight:700}
@@ -920,7 +955,7 @@
  align-items:center;
  margin:0 -16px 14px;
  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
- background:rgba(0,0,0,.72);
+ background:var(--glass-header);
  border-bottom:1px solid transparent;
  backdrop-filter:blur(24px) saturate(180%);
  -webkit-backdrop-filter:blur(24px) saturate(180%);
@@ -966,7 +1001,7 @@
  border-radius:var(--r-lg);
  border:1px solid var(--line);
  background:var(--surf-1);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+ box-shadow:var(--shadow-card);
 }
 #svModal #svAnalytics .sva-rank{
  background:
@@ -1005,7 +1040,7 @@
  margin:16px 0 8px;
  overflow:hidden;
  border-radius:99px;
- background:rgba(255,255,255,.12);
+ background:var(--track);
 }
 #svModal #svAnalytics .sva-rankline i{
  display:block;
@@ -1057,7 +1092,7 @@
  margin:10px 0;
 }
 #svModal #svAnalytics .sva-genre > span{font-size:13px;font-weight:500;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#svModal #svAnalytics .sva-genre > div{height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+#svModal #svAnalytics .sva-genre > div{height:7px;border-radius:99px;background:var(--track);overflow:hidden}
 #svModal #svAnalytics .sva-genre > div i{display:block;height:100%;border-radius:99px}
 #svModal #svAnalytics .sva-genre > small{text-align:right;font-size:12px;font-weight:600;color:var(--ink-2)}
 #svModal #svAnalytics .sva-empty{margin:0;padding:12px 0;font-size:13px;color:var(--ink-2);text-align:left;background:transparent;border:0}
@@ -1077,7 +1112,7 @@
  padding:6px 11px;
  border-radius:999px;
  background:var(--blue-soft);
- color:#64B5FF;
+ color:var(--blue-text);
  font-size:11.5px;
  font-weight:600;
 }
@@ -1093,7 +1128,7 @@
 #svModal #svAnalytics .sva-wallet-top small{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--ink-3)}
 #svModal #svAnalytics .sva-wallet-top strong{display:block;margin-top:4px;font-size:26px;font-weight:700;color:var(--ink);letter-spacing:-.025em}
 #svModal #svAnalytics .sva-wallet-top strong b{color:var(--yellow)}
-#svModal #svAnalytics .sva-wallet-claimed{text-align:center;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+#svModal #svAnalytics .sva-wallet-claimed{text-align:center;padding:8px 14px;border-radius:12px;background:var(--subtle-panel);border:1px solid var(--line)}
 #svModal #svAnalytics .sva-wallet-claimed b{display:block;font-size:20px;font-weight:700;color:var(--green)}
 #svModal #svAnalytics .sva-wallet-history{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 #svModal #svAnalytics .sva-wallet-history > span{display:block;margin-bottom:6px;font-size:10px;font-weight:600;letter-spacing:.08em;color:var(--ink-3)}
@@ -1106,7 +1141,7 @@
  padding:16px;
  border-radius:var(--r-md);
  border:1px solid var(--line);
- background:rgba(255,255,255,.03);
+ background:var(--subtle-panel);
 }
 #svModal #svAnalytics .sva-rewards-heading{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px}
 #svModal #svAnalytics .sva-rewards-heading small,
@@ -1192,7 +1227,7 @@
  font-size:12px;
  font-weight:600;
 }
-#svModal #svAnalytics .sva-owned-badge.equipped{border-color:var(--blue);background:var(--blue-soft);color:#7AC0FF}
+#svModal #svAnalytics .sva-owned-badge.equipped{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-text)}
 #svModal #svAnalytics .sva-reward-empty{margin:0;font-size:12px;color:var(--ink-3)}
 
 #svModal #svAnalytics .sva-ledger-row{
@@ -1231,7 +1266,7 @@
  color:var(--ink-2);
  margin-bottom:6px;
 }
-#svModal #svAnalytics .sva-ach-overall-track{height:6px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#svModal #svAnalytics .sva-ach-overall-track{height:6px;border-radius:99px;background:var(--track);overflow:hidden}
 #svModal #svAnalytics .sva-ach-overall-track i{display:block;height:100%;border-radius:99px;background:var(--blue)}
 
 #svModal #svAnalytics .sva-ach-grid{display:grid;gap:9px}
@@ -1254,7 +1289,7 @@
  display:grid;
  place-items:center;
  border-radius:13px;
- background:rgba(255,255,255,.07);
+ background:var(--fill-2);
  font-size:22px;
 }
 #svModal #svAnalytics .sva-ach-icon.bronze{background:rgba(205,127,50,.18)}
@@ -1265,7 +1300,7 @@
 #svModal #svAnalytics .sva-ach-info{flex:1;min-width:0}
 #svModal #svAnalytics .sva-ach-title{font-size:14px;font-weight:650;color:var(--ink)}
 #svModal #svAnalytics .sva-ach-info p{margin:2px 0 8px;font-size:12px;color:var(--ink-2)}
-#svModal #svAnalytics .sva-ach-progress{height:4px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#svModal #svAnalytics .sva-ach-progress{height:4px;border-radius:99px;background:var(--track);overflow:hidden}
 #svModal #svAnalytics .sva-ach-progress i{display:block;height:100%;border-radius:99px;background:var(--blue)}
 #svModal #svAnalytics .sva-ach-card.is-unlocked .sva-ach-progress i{background:var(--green)}
 #svModal #svAnalytics .sva-ach-meta{display:flex;justify-content:space-between;margin-top:5px;font-size:10px;font-weight:600;color:var(--ink-3)}
@@ -1303,10 +1338,10 @@
  border-radius:var(--r-lg);
  border:1px solid var(--line);
  background:
-  radial-gradient(ellipse at 95% 0%,rgba(10,132,255,.26),transparent 58%),
-  radial-gradient(ellipse at 10% 100%,rgba(191,90,242,.12),transparent 50%),
+  radial-gradient(ellipse at 95% 0%,rgba(10,132,255,.22),transparent 58%),
+  radial-gradient(ellipse at 10% 100%,rgba(191,90,242,.10),transparent 50%),
   var(--surf-1);
- box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+ box-shadow:var(--shadow-hero);
 }
 #svModal #svProfile .svp-cover-art{
  position:absolute;
@@ -1411,14 +1446,14 @@
  color:var(--ink);
 }
 #svModal #svProfile .svp-shield span{font-size:20px;color:var(--yellow)}
-#svModal #svProfile .svp-shield b{font-size:9px;font-weight:700;letter-spacing:.04em;color:#7AC0FF}
+#svModal #svProfile .svp-shield b{font-size:9px;font-weight:700;letter-spacing:.04em;color:var(--blue-text)}
 #svModal #svProfile .svp-rank > strong{font-size:12.5px;font-weight:700;color:var(--ink)}
 #svModal #svProfile .svp-xpbar{
  grid-column:1/-1;
  height:6px;
  margin-top:4px;
  border-radius:99px;
- background:rgba(255,255,255,.12);
+ background:var(--track);
  overflow:hidden;
 }
 #svModal #svProfile .svp-xpbar i{
@@ -1511,7 +1546,7 @@
  display:grid;
  place-items:center;
  border-radius:14px;
- background:rgba(255,255,255,.04);
+ background:var(--subtle-panel);
  font-size:32px;
 }
 #svModal #svProfile .svp-badge > span .sv-badge-art{width:62px;height:66px}
@@ -1542,7 +1577,7 @@
 }
 #svModal #svProfile .svp-genre > span{font-size:15px}
 #svModal #svProfile .svp-genre > small{font-size:12.5px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#svModal #svProfile .svp-genre > i{height:7px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+#svModal #svProfile .svp-genre > i{height:7px;border-radius:99px;background:var(--track);overflow:hidden}
 #svModal #svProfile .svp-genre > i b{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--teal))}
 #svModal #svProfile .svp-genre > strong{text-align:right;font-size:11.5px;color:var(--ink-2)}
 #svModal #svProfile .svp-no-genres{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.45}
@@ -1559,7 +1594,7 @@
 #svModal #svProfile .svp-journey > span{font-size:26px;color:var(--yellow)}
 #svModal #svProfile .svp-journey h3{margin:0 0 6px}
 #svModal #svProfile .svp-journey p{margin:0 0 8px;font-size:13px;line-height:1.45;color:var(--ink-2)}
-#svModal #svProfile .svp-journey small{font-size:12px;font-weight:600;color:#7AC0FF}
+#svModal #svProfile .svp-journey small{font-size:12px;font-weight:600;color:var(--blue-text)}
 #svModal #svProfile .svp-foot{margin:20px 0 4px;text-align:center;font-size:10px;font-weight:600;letter-spacing:.12em;color:var(--ink-3)}
 
 /* Premium Crest SVG Badges */
@@ -1628,14 +1663,9 @@
  isolation:isolate!important;
  touch-action:pan-y!important;
  border-radius:999px!important;
- border:1px solid rgba(255,255,255,.22)!important;
- background:
-  linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.02) 45%,rgba(255,255,255,.06)),
-  rgba(20,20,24,.72)!important;
- box-shadow:
-  0 14px 36px rgba(0,0,0,.55),
-  inset 0 1px 0 rgba(255,255,255,.32),
-  inset 0 -1px 0 rgba(255,255,255,.06)!important;
+ border:1px solid var(--dock-rim)!important;
+ background:var(--glass-dock)!important;
+ box-shadow:var(--shadow-dock)!important;
  backdrop-filter:blur(30px) saturate(190%)!important;
  -webkit-backdrop-filter:blur(30px) saturate(190%)!important;
 }
@@ -1647,12 +1677,9 @@
  bottom:auto!important;
  height:56px!important;
  border-radius:999px!important;
- background:
-  linear-gradient(180deg,rgba(255,255,255,.22),rgba(10,132,255,.16) 55%,rgba(255,255,255,.08))!important;
- border:1px solid rgba(255,255,255,.34)!important;
- box-shadow:
-  0 4px 18px rgba(10,132,255,.2),
-  inset 0 1px 0 rgba(255,255,255,.45)!important;
+ background:var(--glass-pill)!important;
+ border:1px solid var(--dock-pill-rim)!important;
+ box-shadow:var(--dock-pill-shadow)!important;
  backdrop-filter:blur(18px) saturate(180%)!important;
  -webkit-backdrop-filter:blur(18px) saturate(180%)!important;
  pointer-events:auto!important;
@@ -1682,7 +1709,7 @@
  border-radius:999px!important;
  background:transparent!important;
  box-shadow:none!important;
- color:rgba(235,235,245,.62)!important;
+ color:var(--dock-ink)!important;
  transform:none!important;
 }
 #svModal #svBottomNav button:active{transform:scale(.93)!important}
@@ -1699,7 +1726,7 @@
 #svModal #svBottomNav button.selected,
 #svModal #svBottomNav button.selected span,
 #svModal #svBottomNav button.selected small{
- color:#FFFFFF!important;
+ color:var(--dock-ink-active)!important;
  background:transparent!important;
  box-shadow:none!important;
 }
@@ -1714,7 +1741,7 @@
  display:grid;
  place-items:center;
  padding:24px;
- background:rgba(0,0,0,.55);
+ background:var(--dialog-bg);
  backdrop-filter:blur(8px);
  -webkit-backdrop-filter:blur(8px);
  animation:svFadeIn .18s ease both;
@@ -1724,11 +1751,11 @@
  max-width:296px;
  overflow:hidden;
  border-radius:18px;
- border:1px solid rgba(255,255,255,.18);
- background:rgba(34,34,38,.9);
+ border:1px solid var(--glass-rim);
+ background:var(--glass-dialog);
  backdrop-filter:blur(32px) saturate(180%);
  -webkit-backdrop-filter:blur(32px) saturate(180%);
- box-shadow:0 24px 60px rgba(0,0,0,.65);
+ box-shadow:var(--shadow-dialog);
  text-align:center;
  animation:svPop .24s var(--spring) both;
 }
@@ -1745,7 +1772,7 @@
  padding:9px 11px!important;
  border-radius:9px!important;
  border:1px solid var(--line)!important;
- background:rgba(0,0,0,.35)!important;
+ background:var(--dialog-input-bg)!important;
  color:var(--ink)!important;
  font-size:14.5px!important;
  text-align:left;
@@ -1754,7 +1781,7 @@
 #svModal .sv-dialog-input:focus{border-color:var(--blue)!important}
 #svModal .sv-dialog-actions{
  display:flex;
- border-top:1px solid rgba(255,255,255,.12);
+ border-top:1px solid var(--dialog-line);
 }
 #svModal .sv-dialog-actions button{
  flex:1;
@@ -1766,10 +1793,137 @@
  font-size:16px;
  font-weight:500;
 }
-#svModal .sv-dialog-actions button + button{border-left:1px solid rgba(255,255,255,.12)}
+#svModal .sv-dialog-actions button + button{border-left:1px solid var(--dialog-line)}
 #svModal .sv-dialog-actions button.primary{font-weight:650}
 #svModal .sv-dialog-actions button.destructive{color:var(--red);font-weight:650}
-#svModal .sv-dialog-actions button:active{background:rgba(255,255,255,.08);transform:none}
+#svModal .sv-dialog-actions button:active{background:var(--dialog-active);transform:none}
+
+/* ==========================================================================
+   iOS 26 APPEARANCE — LIGHT MODE & SEGMENTED SWITCHER
+   ========================================================================== */
+#svModal[data-sv-theme="light"]{
+ --bg:#F2F2F7;
+ --surf-1:#FFFFFF;
+ --surf-2:#F2F2F7;
+ --surf-3:#FFFFFF;
+ --fill-1:rgba(118,118,128,.12);
+ --fill-2:rgba(118,118,128,.10);
+ --fill-3:rgba(118,118,128,.07);
+ --glass:rgba(255,255,255,.78);
+ --glass-strong:rgba(255,255,255,.90);
+ --glass-header:rgba(242,242,247,.72);
+ --glass-header-scrolled:rgba(249,249,252,.86);
+ --glass-sheet:rgba(250,250,252,.96);
+ --glass-dialog:rgba(255,255,255,.92);
+ --glass-dock:linear-gradient(180deg,rgba(255,255,255,.88),rgba(255,255,255,.68) 55%,rgba(242,242,247,.78));
+ --glass-pill:linear-gradient(180deg,rgba(255,255,255,.95),rgba(0,122,255,.12) 60%,rgba(255,255,255,.85));
+ --glass-rim:rgba(0,0,0,.08);
+ --glass-spec:rgba(255,255,255,.95);
+ --line:rgba(60,60,67,.12);
+ --track:rgba(118,118,128,.18);
+ --subtle-panel:rgba(118,118,128,.06);
+ --ring-inner:#FFFFFF;
+ --ink:#000000;
+ --ink-2:rgba(60,60,67,.72);
+ --ink-3:rgba(60,60,67,.48);
+ --blue:#007AFF;
+ --blue-text:#0066D6;
+ --blue-soft:rgba(0,122,255,.11);
+ --green:#24A148;
+ --green-soft:rgba(52,199,89,.13);
+ --orange:#D97706;
+ --red:#FF3B30;
+ --red-soft:rgba(255,59,48,.11);
+ --yellow:#C98A00;
+ --purple:#AF52DE;
+ --teal:#0099CC;
+ --pink:#FF2D55;
+ --shadow-hero:0 8px 28px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+ --shadow-card:0 4px 16px rgba(0,0,0,.05),0 1px 2px rgba(0,0,0,.03);
+ --shadow-seg:0 2px 6px rgba(0,0,0,.10),0 1px 1px rgba(0,0,0,.05);
+ --shadow-sheet:0 -12px 40px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.9);
+ --shadow-dock:0 12px 34px rgba(0,0,0,.14),0 2px 8px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.95);
+ --shadow-dialog:0 20px 50px rgba(0,0,0,.22);
+ --dock-rim:rgba(0,0,0,.09);
+ --dock-ink:rgba(60,60,67,.62);
+ --dock-ink-active:#007AFF;
+ --dock-pill-rim:rgba(0,122,255,.22);
+ --dock-pill-shadow:0 3px 12px rgba(0,122,255,.14),inset 0 1px 0 rgba(255,255,255,.95);
+ --grabber:rgba(60,60,67,.24);
+ --backdrop:rgba(0,0,0,.34);
+ --dialog-bg:rgba(0,0,0,.28);
+ --dialog-input-bg:rgba(118,118,128,.09);
+ --dialog-line:rgba(60,60,67,.16);
+ --dialog-active:rgba(0,0,0,.06);
+ --poster-1:#E5E5EA;
+ --poster-2:#D1D1D6;
+ --poster-ink:rgba(0,0,0,.14);
+ color-scheme:light;
+}
+#svModal[data-sv-theme="light"] .sv-hero{
+ background:
+  radial-gradient(ellipse at 95% -10%,rgba(0,122,255,.14),transparent 58%),
+  radial-gradient(ellipse at 0% 110%,rgba(90,200,250,.10),transparent 50%),
+  var(--surf-1);
+}
+#svModal[data-sv-theme="light"] #svAnalytics .sva-rank,
+#svModal[data-sv-theme="light"] #svProfile .svp-journey{
+ background:
+  radial-gradient(ellipse at 100% 0%,rgba(0,122,255,.12),transparent 58%),
+  var(--surf-1);
+}
+#svModal[data-sv-theme="light"] #svAnalytics .sva-reward-wallet{
+ background:
+  radial-gradient(ellipse at 100% 0%,rgba(0,122,255,.10),transparent 60%),
+  var(--surf-2);
+}
+#svModal[data-sv-theme="light"] #svProfile .svp-cinematic{
+ background:
+  radial-gradient(ellipse at 95% 0%,rgba(0,122,255,.14),transparent 58%),
+  radial-gradient(ellipse at 10% 100%,rgba(175,82,222,.08),transparent 50%),
+  var(--surf-1);
+}
+#svModal[data-sv-theme="light"] #svProfile .svp-cover-art{opacity:.07}
+#svModal[data-sv-theme="light"] .sv-badge-art{filter:drop-shadow(0 4px 10px rgba(0,0,0,.15))}
+#svModal[data-sv-theme="light"] .sv-detailhero img{box-shadow:0 8px 22px rgba(0,0,0,.16)}
+#svModal[data-sv-theme="light"] #svAnalytics .sva-top{border-bottom-color:transparent}
+#svModal[data-sv-theme="light"].sv-scrolled #svAnalytics .sva-top{border-bottom-color:var(--line)}
+#svModal[data-sv-theme="light"] #svAnalytics .sva-ach-card.is-locked{opacity:.72}
+#svModal[data-sv-theme="light"] #svProfile .svp-camera{border-color:var(--surf-1);background:var(--surf-1);box-shadow:0 2px 8px rgba(0,0,0,.15)}
+
+/* Profile Appearance Segmented Control */
+#svModal .svp-appearance{margin-bottom:12px}
+#svModal .svp-appearance-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#svModal .svp-appearance-head h3{margin:0!important}
+#svModal .svp-appearance-head small{font-size:11px;font-weight:600;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+#svModal .sv-theme-seg{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:4px;
+ padding:4px;
+ border-radius:12px;
+ border:1px solid var(--line);
+ background:var(--fill-2);
+}
+#svModal .sv-theme-seg button{
+ padding:9px 8px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ border:0;
+ border-radius:9px;
+ background:transparent;
+ color:var(--ink-2);
+ font-size:12.5px;
+ font-weight:600;
+}
+#svModal .sv-theme-seg button svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#svModal .sv-theme-seg button.active{
+ background:var(--surf-3);
+ color:var(--ink);
+ box-shadow:var(--shadow-seg);
+}
 
 /* Responsive Tweaks */
 @media(min-width:620px){
