@@ -920,11 +920,18 @@
    ========================================================================== */
 #svModal #svAnalytics,
 #svModal #svPlaceholder,
-#svModal #svProfile{display:none}
+#svModal #svProfile,
+#svModal #svDiscover,
+#svModal #svSchedule{display:none}
 
 #svModal.sv-analytics-mode .sv-app > :not(#svAnalytics),
 #svModal.sv-special-mode .sv-app > :not(#svPlaceholder),
-#svModal.sv-profile-mode .sv-app > :not(#svProfile){display:none!important}
+#svModal.sv-profile-mode .sv-app > :not(#svProfile),
+#svModal.sv-discover-mode .sv-app > :not(#svDiscover),
+#svModal.sv-schedule-mode .sv-app > :not(#svSchedule){display:none!important}
+
+#svModal.sv-discover-mode #svDiscover,
+#svModal.sv-schedule-mode #svSchedule{display:block!important}
 
 #svModal.sv-analytics-mode #svAnalytics{
  display:block!important;
@@ -1924,6 +1931,383 @@
  color:var(--ink);
  box-shadow:var(--shadow-seg);
 }
+
+/* ==========================================================================
+   DISCOVER & SCHEDULE TABS (iOS 26 / Apple TV Dark + Light Mode)
+   ========================================================================== */
+#svModal .svx-head{
+ position:sticky;
+ top:0;
+ z-index:30;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ margin:0 -16px 12px;
+ padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+ background:var(--glass-header);
+ border-bottom:1px solid transparent;
+ backdrop-filter:blur(24px) saturate(180%);
+ -webkit-backdrop-filter:blur(24px) saturate(180%);
+}
+#svModal.sv-scrolled .svx-head{
+ background:var(--glass-header-scrolled);
+ border-bottom-color:var(--line);
+}
+#svModal .svx-head small{
+ display:block;
+ font-size:10px;
+ font-weight:600;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ color:var(--ink-3);
+}
+#svModal .svx-head h2{
+ margin:1px 0 0;
+ font-size:28px;
+ font-weight:700;
+ letter-spacing:-.035em;
+ color:var(--ink);
+}
+#svModal .svx-search{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ height:42px;
+ padding:0 12px;
+ border-radius:var(--r-sm);
+ border:1px solid var(--line);
+ background:var(--fill-1);
+ color:var(--ink-2);
+}
+#svModal .svx-search svg{flex:none;width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+#svModal .svx-search input{
+ flex:1;
+ min-width:0;
+ height:100%;
+ padding:0!important;
+ border:0!important;
+ background:transparent!important;
+ box-shadow:none!important;
+ outline:0!important;
+ color:var(--ink)!important;
+ font-size:15px!important;
+}
+#svModal .svx-search input::placeholder{color:var(--ink-3)}
+#svModal #svdClear{
+ width:22px;
+ height:22px;
+ padding:0;
+ border:0;
+ border-radius:50%;
+ background:var(--ink-3);
+ color:var(--bg);
+ font-size:11px;
+ font-weight:700;
+ display:grid;
+ place-items:center;
+}
+#svModal .svx-chips{
+ display:flex;
+ gap:7px;
+ overflow-x:auto;
+ padding:12px 0 14px;
+ scrollbar-width:none;
+}
+#svModal .svx-chips[hidden]{display:none!important}
+#svModal .svx-chips::-webkit-scrollbar{display:none}
+#svModal .svx-chips button{
+ flex:none;
+ padding:8px 14px;
+ border:1px solid var(--line);
+ border-radius:999px;
+ background:var(--surf-1);
+ color:var(--ink-2);
+ font-size:12.5px;
+ font-weight:600;
+ white-space:nowrap;
+}
+#svModal .svx-chips button.active{
+ background:var(--blue);
+ border-color:var(--blue);
+ color:#fff;
+}
+#svModal .svx-seg{
+ display:grid;
+ grid-template-columns:1fr 1fr;
+ gap:4px;
+ padding:4px;
+ margin-bottom:12px;
+ border-radius:13px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+}
+#svModal .svx-seg button{
+ padding:9px 10px;
+ border:0;
+ border-radius:9px;
+ background:transparent;
+ color:var(--ink-2);
+ font-size:13px;
+ font-weight:600;
+}
+#svModal .svx-seg button.active{
+ background:var(--surf-3);
+ color:var(--ink);
+ box-shadow:var(--shadow-seg);
+}
+
+/* Discover Spotlight Hero */
+#svModal .svx-spot{
+ position:relative;
+ min-height:220px;
+ margin-bottom:18px;
+ overflow:hidden;
+ display:flex;
+ align-items:flex-end;
+ border-radius:var(--r-lg);
+ border:1px solid var(--line);
+ background:linear-gradient(155deg,var(--poster-1),var(--poster-2));
+ box-shadow:var(--shadow-hero);
+}
+#svModal .svx-spot img{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ object-position:center 22%;
+}
+#svModal .svx-spot-shade{
+ position:absolute;
+ inset:0;
+ background:linear-gradient(to top,rgba(0,0,0,.90) 10%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.15));
+}
+#svModal .svx-spot-body{
+ position:relative;
+ z-index:2;
+ width:100%;
+ padding:18px;
+ color:#fff;
+}
+#svModal .svx-spot-meta{
+ display:flex;
+ align-items:center;
+ gap:8px;
+ margin-bottom:6px;
+ font-size:11.5px;
+ font-weight:600;
+ color:rgba(255,255,255,.8);
+}
+#svModal .svx-rate{
+ padding:3px 8px;
+ border-radius:999px;
+ background:rgba(255,214,10,.22);
+ border:1px solid rgba(255,214,10,.45);
+ color:#FFD60A;
+ font-size:11px;
+ font-weight:700;
+}
+#svModal .svx-spot-body h3{margin:0 0 5px;font-size:24px;font-weight:700;letter-spacing:-.025em;color:#fff}
+#svModal .svx-spot-body p{margin:0 0 13px;font-size:12.5px;line-height:1.4;color:rgba(255,255,255,.8)}
+
+#svModal .svx-add-btn{
+ padding:10px 18px;
+ border:0;
+ border-radius:999px;
+ background:var(--blue);
+ color:#fff;
+ font-size:13px;
+ font-weight:600;
+}
+#svModal .svx-add-btn.sm{width:100%;margin-top:9px;padding:8px 10px;border-radius:10px;font-size:12px}
+#svModal .svx-add-btn.added{
+ background:var(--green-soft);
+ color:var(--green);
+ border:1px solid rgba(48,209,88,.32);
+ opacity:1;
+}
+
+#svModal .svx-sec{
+ display:flex;
+ justify-content:space-between;
+ align-items:baseline;
+ margin:4px 2px 12px;
+}
+#svModal .svx-sec b{font-size:20px;font-weight:700;letter-spacing:-.025em;color:var(--ink)}
+#svModal .svx-sec small{font-size:12.5px;color:var(--ink-3)}
+
+#svModal .svx-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+}
+@media(min-width:620px){
+ #svModal .svx-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+}
+#svModal .svx-card{
+ display:flex;
+ flex-direction:column;
+ overflow:hidden;
+ border-radius:18px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ box-shadow:var(--shadow-card);
+}
+#svModal .svx-poster{
+ position:relative;
+ aspect-ratio:3/4;
+ display:grid;
+ place-items:center;
+ overflow:hidden;
+ background:linear-gradient(155deg,var(--poster-1),var(--poster-2));
+ font-size:40px;
+ font-weight:700;
+ color:var(--poster-ink);
+}
+#svModal .svx-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#svModal .svx-badge{
+ position:absolute;
+ top:8px;
+ left:8px;
+ z-index:2;
+ padding:3px 7px;
+ border-radius:999px;
+ background:rgba(0,0,0,.62);
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
+ font-style:normal;
+ font-size:10.5px;
+ font-weight:700;
+ color:#FFD60A;
+}
+#svModal .svx-body{
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ padding:10px 11px 11px;
+}
+#svModal .svx-body b{
+ display:block;
+ font-size:13.5px;
+ font-weight:650;
+ color:var(--ink);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+#svModal .svx-body small{
+ display:block;
+ margin-top:2px;
+ font-size:11px;
+ color:var(--ink-2);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+#svModal .svx-body .svx-add-btn{margin-top:auto}
+#svModal .svx-body small + .svx-add-btn{margin-top:9px}
+
+/* Schedule Cards */
+#svModal .svx-sched-list{display:grid;gap:10px}
+#svModal .svx-sched-card{
+ display:flex;
+ align-items:center;
+ gap:12px;
+ padding:11px;
+ border-radius:var(--r-md);
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ box-shadow:var(--shadow-card);
+}
+#svModal .svx-sched-poster{
+ flex:none;
+ width:56px;
+ height:80px;
+ overflow:hidden;
+ display:grid;
+ place-items:center;
+ border-radius:10px;
+ background:linear-gradient(155deg,var(--poster-1),var(--poster-2));
+ font-size:20px;
+ font-weight:700;
+ color:var(--poster-ink);
+}
+#svModal .svx-sched-poster img{width:100%;height:100%;object-fit:cover}
+#svModal .svx-sched-info{flex:1;min-width:0}
+#svModal .svx-sched-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#svModal .svx-sched-top b{
+ font-size:15px;
+ font-weight:650;
+ color:var(--ink);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+#svModal .svx-when{
+ flex:none;
+ padding:3px 9px;
+ border-radius:999px;
+ font-style:normal;
+ font-size:10.5px;
+ font-weight:700;
+ background:var(--fill-1);
+ color:var(--ink-2);
+}
+#svModal .svx-when.today{background:var(--blue-soft);color:var(--blue-text)}
+#svModal .svx-sched-info p{
+ margin:4px 0 6px;
+ font-size:12.5px;
+ color:var(--ink-2);
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+}
+#svModal .svx-sched-info small{font-size:11.5px;color:var(--ink-3)}
+#svModal .svx-sched-foot{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#svModal .svx-mini-add{
+ padding:6px 12px;
+ border:0;
+ border-radius:999px;
+ background:var(--blue-soft);
+ color:var(--blue-text);
+ font-size:11.5px;
+ font-weight:650;
+}
+#svModal .svx-mini-add.added{background:var(--green-soft);color:var(--green);opacity:1}
+
+/* Empty & Skeleton Loading */
+#svModal .svx-empty{
+ grid-column:1/-1;
+ padding:42px 20px;
+ text-align:center;
+ border-radius:var(--r-lg);
+ border:1px solid var(--line);
+ background:var(--surf-1);
+}
+#svModal .svx-empty b{display:block;font-size:16.5px;font-weight:650;color:var(--ink)}
+#svModal .svx-empty p{margin:6px 0 16px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+#svModal .svx-empty button{
+ padding:10px 20px;
+ border:0;
+ border-radius:999px;
+ background:var(--blue);
+ color:#fff;
+ font-size:13.5px;
+ font-weight:600;
+}
+#svModal .svx-skel-hero,
+#svModal .svx-skel-card,
+#svModal .svx-skel-row{
+ border-radius:var(--r-lg);
+ background:linear-gradient(90deg,var(--surf-1) 25%,var(--fill-1) 50%,var(--surf-1) 75%);
+ background-size:200% 100%;
+ animation:svShimmer 1.3s ease-in-out infinite;
+}
+#svModal .svx-skel-hero{height:210px;margin-bottom:18px}
+#svModal .svx-skel-card{aspect-ratio:3/4.6}
+#svModal .svx-skel-row{height:102px;border-radius:var(--r-md)}
+@keyframes svShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 /* Responsive Tweaks */
 @media(min-width:620px){

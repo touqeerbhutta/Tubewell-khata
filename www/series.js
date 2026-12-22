@@ -327,6 +327,7 @@ $('#svTabs').onclick=e=>{
  render();
 };
 
+let pendingTvmazeId=null;
 let autoMatches=[];
 async function autoFind(){
  const q=$('#svName').value.trim();
@@ -383,7 +384,8 @@ $('#svAutoResults').onclick=async e=>{
    temp.innerHTML=x.summary;
    $('#svNote').value=temp.textContent.trim();
   }
-  $('#svType').value='Series';
+  $('#svType').value=x.type==='Animation'?'Anime':'Series';
+  pendingTvmazeId=x.id||null;
   $('#svAutoResults').innerHTML='';
   msg.textContent='✓ Details filled. Review them and press Save title.';
  }catch(e){
@@ -394,6 +396,7 @@ $('#svAutoResults').onclick=async e=>{
 
 function form(x){
  editing=x?.id||null;
+ pendingTvmazeId=x?.tvmazeId||null;
  $('#svFormTitle').textContent=x?'Edit title':'Add to library';
  $('#svAutoResults').innerHTML='';
  $('#svAutoMessage').textContent='Search a series to automatically fill its details.';
@@ -419,7 +422,7 @@ $('#svSave').onclick=()=>{
  let seasons=nums.map((n,i)=>({number:i+1,episodes:Array.from({length:n},(_,j)=>old?.seasons?.[i]?.episodes?.[j]===true)}));
  if(old&&old.seasons)seasons=seasons.map((s,i)=>({...s,episodes:s.episodes.map((v,j)=>old.seasons[i]?.episodes[j]===true)}));
  let x=old||{id:id(),created:Date.now(),favorite:false};
- Object.assign(x,{name,type:$('#svType').value,status:$('#svStatus').value,poster:$('#svPoster').value.trim(),genre:$('#svGenre').value.trim(),platform:$('#svPlatform').value.trim(),year:$('#svYear').value,rating:Math.min(10,Math.max(0,Number($('#svRating').value)||0)),seasons,note:$('#svNote').value.trim(),updated:Date.now()});
+ Object.assign(x,{name,type:$('#svType').value,status:$('#svStatus').value,poster:$('#svPoster').value.trim(),genre:$('#svGenre').value.trim(),platform:$('#svPlatform').value.trim(),year:$('#svYear').value,rating:Math.min(10,Math.max(0,Number($('#svRating').value)||0)),seasons,note:$('#svNote').value.trim(),updated:Date.now(),...(pendingTvmazeId?{tvmazeId:pendingTvmazeId}:{})});
  if(!old)items.unshift(x);
  editor.hidden=true;save();
 };
@@ -1097,7 +1100,7 @@ function svAnalyticsRender(){
 }
 
 function svNavigate(page){
- modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-scrolled');
+ modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-schedule-mode','sv-scrolled');
  modal.scrollTop=0;
  svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
  requestAnimationFrame(svUpdateLiquid);
@@ -1107,10 +1110,12 @@ function svNavigate(page){
  }else if(page==='stats'){
   modal.classList.add('sv-analytics-mode');
   svAnalyticsRender();
- }else if(page==='schedule'||page==='discover'){
-  modal.classList.add('sv-special-mode');
-  $('#svaPlaceholderTitle').textContent=page==='schedule'?'Schedule':'Discover';
-  $('#svaPlaceholderText').textContent=page==='schedule'?'Your watch calendar is coming soon.':'Series discovery is coming soon.';
+ }else if(page==='discover'){
+  modal.classList.add('sv-discover-mode');
+  svDiscoverOpen();
+ }else if(page==='schedule'){
+  modal.classList.add('sv-schedule-mode');
+  svScheduleOpen();
  }else{
   if(page==='watchlist')tab='planned';
   else tab='all';
@@ -1242,6 +1247,420 @@ $('#svaShare').onclick=()=>{
 };
 $('#svaSettings').onclick=()=>toast('Stats settings coming soon');
 
+function svStripHtml(s){
+ const d=document.createElement('div');
+ d.innerHTML=String(s||'');
+ return (d.textContent||'').trim();
+}
+function svInLibrary(name){
+ const k=String(name||'').trim().toLowerCase();
+ return !!k&&items.some(x=>String(x.name||'').trim().toLowerCase()===k);
+}
+async function svQuickAddShow(show,btn){
+ if(!show||!show.name)return;
+ if(svInLibrary(show.name)){
+  if(btn){btn.disabled=true;btn.textContent='✓ In Library';btn.classList.add('added')}
+  if(typeof toast==='function')toast('Already in your library');
+  return;
+ }
+ if(btn){btn.disabled=true;btn.textContent='Adding...'}
+ let seasons=[];
+ try{
+  const r=await fetch(`https://api.tvmaze.com/shows/${show.id}/episodes`);
+  if(r.ok){
+   const eps=await r.json(),groups=new Map();
+   eps.forEach(ep=>{
+    if(!ep.season||!ep.number)return;
+    groups.set(ep.season,(groups.get(ep.season)||0)+1);
+   });
+   seasons=[...groups.values()].map((n,i)=>({number:i+1,episodes:Array.from({length:n},()=>false)}));
+  }
+ }catch(e){}
+ const now=Date.now();
+ const item={
+  id:id(),
+  tvmazeId:show.id||null,
+  name:show.name,
+  type:show.type==='Animation'?'Anime':'Series',
+  status:'planned',
+  poster:show.image?.original||show.image?.medium||'',
+  genre:(show.genres||[]).join(', '),
+  platform:show.network?.name||show.webChannel?.name||'',
+  year:(show.premiered||'').slice(0,4),
+  rating:Number(show.rating?.average)||0,
+  seasons,
+  note:svStripHtml(show.summary).slice(0,600),
+  favorite:false,
+  created:now,
+  updated:now
+ };
+ items.unshift(item);
+ save();
+ svsMyCache=null;
+ if(btn){btn.disabled=true;btn.textContent='✓ Added';btn.classList.add('added')}
+ if(typeof toast==='function')toast(show.name+' added to Watchlist');
+}
+
+/* ==========================================================================
+   DISCOVER TAB — Real TVmaze Browse, Genre Filters, Search & 1-Tap Add
+   ========================================================================== */
+const svDiscover=document.createElement('section');
+svDiscover.id='svDiscover';
+svDiscover.innerHTML=`
+ <div class="svx-head">
+  <div><small>EXPLORE TVMAZE</small><h2>Discover</h2></div>
+  <button class="sv-theme-btn" id="svdThemeToggle" type="button" aria-label="Toggle theme"></button>
+ </div>
+ <div class="svx-search">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <input id="svdSearch" type="search" placeholder="Search TV shows, anime, dramas...">
+  <button id="svdClear" type="button" aria-label="Clear search" hidden>✕</button>
+ </div>
+ <div class="svx-chips" id="svdGenres">
+  <button type="button" data-genre="all" class="active">Popular</button>
+  <button type="button" data-genre="Drama">Drama</button>
+  <button type="button" data-genre="Action">Action</button>
+  <button type="button" data-genre="Science-Fiction">Sci-Fi</button>
+  <button type="button" data-genre="Comedy">Comedy</button>
+  <button type="button" data-genre="Crime">Crime</button>
+  <button type="button" data-genre="Thriller">Thriller</button>
+  <button type="button" data-genre="Anime">Anime</button>
+  <button type="button" data-genre="Horror">Horror</button>
+ </div>
+ <div id="svdSpot"></div>
+ <div class="svx-sec"><b id="svdHeading">Top Rated</b><small id="svdCount"></small></div>
+ <div id="svdGrid" class="svx-grid"></div>
+`;
+modal.querySelector('.sv-app').appendChild(svDiscover);
+
+let svdPopularCache=null,svdGenre='all',svdQuery='',svdSearchItems=null,svdSearchTimer=null,svdShownList=[];
+function svdSkeleton(){
+ $('#svdSpot').innerHTML='<div class="svx-skel-hero"></div>';
+ $('#svdGrid').innerHTML=Array.from({length:6},()=>'<div class="svx-skel-card"></div>').join('');
+}
+function svdRender(){
+ const pool=svdQuery&&svdSearchItems?svdSearchItems:(svdPopularCache||[]);
+ const filtered=svdQuery?pool:pool.filter(x=>{
+  if(svdGenre==='all')return true;
+  if(svdGenre==='Anime')return x.type==='Animation'||(x.genres||[]).includes('Anime');
+  return (x.genres||[]).includes(svdGenre);
+ });
+ svdShownList=filtered.slice(0,30);
+ const spot=$('#svdSpot'),grid=$('#svdGrid');
+ $('#svdHeading').textContent=svdQuery?'Search Results':(svdGenre==='all'?'Top Rated':(svdGenre==='Science-Fiction'?'Sci-Fi':svdGenre));
+ $('#svdCount').textContent=svdShownList.length?svdShownList.length+' shows':'';
+
+ if(!svdShownList.length){
+  spot.innerHTML='';
+  grid.innerHTML=`<div class="svx-empty"><b>No shows found</b><p>${svdQuery?'Try another title or clear your search.':'Check your connection and try again.'}</p>${!svdPopularCache?'<button type="button" id="svdRetry">Retry</button>':''}</div>`;
+  $('#svdRetry')?.addEventListener('click',()=>svdLoadPopular(true));
+  return;
+ }
+
+ const featured=!svdQuery?svdShownList[0]:null;
+ const rest=featured?svdShownList.slice(1):svdShownList;
+
+ if(featured){
+  const inLib=svInLibrary(featured.name);
+  const bg=featured.image?.original||featured.image?.medium||'';
+  const sumText=svStripHtml(featured.summary).slice(0,120);
+  const year=(featured.premiered||'').slice(0,4);
+  const rating=featured.rating?.average;
+  spot.innerHTML=`<article class="svx-spot">
+   ${bg?`<img src="${esc(bg)}" alt="" onerror="this.remove()">`:''}
+   <div class="svx-spot-shade"></div>
+   <div class="svx-spot-body">
+    <div class="svx-spot-meta">
+     ${rating?`<span class="svx-rate">★ ${rating.toFixed(1)}</span>`:''}
+     <span>${esc(year||'')}${featured.genres?.length?' · '+esc(featured.genres.slice(0,2).join(', ')):''}</span>
+    </div>
+    <h3>${esc(featured.name)}</h3>
+    ${sumText?`<p>${esc(sumText)}${sumText.length>=120?'…':''}</p>`:''}
+    <button type="button" class="svx-add-btn${inLib?' added':''}" data-add-idx="0" ${inLib?'disabled':''}>${inLib?'✓ In Library':'＋ Add to Watchlist'}</button>
+   </div>
+  </article>`;
+ }else{
+  spot.innerHTML='';
+ }
+
+ grid.innerHTML=rest.map((x,i)=>{
+  const idx=featured?i+1:i;
+  const inLib=svInLibrary(x.name);
+  const poster=x.image?.medium||x.image?.original||'';
+  const year=(x.premiered||'').slice(0,4);
+  const rating=x.rating?.average;
+  return `<article class="svx-card">
+   <div class="svx-poster">
+    ${poster?`<img src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+    <span>${esc((x.name||'S')[0].toUpperCase())}</span>
+    ${rating?`<em class="svx-badge">★ ${rating.toFixed(1)}</em>`:''}
+   </div>
+   <div class="svx-body">
+    <b>${esc(x.name)}</b>
+    <small>${esc(year||'TV')}${x.genres?.length?' · '+esc(x.genres[0]):''}</small>
+    <button type="button" class="svx-add-btn sm${inLib?' added':''}" data-add-idx="${idx}" ${inLib?'disabled':''}>${inLib?'✓ Added':'＋ Add'}</button>
+   </div>
+  </article>`;
+ }).join('');
+}
+async function svdLoadPopular(force){
+ if(svdPopularCache&&!force){svdRender();return}
+ svdSkeleton();
+ try{
+  const r=await fetch('https://api.tvmaze.com/shows?page=0');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  svdPopularCache=data
+   .filter(x=>x&&x.name&&x.image?.medium)
+   .sort((a,b)=>(Number(b.rating?.average)||0)-(Number(a.rating?.average)||0));
+  svdRender();
+ }catch(e){
+  $('#svdSpot').innerHTML='';
+  $('#svdGrid').innerHTML=`<div class="svx-empty"><b>Could not load shows</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svdRetry">Retry</button></div>`;
+  $('#svdRetry')?.addEventListener('click',()=>svdLoadPopular(true));
+ }
+}
+async function svdRunSearch(q){
+ $('#svdGrid').innerHTML=Array.from({length:6},()=>'<div class="svx-skel-card"></div>').join('');
+ $('#svdSpot').innerHTML='';
+ try{
+  const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  if(q!==svdQuery)return;
+  svdSearchItems=data.map(x=>x.show).filter(Boolean);
+  svdRender();
+ }catch(e){
+  if(q!==svdQuery)return;
+  $('#svdGrid').innerHTML=`<div class="svx-empty"><b>Search failed</b><p>Check your internet connection and try again.</p></div>`;
+ }
+}
+function svDiscoverOpen(){
+ if(!svdPopularCache&&!svdQuery)svdLoadPopular(false);
+ else svdRender();
+}
+$('#svdSearch').addEventListener('input',e=>{
+ const val=e.target.value.trim();
+ svdQuery=val;
+ $('#svdClear').hidden=!val;
+ clearTimeout(svdSearchTimer);
+ if(!val){svdSearchItems=null;svdLoadPopular(false);return}
+ svdSearchTimer=setTimeout(()=>svdRunSearch(val),380);
+});
+$('#svdClear').addEventListener('click',()=>{
+ $('#svdSearch').value='';
+ svdQuery='';
+ svdSearchItems=null;
+ $('#svdClear').hidden=true;
+ svdLoadPopular(false);
+});
+$('#svdGenres').addEventListener('click',e=>{
+ const b=e.target.closest('[data-genre]');
+ if(!b)return;
+ svdGenre=b.dataset.genre;
+ svdQuery='';
+ svdSearchItems=null;
+ $('#svdSearch').value='';
+ $('#svdClear').hidden=true;
+ $('#svdGenres').querySelectorAll('[data-genre]').forEach(x=>x.classList.toggle('active',x===b));
+ if(svdPopularCache)svdRender();else svdLoadPopular(false);
+});
+svDiscover.addEventListener('click',e=>{
+ const b=e.target.closest('[data-add-idx]');
+ if(!b)return;
+ const show=svdShownList[Number(b.dataset.addIdx)];
+ if(show)svQuickAddShow(show,b);
+});
+
+/* ==========================================================================
+   SCHEDULE TAB — Upcoming Episodes (My Shows + Today on TV)
+   ========================================================================== */
+const svSchedule=document.createElement('section');
+svSchedule.id='svSchedule';
+svSchedule.innerHTML=`
+ <div class="svx-head">
+  <div><small>UPCOMING EPISODES</small><h2>Schedule</h2></div>
+  <div class="sv-head-actions">
+   <button class="sv-theme-btn" id="svsRefresh" type="button" aria-label="Refresh schedule"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+   <button class="sv-theme-btn" id="svsThemeToggle" type="button" aria-label="Toggle theme"></button>
+  </div>
+ </div>
+ <div class="svx-seg" id="svsMode">
+  <button type="button" data-smode="mine" class="active">My Shows</button>
+  <button type="button" data-smode="tv">Today on TV</button>
+ </div>
+ <div class="svx-chips" id="svsDays" hidden></div>
+ <div id="svsList" class="svx-sched-list"></div>
+`;
+modal.querySelector('.sv-app').appendChild(svSchedule);
+
+let svsMode='mine',svsDayOffset=0,svsTvCache={},svsMyCache=null,svsShowIdCache={},svsTvList=[];
+function svsDateStr(offset){
+ const d=new Date();
+ d.setDate(d.getDate()+offset);
+ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function svsDayLabel(airdate){
+ if(!airdate)return '';
+ const today=svsDateStr(0);
+ const tom=svsDateStr(1);
+ const yest=svsDateStr(-1);
+ if(airdate===today)return 'Today';
+ if(airdate===tom)return 'Tomorrow';
+ if(airdate===yest)return 'Yesterday';
+ const diff=Math.round((new Date(airdate+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
+ if(diff>1&&diff<=14)return 'In '+diff+' days';
+ try{return new Date(airdate+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}catch(e){return airdate}
+}
+function svsRenderDays(){
+ const labels=[-1,0,1,2,3];
+ $('#svsDays').innerHTML=labels.map(off=>{
+  const d=new Date();d.setDate(d.getDate()+off);
+  const txt=off===-1?'Yesterday':off===0?'Today':off===1?'Tomorrow':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});
+  return `<button type="button" data-doff="${off}" class="${off===svsDayOffset?'active':''}">${txt}</button>`;
+ }).join('');
+}
+function svsSkel(){
+ $('#svsList').innerHTML=Array.from({length:5},()=>'<div class="svx-skel-row"></div>').join('');
+}
+async function svsLoadMine(force){
+ if(svsMyCache&&!force){svsRenderMine(svsMyCache);return}
+ const targets=items.filter(x=>x.status==='watching'||x.status==='planned').slice(0,18);
+ if(!targets.length){
+  $('#svsList').innerHTML=`<div class="svx-empty"><b>No active shows yet</b><p>Add shows to Watching or Watchlist to track upcoming episodes here, or switch to Today on TV.</p><button type="button" id="svsGoTv">Browse Today on TV</button></div>`;
+  $('#svsGoTv')?.addEventListener('click',()=>{svsMode='tv';svsSyncMode();svsLoadTv(false)});
+  return;
+ }
+ svsSkel();
+ const upcoming=[];
+ try{
+  for(const item of targets){
+   let tid=item.tvmazeId||svsShowIdCache[item.id]||null;
+   if(!tid){
+    const r=await fetch('https://api.tvmaze.com/singlesearch/shows?q='+encodeURIComponent(item.name));
+    if(r.ok){
+     const s=await r.json();
+     if(s?.id){tid=s.id;svsShowIdCache[item.id]=tid}
+    }
+   }
+   if(!tid)continue;
+   const r2=await fetch(`https://api.tvmaze.com/shows/${tid}?embed=nextepisode`);
+   if(!r2.ok)continue;
+   const full=await r2.json();
+   const next=full?._embedded?.nextepisode;
+   if(next&&next.airdate){
+    upcoming.push({
+     show:full,
+     ep:next,
+     localName:item.name,
+     poster:item.poster||full.image?.medium||''
+    });
+   }
+  }
+  upcoming.sort((a,b)=>String(a.ep.airdate).localeCompare(String(b.ep.airdate)));
+  svsMyCache=upcoming;
+  svsRenderMine(upcoming);
+ }catch(e){
+  $('#svsList').innerHTML=`<div class="svx-empty"><b>Could not load schedule</b><p>Check your internet connection and tap Refresh.</p></div>`;
+ }
+}
+function svsRenderMine(list){
+ if(!list.length){
+  $('#svsList').innerHTML=`<div class="svx-empty"><b>All caught up!</b><p>No upcoming episode dates announced yet for your Watching/Watchlist titles.</p><button type="button" id="svsGoTv">See Today on TV</button></div>`;
+  $('#svsGoTv')?.addEventListener('click',()=>{svsMode='tv';svsSyncMode();svsLoadTv(false)});
+  return;
+ }
+ $('#svsList').innerHTML=list.map(row=>{
+  const badge=svsDayLabel(row.ep.airdate);
+  const isToday=badge==='Today';
+  const net=row.show.network?.name||row.show.webChannel?.name||'';
+  return `<article class="svx-sched-card">
+   <div class="svx-sched-poster">${row.poster?`<img src="${esc(row.poster)}" alt="" loading="lazy" onerror="this.remove()">`:`<span>${esc((row.localName||'S')[0].toUpperCase())}</span>`}</div>
+   <div class="svx-sched-info">
+    <div class="svx-sched-top"><b>${esc(row.localName)}</b><em class="svx-when${isToday?' today':''}">${esc(badge)}</em></div>
+    <p>S${row.ep.season||'?'} · E${row.ep.number||'?'}${row.ep.name?' — '+esc(row.ep.name):''}</p>
+    <small>${esc(row.ep.airtime||'')}${row.ep.airtime&&net?' · ':''}${esc(net)}${!row.ep.airtime&&!net?esc(row.ep.airdate):''}</small>
+   </div>
+  </article>`;
+ }).join('');
+}
+async function svsLoadTv(force){
+ const dateKey=svsDateStr(svsDayOffset);
+ if(svsTvCache[dateKey]&&!force){svsRenderTv(svsTvCache[dateKey]);return}
+ svsSkel();
+ try{
+  const r=await fetch('https://api.tvmaze.com/schedule?country=US&date='+dateKey);
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const data=await r.json();
+  const seen=new Set();
+  const clean=data
+   .filter(ep=>{const id=ep?.show?.id;if(!id||seen.has(id)||!ep.show.image?.medium)return false;seen.add(id);return true})
+   .sort((a,b)=>(Number(b.show.rating?.average)||0)-(Number(a.show.rating?.average)||0))
+   .slice(0,30);
+  svsTvCache[dateKey]=clean;
+  svsRenderTv(clean);
+ }catch(e){
+  $('#svsList').innerHTML=`<div class="svx-empty"><b>Could not load TV schedule</b><p>Check your internet connection and tap Refresh.</p></div>`;
+ }
+}
+function svsRenderTv(list){
+ svsTvList=list;
+ if(!list.length){
+  $('#svsList').innerHTML=`<div class="svx-empty"><b>No listings for this day</b><p>Try picking another date above.</p></div>`;
+  return;
+ }
+ $('#svsList').innerHTML=list.map((ep,i)=>{
+  const s=ep.show;
+  const inLib=svInLibrary(s.name);
+  const poster=s.image?.medium||'';
+  const net=s.network?.name||s.webChannel?.name||'';
+  return `<article class="svx-sched-card">
+   <div class="svx-sched-poster">${poster?`<img src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:`<span>${esc((s.name||'S')[0].toUpperCase())}</span>`}</div>
+   <div class="svx-sched-info">
+    <div class="svx-sched-top"><b>${esc(s.name)}</b><em class="svx-when">${esc(ep.airtime||'TBA')}</em></div>
+    <p>S${ep.season||'?'} · E${ep.number||'?'}${ep.name?' — '+esc(ep.name):''}</p>
+    <div class="svx-sched-foot">
+     <small>${esc(net||'TV')}${s.rating?.average?' · ★ '+s.rating.average.toFixed(1):''}</small>
+     <button type="button" class="svx-mini-add${inLib?' added':''}" data-tv-idx="${i}" ${inLib?'disabled':''}>${inLib?'✓ Added':'＋ Add'}</button>
+    </div>
+   </div>
+  </article>`;
+ }).join('');
+}
+function svsSyncMode(){
+ $('#svsMode').querySelectorAll('[data-smode]').forEach(b=>b.classList.toggle('active',b.dataset.smode===svsMode));
+ $('#svsDays').hidden=svsMode!=='tv';
+ if(svsMode==='tv')svsRenderDays();
+}
+function svScheduleOpen(){
+ svsSyncMode();
+ if(svsMode==='mine')svsLoadMine(false);
+ else svsLoadTv(false);
+}
+$('#svsMode').addEventListener('click',e=>{
+ const b=e.target.closest('[data-smode]');
+ if(!b||b.dataset.smode===svsMode)return;
+ svsMode=b.dataset.smode;
+ svScheduleOpen();
+});
+$('#svsDays').addEventListener('click',e=>{
+ const b=e.target.closest('[data-doff]');
+ if(!b)return;
+ svsDayOffset=Number(b.dataset.doff);
+ svsRenderDays();
+ svsLoadTv(false);
+});
+$('#svsRefresh').addEventListener('click',()=>{
+ if(svsMode==='mine')svsLoadMine(true);
+ else svsLoadTv(true);
+});
+svSchedule.addEventListener('click',e=>{
+ const b=e.target.closest('[data-tv-idx]');
+ if(!b)return;
+ const ep=svsTvList[Number(b.dataset.tvIdx)];
+ if(ep?.show)svQuickAddShow(ep.show,b);
+});
+
 /* SV_THEME — Professional iOS 26 Dark / Light / Auto appearance */
 const SV_THEME_KEY='series_vault_theme_v1';
 const svSunSvg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
@@ -1262,9 +1681,8 @@ function svApplyTheme(mode){
  modal.setAttribute('data-sv-theme',resolved);
  const icon=resolved==='dark'?svSunSvg:svMoonSvg;
  const label=resolved==='dark'?'Switch to Light Mode':'Switch to Dark Mode';
- const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle');
- if(b1){b1.innerHTML=icon;b1.title=label;b1.setAttribute('aria-label',label)}
- if(b2){b2.innerHTML=icon;b2.title=label;b2.setAttribute('aria-label',label)}
+ const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle'),b3=$('#svdThemeToggle'),b4=$('#svsThemeToggle');
+ [b1,b2,b3,b4].forEach(b=>{if(b){b.innerHTML=icon;b.title=label;b.setAttribute('aria-label',label)}});
  const tLabel=$('#svpThemeLabel');
  if(tLabel)tLabel.textContent=svThemeMode==='auto'?'Auto ('+(resolved==='dark'?'Dark':'Light')+')':(svThemeMode==='dark'?'Dark':'Light');
  $('#svThemeSeg')?.querySelectorAll('[data-theme]').forEach(btn=>btn.classList.toggle('active',btn.dataset.theme===svThemeMode));
@@ -1275,6 +1693,8 @@ function svToggleTheme(){
 }
 $('#svThemeToggle')?.addEventListener('click',svToggleTheme);
 $('#svaThemeToggle')?.addEventListener('click',svToggleTheme);
+$('#svdThemeToggle')?.addEventListener('click',svToggleTheme);
+$('#svsThemeToggle')?.addEventListener('click',svToggleTheme);
 $('#svThemeSeg')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-theme]');
  if(btn)svApplyTheme(btn.dataset.theme);
