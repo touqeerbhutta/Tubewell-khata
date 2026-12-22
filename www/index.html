@@ -501,7 +501,7 @@ function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;setTimeout(
   const st=document.createElement('style');
   st.id='tkDlgCss';
   st.textContent=`
-.tk-dlg-bg{position:fixed;inset:0;z-index:9990;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:tkDlgFade .18s ease both}
+.tk-dlg-bg{position:fixed;inset:0;z-index:200000;display:grid;place-items:center;padding:24px;background:rgba(0,0,0,.38);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);animation:tkDlgFade .18s ease both}
 .tk-dlg{width:100%;max-width:300px;overflow:hidden;border-radius:18px;border:1px solid rgba(0,0,0,.08);background:rgba(255,255,255,.94);color:#111;backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);box-shadow:0 22px 54px rgba(0,0,0,.22);text-align:center;animation:tkDlgPop .24s cubic-bezier(.32,.72,0,1) both;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}
 .tk-dlg-body{padding:20px 18px 16px}
 .tk-dlg-body b{display:block;font-size:17px;font-weight:700;letter-spacing:-.015em;line-height:1.25}
@@ -535,6 +535,7 @@ function tkDialog({title='Tubewell Khata',message='',buttons=[{label:'OK',value:
     bg.innerHTML=`<div class="tk-dlg" role="alertdialog" aria-modal="true"><div class="tk-dlg-body"><b>${esc(title)}</b>${message?`<p>${esc(message)}</p>`:''}</div><div class="tk-dlg-btns${stack?' stack':''}">${buttons.map((b,i)=>`<button type="button" data-i="${i}" class="${b.kind||''}">${esc(b.label)}</button>`).join('')}</div></div>`;
     document.body.appendChild(bg);
     const finish=val=>{bg.remove();document.removeEventListener('keydown',onKey);resolve(val)};
+    bg._dismiss=()=>finish(buttons.some(b=>b.value===false)?false:null);
     const onKey=e=>{if(e.key==='Escape')finish(null)};
     document.addEventListener('keydown',onKey);
     bg.addEventListener('click',e=>{
@@ -553,6 +554,9 @@ const tkConfirm=(message,opts={})=>tkDialog({
     {label:opts.ok||'Haan',value:true,kind:opts.danger?'dan':'pri'}
   ]
 });
+window.tkDialog=tkDialog;
+window.tkAlert=tkAlert;
+window.tkConfirm=tkConfirm;
 function setStat(){const s=$('#stat'),off=!navigator.onLine;s.textContent=(off?'Offline':'Online')+(Q.length?' · '+Q.length+' baqi':'');s.className='stat '+(off?'off':Q.length?'wait':'on')}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({customers,entries,payments,Q}))}catch(e){}}
 function loadLocal(){try{const d=JSON.parse(localStorage.getItem(LS)||'null');if(d){customers=d.customers||[];entries=d.entries||[];payments=d.payments||[];Q=d.Q||[]}}catch(e){}}
@@ -844,6 +848,12 @@ render=function(){
 
 /* ---- back: button aur slide ---- */
 function goBack(){
+  const dlg=document.querySelector('.tk-dlg-bg');
+  if(dlg&&typeof dlg._dismiss==='function'){dlg._dismiss();return true}
+  const sv=document.getElementById('svModal');
+  if(sv&&sv.classList.contains('open')&&typeof sv._svClose==='function'){sv._svClose();return true}
+  const vm=document.getElementById('vaultModal');
+  if(vm&&!vm.hidden&&typeof vm._vaultClose==='function'){vm._vaultClose();return true}
   const open=[...document.querySelectorAll('.modal')].find(m=>!m.hidden);
   if(open){open.hidden=true;return true}
   if(view!=='khata'&&!$('#app').hidden){go('khata');return true}
@@ -2821,6 +2831,10 @@ if(document.getElementById('auth').hidden && !document.getElementById('app').hid
 /* Android Back: Khata se Cloud Space */
 const cloudOldBack = goBack;
 goBack = function(){
+  const dlg=document.querySelector('.tk-dlg-bg');
+  const sv=document.getElementById('svModal');
+  const vm=document.getElementById('vaultModal');
+  if(dlg||(sv&&sv.classList.contains('open'))||(vm&&!vm.hidden)) return cloudOldBack();
   const modalOpen = [...document.querySelectorAll('.modal')].some(m => !m.hidden);
   if(modalOpen) return cloudOldBack();
   if(cloudModuleOpen && view === 'khata'){

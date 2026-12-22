@@ -314,6 +314,7 @@ function close(){
  modal.classList.add('closing');
  setTimeout(()=>{if(modal.classList.contains('closing')){modal.classList.remove('open','closing');modal.style.display='none';editing=null;detail=null}},230);
 }
+modal._svClose=close;
 $('#svClose').onclick=close;
 $('#svAdd').onclick=()=>form();
 $('#svCancel').onclick=()=>editor.hidden=true;

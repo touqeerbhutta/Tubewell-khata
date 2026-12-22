@@ -36,6 +36,8 @@
   document.body.appendChild(modal);
   const body=modal.querySelector('#vaultBody');
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const vConfirm=(msg,title='Delete')=>typeof window.tkConfirm==='function'?window.tkConfirm(msg,{title,ok:'Delete',cancel:'Cancel',danger:true}):Promise.resolve(false);
+  const vAlert=(title,msg)=>typeof window.tkAlert==='function'?window.tkAlert(title,msg):Promise.resolve();
   const emptyData=()=>({notes:[],passwords:[],createdAt:new Date().toISOString()});
   const showMessage=(el,msg)=>{if(el)el.textContent=msg};
   const persist=async()=>{
@@ -224,11 +226,11 @@
       };
       host.querySelectorAll('[data-note-del]').forEach(b=>b.onclick=async()=>{
         const i=Number(b.dataset.noteDel);
-        if(!confirm('Permanently delete this note?'))return;
+        if(!(await vConfirm('Permanently delete this note?','Delete Note')))return;
         const old=notes.slice();
         notes.splice(i,1);
         try{await persist();renderSection();showVaultCounts()}
-        catch(e){notes=old;alert('Delete failed: '+e.message)}
+        catch(e){notes=old;vAlert('Delete Failed',e.message)}
       });
 
     }else if(section==='passwords'){
@@ -291,22 +293,35 @@
           await navigator.clipboard.writeText(val);
           b.textContent='Copied';
           setTimeout(()=>b.textContent='Copy',1400);
-        }catch(_){alert('Clipboard access unavailable in this browser.')}
+        }catch(_){vAlert('Clipboard Unavailable','Clipboard access unavailable in this browser.')}
       });
       host.querySelectorAll('[data-pass-del]').forEach(b=>b.onclick=async()=>{
         const i=Number(b.dataset.passDel);
-        if(!confirm('Permanently delete this login?'))return;
+        if(!(await vConfirm('Permanently delete this login?','Delete Login')))return;
         const old=passwords.slice();
         passwords.splice(i,1);
         try{await persist();renderSection();showVaultCounts()}
-        catch(e){passwords=old;alert('Delete failed: '+e.message)}
+        catch(e){passwords=old;vAlert('Delete Failed',e.message)}
       });
     }
   };
 
   const showVaultCounts=()=>{
-    const strong=body.querySelector('.vault-summary strong');
-    if(strong)strong.textContent=String(notes.length+passwords.length);
+    const totalEl=body.querySelector('.obs-metric strong');
+    if(totalEl)totalEl.textContent=String(notes.length+passwords.length);
+    const nBadge=body.querySelector('[data-nav="notes"] i');
+    if(nBadge)nBadge.textContent=String(notes.length);
+    const pBadge=body.querySelector('[data-nav="passwords"] i');
+    if(pBadge)pBadge.textContent=String(passwords.length);
+  };
+  function closeVaultFull(){lock();modal.hidden=true;document.body.style.overflow=''}
+  modal._vaultClose=()=>{
+    if(key&&section!=='home'){
+      section='home';
+      renderSection();
+      return;
+    }
+    closeVaultFull();
   };
   function lock(){key=null;notes=[];passwords=[];section='home';showUnlock()}
   async function openVault(){
@@ -317,13 +332,13 @@
     try{const backup=await cloudLoad();if(backup)showUnlock(backup);else showSetup()}
     catch(e){body.innerHTML='<section class="vault-auth"><h3>Cloud unavailable</h3><p>Login and check your internet connection.</p><button class="vault-action" id="vRetry">Retry</button></section>';body.querySelector('#vRetry').onclick=openVault}
   }
-  modal.querySelector('#vaultClose').onclick=()=>{lock();modal.hidden=true;document.body.style.overflow=''};
+  modal.querySelector('#vaultClose').onclick=closeVaultFull;
   modal.addEventListener('click',e=>e.stopPropagation());
   document.addEventListener('click',e=>{
     const card=e.target.closest('#csVault');
     if(card){e.preventDefault();e.stopImmediatePropagation();openVault()}
   },true);
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden){lock();modal.hidden=true;document.body.style.overflow=''}});
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modal.hidden&&!document.querySelector('.tk-dlg-bg'))closeVaultFull()});
 
   // iOS-style edge swipe: swipe right from the left edge to go back.
   let vaultTouchStart=null;
