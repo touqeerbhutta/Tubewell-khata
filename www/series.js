@@ -38,6 +38,7 @@ function svRewardYesterday(){
  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
 
+let svBadgeSeq=0;
 function svBadgeArt(id){
  const styles={
   'bronze-elite':['#5b2819','#d99a52','#ffe0a0','🏆'],
@@ -47,7 +48,7 @@ function svBadgeArt(id){
   'royal-crown':['#351052','#e58aff','#ffe1ff','♛']
  };
  const s=styles[id]||styles['golden-legend'];
- const uid='crest'+id.replace(/[^a-z0-9]/g,'');
+ const uid='crest'+(++svBadgeSeq)+id.replace(/[^a-z0-9]/g,'');
  return `<svg class="sv-badge-art" viewBox="0 0 110 112" role="img" aria-label="Premium badge">
  <defs>
   <linearGradient id="${uid}g" x1="0" y1="0" x2="1" y2="1">
@@ -262,7 +263,7 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 document.body.appendChild(modal);
 
 const editor=$('#svEditor'),detailBox=$('#svDetail');
-function open(){modal.style.display='block';modal.classList.remove('closing');modal.classList.add('open');render()}
+function open(){modal.style.display='block';modal.classList.remove('closing');modal.classList.add('open');render();requestAnimationFrame(svUpdateLiquid)}
 function close(){
  if(!editor.hidden){editor.hidden=true;return}
  if(!detailBox.hidden){detailBox.hidden=true;return}
@@ -432,7 +433,7 @@ function showDetail(x){
  let s=x.seasons[season];
  $('#svDetailContent').innerHTML=`
  <div class="sv-detailhead"><button id="svDBack">‹ Library</button><button id="svDEdit">Edit</button></div>
- <div class="sv-detailhero">${x.poster?`<img src="${esc(x.poster)}">`:''}<div><small>${esc(x.type)} · ${esc(x.year||'')}</small><h2>${esc(x.name)}</h2><p>${esc(x.genre||'')}${x.platform?' · '+esc(x.platform):''}</p><b>★ ${x.rating||'Not rated'}/10</b></div></div>
+ <div class="sv-detailhero">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<div><small>${esc(x.type)} · ${esc(x.year||'')}</small><h2>${esc(x.name)}</h2><p>${esc(x.genre||'')}${x.platform?' · '+esc(x.platform):''}</p><b>★ ${x.rating||'Not rated'}/10</b></div></div>
  <div class="sv-detailstats"><b>${watched(x)} / ${total(x)}</b><small>Episodes watched · ${pct(x)}%</small></div>
  <div class="sv-seasonbar">${x.seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
  ${s?`<h3>Season ${s.number} <small>${s.episodes.filter(Boolean).length}/${s.episodes.length} watched</small></h3>
@@ -447,7 +448,7 @@ function showDetail(x){
   if(pct(x)===100&&total(x)>0)x.status='completed';
   save();showDetail(x)
  });
- $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);save();showDetail(x)});
+ $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);if(pct(x)===100&&total(x)>0)x.status='completed';save();showDetail(x)});
  $('#svNone')?.addEventListener('click',()=>{s.episodes.fill(false);save();showDetail(x)});
  };
  draw();
@@ -635,7 +636,7 @@ svProfile.innerHTML=`
  <div class="svp-mid-grid">
   <section class="svp-panel svp-equipped">
    <h3>Equipped Badge</h3>
-   <div id="svpBadge">
+   <div id="svpBadge" class="svp-badge">
     <span>🏆</span><div><strong>No badge equipped</strong><small>Equip a badge in Trophy Room</small></div>
    </div>
   </section>
@@ -709,7 +710,7 @@ function svProfileRender(){
  const genreCounts={};
  items.forEach(x=>{
   let g=x.genre||x.genres||x.category;
-  if(typeof g==='string')g=[g];
+  if(typeof g==='string')g=g.split(',');
   if(Array.isArray(g))g.forEach(v=>{
    if(typeof v==='string'&&v.trim())genreCounts[v.trim()]=(genreCounts[v.trim()]||0)+1;
   });
@@ -718,7 +719,7 @@ function svProfileRender(){
  const maxGenre=Math.max(1,...genres.map(x=>x[1]));
  const genreIcons=['🍿','🎭','📺','💜'];
  $('#svpGenres').innerHTML=genres.length?genres.map((g,i)=>
-  '<div class="svp-genre"><span>'+genreIcons[i]+'</span><small>'+g[0]+'</small><i><b style="width:'+(g[1]/maxGenre*100)+'%"></b></i><strong>'+Math.round(g[1]/items.length*100)+'%</strong></div>'
+  '<div class="svp-genre"><span>'+genreIcons[i]+'</span><small>'+esc(g[0])+'</small><i><b style="width:'+(g[1]/maxGenre*100)+'%"></b></i><strong>'+Math.round(g[1]/items.length*100)+'%</strong></div>'
  ).join(''):'<p class="svp-no-genres">Add genre information to your titles to see your favorites here.</p>';
 
  const streak=Math.max(0,Number(rewardData.streak)||0);

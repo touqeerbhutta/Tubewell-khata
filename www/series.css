@@ -1925,25 +1925,6 @@
   color:#bd9145!important;
   filter:drop-shadow(0 0 12px #bd914533)!important;
  }
- #svModal.sv-special-mode #svBottomNav{
-  background:rgba(255,255,255,.96)!important;
-  border:1px solid #e3e3e9!important;
-  box-shadow:0 8px 28px #25263320!important;
- }
- #svModal.sv-special-mode #svBottomNav button{
-  color:#777987!important;
- }
- #svModal.sv-special-mode #svBottomNav button.selected{
-  color:#72551d!important;
- }
- #svModal.sv-special-mode #svBottomNav button.selected span,
- #svModal.sv-special-mode #svBottomNav button.selected small{
-  color:#72551d!important;
- }
- #svModal.sv-special-mode #svBottomNav .sva-liquid-indicator{
-  background:rgba(214,177,109,.22)!important;
-  border:1px solid rgba(189,145,69,.3)!important;
- }
 }
 
 /* REFERENCE-INSPIRED APPLE TV GLASS DOCK — SINGLE SOURCE */
@@ -2043,4 +2024,25 @@
 #svModal.sv-special-mode #svBottomNav button.selected span,
 #svModal.sv-special-mode #svBottomNav button.selected small{
  color:#fff!important;
+}
+@media(prefers-color-scheme:light){
+ #svModal.sv-special-mode #svBottomNav{
+  background:rgba(255,255,255,.96)!important;
+  border-color:#e3e3e9!important;
+  box-shadow:0 8px 28px #25263320!important;
+ }
+ #svModal.sv-special-mode #svBottomNav button,
+ #svModal.sv-special-mode #svBottomNav button span,
+ #svModal.sv-special-mode #svBottomNav button small{
+  color:#777987!important;
+ }
+ #svModal.sv-special-mode #svBottomNav button.selected,
+ #svModal.sv-special-mode #svBottomNav button.selected span,
+ #svModal.sv-special-mode #svBottomNav button.selected small{
+  color:#72551d!important;
+ }
+ #svModal.sv-special-mode #svBottomNav .sva-liquid-indicator{
+  background:rgba(214,177,109,.22)!important;
+  border:1px solid rgba(189,145,69,.3)!important;
+ }
 }
