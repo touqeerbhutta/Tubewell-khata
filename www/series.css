@@ -922,16 +922,16 @@
 #svModal #svPlaceholder,
 #svModal #svProfile,
 #svModal #svDiscover,
-#svModal #svSchedule{display:none}
+#svModal #svRecommend{display:none}
 
 #svModal.sv-analytics-mode .sv-app > :not(#svAnalytics),
 #svModal.sv-special-mode .sv-app > :not(#svPlaceholder),
 #svModal.sv-profile-mode .sv-app > :not(#svProfile),
 #svModal.sv-discover-mode .sv-app > :not(#svDiscover),
-#svModal.sv-schedule-mode .sv-app > :not(#svSchedule){display:none!important}
+#svModal.sv-recommend-mode .sv-app > :not(#svRecommend){display:none!important}
 
 #svModal.sv-discover-mode #svDiscover,
-#svModal.sv-schedule-mode #svSchedule{display:block!important}
+#svModal.sv-recommend-mode #svRecommend{display:block!important}
 
 #svModal.sv-analytics-mode #svAnalytics{
  display:block!important;
@@ -2275,6 +2275,161 @@
  font-weight:650;
 }
 #svModal .svx-mini-add.added{background:var(--green-soft);color:var(--green);opacity:1}
+
+/* Recommend System */
+#svModal .svr-seg{grid-template-columns:repeat(4,minmax(0,1fr))}
+#svModal .svr-seg button{padding:9px 4px;font-size:12px;white-space:nowrap}
+@media(max-width:360px){
+ #svModal .svr-seg button{font-size:11px;padding:8px 3px}
+}
+#svModal .svr-taste{
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
+ margin-bottom:2px;
+ padding:11px 13px;
+ border:1px solid var(--line);
+ border-radius:var(--r-md);
+ background:linear-gradient(135deg,var(--blue-soft),var(--surf-1));
+}
+#svModal .svr-taste > div{min-width:0}
+#svModal .svr-taste b{display:block;font-size:13px;font-weight:650;color:var(--ink)}
+#svModal .svr-taste small{display:block;margin-top:2px;font-size:11.5px;line-height:1.4;color:var(--ink-2)}
+#svModal .svr-spark{
+ flex:none;
+ width:28px;
+ height:28px;
+ display:grid;
+ place-items:center;
+ border-radius:9px;
+ background:var(--blue);
+ color:#fff;
+ font-size:14px;
+ box-shadow:0 4px 12px rgba(10,132,255,.28);
+}
+#svModal .svr-reason{color:#fff;font-weight:650}
+#svModal .svr-hero{margin-top:2px}
+#svModal .svr-open{cursor:pointer}
+#svModal .svr-open:active{transform:scale(.988)}
+#svModal .svr-detail-tag{
+ padding:5px 10px;
+ border-radius:999px;
+ background:var(--blue-soft);
+ color:var(--blue-text);
+ font-size:11.5px;
+ font-weight:700;
+}
+#svModal .svr-detail-reason{
+ margin:0 0 12px;
+ padding:10px 12px;
+ border-radius:12px;
+ background:var(--blue-soft);
+ color:var(--blue-text);
+ font-size:12.5px;
+ font-weight:650;
+}
+#svModal .svr-dchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#svModal .svr-dchips span{
+ padding:5px 10px;
+ border:1px solid var(--line);
+ border-radius:999px;
+ background:var(--surf-2);
+ color:var(--ink-2);
+ font-size:11.5px;
+ font-weight:600;
+}
+#svModal .svr-dmeta{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:8px;
+ margin-bottom:16px;
+}
+#svModal .svr-dmeta > div{
+ padding:10px 12px;
+ border:1px solid var(--line);
+ border-radius:12px;
+ background:var(--surf-1);
+}
+#svModal .svr-dmeta small{
+ display:block;
+ margin-bottom:2px;
+ font-size:10px;
+ font-weight:600;
+ letter-spacing:.06em;
+ text-transform:uppercase;
+ color:var(--ink-3);
+}
+#svModal .svr-dmeta b{display:block;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.35}
+#svModal .svr-dsumhead{margin:0 0 7px!important;font-size:15px!important}
+#svModal .svr-dsummary{
+ margin:0 0 16px;
+ font-size:13px;
+ line-height:1.55;
+ color:var(--ink-2);
+}
+#svModal .svr-detail-add{width:100%;padding:13px 18px;font-size:14px}
+#svModal .svr-eps{margin-bottom:16px}
+#svModal .svr-eps-title{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 8px}
+#svModal .svr-eps-title h3{display:block!important;margin:0!important;font-size:15px!important;font-weight:650!important;color:var(--ink)}
+#svModal .svr-eps-title small{flex:none;font-size:11.5px;color:var(--ink-2)}
+#svModal .svr-seasonbar{display:flex;gap:7px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+#svModal .svr-seasonbar::-webkit-scrollbar{display:none}
+#svModal .svr-seasonbar button{
+ flex:none;
+ padding:7px 12px;
+ border:1px solid var(--line);
+ border-radius:999px;
+ background:var(--surf-2);
+ color:var(--ink-2);
+ font-size:12px;
+ font-weight:650;
+}
+#svModal .svr-seasonbar button small{font-size:10.5px;font-weight:500;opacity:.8}
+#svModal .svr-seasonbar button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+#svModal .svr-eplist{display:grid;gap:7px;max-height:310px;overflow-y:auto;padding-right:2px;scrollbar-width:none}
+#svModal .svr-eplist::-webkit-scrollbar{display:none}
+#svModal .svr-ep{
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
+ padding:9px 11px;
+ border:1px solid var(--line);
+ border-radius:12px;
+ background:var(--surf-1);
+}
+#svModal .svr-epnum{
+ flex:none;
+ min-width:40px;
+ margin-top:1px;
+ padding:3px 6px;
+ border-radius:7px;
+ background:var(--blue-soft);
+ color:var(--blue-text);
+ font-size:10.5px;
+ font-weight:700;
+ text-align:center;
+}
+#svModal .svr-ep > div{flex:1;min-width:0}
+#svModal .svr-ep b{display:block;font-size:12.5px;font-weight:650;color:var(--ink);line-height:1.35}
+#svModal .svr-ep small{display:block;margin-top:2px;font-size:11px;color:var(--ink-2)}
+#svModal .svr-eps-msg{
+ padding:13px;
+ border:1px dashed var(--line);
+ border-radius:12px;
+ text-align:center;
+ font-size:12px;
+ color:var(--ink-2);
+}
+#svModal .svr-eps-msg button{
+ margin-top:8px;
+ padding:7px 14px;
+ border:0;
+ border-radius:999px;
+ background:var(--blue);
+ color:#fff;
+ font-size:12px;
+ font-weight:650;
+}
 
 /* Empty & Skeleton Loading */
 #svModal .svx-empty{

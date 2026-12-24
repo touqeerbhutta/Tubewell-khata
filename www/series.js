@@ -820,7 +820,7 @@ svBottom.id='svBottomNav';
 svBottom.innerHTML=`
  <i class="sva-liquid-indicator"></i>
  <button data-page="watchlist"><span><svg viewBox="0 0 32 32"><rect x="5" y="4" width="23" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 11h12M11 16h12M11 21h12M7 11h1M7 16h1M7 21h1" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span><small>Watchlist</small></button>
- <button data-page="schedule"><span><svg viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M5 12h22M11 3v5M21 3v5M9 17h14M9 22h9" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M2 9v17" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>Schedule</small></button>
+ <button data-page="recommend"><span><svg viewBox="0 0 32 32"><path d="M16 3.5 19.4 11.2 27.5 12 21.3 17.5 23.2 25.6 16 21.3 8.8 25.6 10.7 17.5 4.5 12 12.6 11.2Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25.5 3.5v5M23 6h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><small>Recommend</small></button>
  <button data-page="shows" class="selected"><span><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2.5" fill="currentColor"/><path d="M12 27h8M16 22v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>TV Shows</small></button>
  <button data-page="discover"><span><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m21 21 7 7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Discover</small></button>
  <button data-page="stats"><span><svg viewBox="0 0 32 32"><rect x="4" y="17" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="9" width="6" height="20" rx="2" fill="currentColor"/><rect x="22" y="3" width="6" height="26" rx="2" fill="currentColor"/></svg></span><small>Stats</small></button>
@@ -1101,7 +1101,7 @@ function svAnalyticsRender(){
 }
 
 function svNavigate(page){
- modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-schedule-mode','sv-scrolled');
+ modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-recommend-mode','sv-scrolled');
  modal.scrollTop=0;
  svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
  requestAnimationFrame(svUpdateLiquid);
@@ -1114,9 +1114,9 @@ function svNavigate(page){
  }else if(page==='discover'){
   modal.classList.add('sv-discover-mode');
   svDiscoverOpen();
- }else if(page==='schedule'){
-  modal.classList.add('sv-schedule-mode');
-  svScheduleOpen();
+ }else if(page==='recommend'){
+  modal.classList.add('sv-recommend-mode');
+  svRecommendOpen();
  }else{
   if(page==='watchlist')tab='planned';
   else tab='all';
@@ -1125,7 +1125,7 @@ function svNavigate(page){
  }
 }
 
-let svPageOrder=['watchlist','schedule','shows','discover','stats','profile'];
+let svPageOrder=['watchlist','recommend','shows','discover','stats','profile'];
 let svDrag=null,svSuppressClick=false;
 const svLiquid=svBottom.querySelector('.sva-liquid-indicator');
 
@@ -1297,7 +1297,6 @@ async function svQuickAddShow(show,btn){
  };
  items.unshift(item);
  save();
- svsMyCache=null;
  if(btn){btn.disabled=true;btn.textContent='✓ Added';btn.classList.add('added')}
  if(typeof toast==='function')toast(show.name+' added to Watchlist');
 }
@@ -1474,192 +1473,358 @@ svDiscover.addEventListener('click',e=>{
 });
 
 /* ==========================================================================
-   SCHEDULE TAB — Upcoming Episodes (My Shows + Today on TV)
+   RECOMMEND TAB — Smart TVmaze picks based on your library taste
    ========================================================================== */
-const svSchedule=document.createElement('section');
-svSchedule.id='svSchedule';
-svSchedule.innerHTML=`
+const svRec=document.createElement('section');
+svRec.id='svRecommend';
+svRec.innerHTML=`
  <div class="svx-head">
-  <div><small>UPCOMING EPISODES</small><h2>Schedule</h2></div>
+  <div><small>SMART PICKS FOR YOU</small><h2>Recommended</h2></div>
   <div class="sv-head-actions">
-   <button class="sv-theme-btn" id="svsRefresh" type="button" aria-label="Refresh schedule"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
-   <button class="sv-theme-btn" id="svsThemeToggle" type="button" aria-label="Toggle theme"></button>
+   <button class="sv-theme-btn" id="svrRefresh" type="button" aria-label="Refresh recommendations"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+   <button class="sv-theme-btn" id="svrThemeToggle" type="button" aria-label="Toggle theme"></button>
   </div>
  </div>
- <div class="svx-seg" id="svsMode">
-  <button type="button" data-smode="mine" class="active">My Shows</button>
-  <button type="button" data-smode="tv">Today on TV</button>
+ <div class="svx-seg svr-seg" id="svrMode">
+  <button type="button" data-rmode="foryou" class="active">For You</button>
+  <button type="button" data-rmode="top">Top Rated</button>
+  <button type="button" data-rmode="hidden">Hidden Gems</button>
+  <button type="button" data-rmode="must">Must Watch</button>
  </div>
- <div class="svx-chips" id="svsDays" hidden></div>
- <div id="svsList" class="svx-sched-list"></div>
+ <div class="svr-taste" id="svrTaste"></div>
+ <div class="svx-chips" id="svrGenres"></div>
+ <div id="svrBody"></div>
 `;
-modal.querySelector('.sv-app').appendChild(svSchedule);
+modal.querySelector('.sv-app').appendChild(svRec);
 
-let svsMode='mine',svsDayOffset=0,svsTvCache={},svsMyCache=null,svsShowIdCache={},svsTvList=[];
-function svsDateStr(offset){
- const d=new Date();
- d.setDate(d.getDate()+offset);
- return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let svrPool=null,svrMode='foryou',svrGenre='all',svrList=[],svrLoading=false;
+const SVR_PAGES=[0,1,2,3,385,386,387];
+const SVR_FALLBACK_GENRES=['Drama','Comedy','Action','Science-Fiction','Anime','Crime','Thriller','Fantasy'];
+const SVR_MUST_GENRE_ORDER=['Drama','Anime','Crime','Comedy','Science-Fiction','Action','Thriller','Fantasy','Adventure','Mystery','Horror','Supernatural','Romance'];
+const SVR_MUST=[{"id":169,"name":"Breaking Bad","type":"Scripted","language":"English","genres":["Drama","Crime","Thriller"],"status":"Ended","premiered":"2008-01-20","ended":"2019-10-11","runtime":60,"averageRuntime":60,"rating":{"average":9.2},"weight":100,"network":{"name":"AMC","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"22:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/501/1253519.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/501/1253519.jpg"},"summary":"Breaking Bad follows protagonist Walter White, a chemistry teacher who lives in New Mexico with his wife and teenage son who has cerebral palsy. White is diagnosed with Stage III cancer and given a prognosis of two years left to live. With a new sense of fearlessness based on his medical prognosis, and a desire to secure his family's financial security, White chooses to enter a dangerous world of drugs and crime and ascends to power in this world. The series explores how a fatal diagnosis such as White's releases a typical man from the daily concerns and constraints of normal society and follows his transformation from mild family man to a kingpin of the drug trade.","mustWhy":"All-time great"},{"id":82,"name":"Game of Thrones","type":"Scripted","language":"English","genres":["Drama","Adventure","Fantasy"],"status":"Ended","premiered":"2011-04-17","ended":"2019-05-19","runtime":60,"averageRuntime":61,"rating":{"average":8.9},"weight":100,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/498/1245274.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/498/1245274.jpg"},"summary":"Based on the bestselling book series A Song of Ice and Fire by George R.R. Martin, this sprawling new HBO drama is set in a world where summers span decades and winters can last a lifetime. From the scheming south and the savage eastern lands, to the frozen north and ancient Wall that protects the realm from the mysterious darkness beyond, the powerful families of the Seven Kingdoms are locked in a battle for the Iron Throne. This is a story of duplicity and treachery, nobility and honor, conquest and triumph. In the Game of Thrones, you either win or you die.","mustWhy":"Epic fantasy"},{"id":179,"name":"The Wire","type":"Scripted","language":"English","genres":["Drama","Crime"],"status":"Ended","premiered":"2002-06-02","ended":"2008-03-09","runtime":60,"averageRuntime":60,"rating":{"average":8.9},"weight":99,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/504/1260189.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/504/1260189.jpg"},"summary":"The first season of The Wire (2002) concentrated on the often-futile efforts of police to infiltrate a West Baltimore drug ring headed by Avon Barksdale and his lieutenant, Stringer Bell. In Seasons Two and Three, as the Barksdale investigation escalated, new storylines involving pressures on the working class and the city's political leadership were introduced. Season Four focused on the stories of several young boys in the public school system, struggling with problems at home and the lure of the corner - set against the rise of a new drug empire in West Baltimore and a new Mayor in City Hall. The fifth and final season of The Wire centers on the media's role in addressing - or failing to address - the fundamental political, economic and social realities depicted over the course of the series, while also resolving storylines of the numerous characters woven throughout the narrative arc","mustWhy":"All-time great"},{"id":527,"name":"The Sopranos","type":"Scripted","language":"English","genres":["Drama","Crime"],"status":"Ended","premiered":"1999-01-10","ended":"2007-06-10","runtime":60,"averageRuntime":58,"rating":{"average":8.8},"weight":100,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/4/11341.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/4/11341.jpg"},"summary":"The Sopranos, writer-producer-director David Chase's extraordinary television series, is nominally an urban gangster drama, but its true impact strikes closer to home: Like 1999's other screen touchstone, American Beauty, the HBO series chronicles a dysfunctional, suburban American family in bold relief. And for protagonist Tony Soprano, there's the added complexity posed by heading twin families, his collegial mob clan and his own, nouveau riche brood.","mustWhy":"All-time great"},{"id":335,"name":"Sherlock","type":"Scripted","language":"English","genres":["Drama","Crime","Mystery"],"status":"Ended","premiered":"2010-07-25","ended":"2017-01-15","runtime":90,"averageRuntime":90,"rating":{"average":8.9},"weight":99,"network":{"name":"BBC One","country":{"name":"United Kingdom"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/171/428042.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/171/428042.jpg"},"summary":"Sherlock Holmes and Dr. John Watson's adventures in 21st Century London. A thrilling, funny, fast-paced contemporary reimagining of the Arthur Conan Doyle classic.","mustWhy":"Fan favorite"},{"id":618,"name":"Better Call Saul","type":"Scripted","language":"English","genres":["Drama","Crime","Legal"],"status":"Ended","premiered":"2015-02-08","ended":"2022-08-15","runtime":60,"averageRuntime":64,"rating":{"average":8.6},"weight":99,"network":{"name":"AMC","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Monday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/501/1253515.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/501/1253515.jpg"},"summary":"Better Call Saul is the prequel to the award-winning series Breaking Bad, set six years before Saul Goodman became Walter White's lawyer. When we meet him, the man who will become Saul Goodman is known as Jimmy McGill, a small-time lawyer searching for his destiny, and, more immediately, hustling to make ends meet. Working alongside, and often against, Jimmy is \"fixer\" Mike Ehrmantraut, a beloved character introduced in Breaking Bad. The series will track Jimmy's transformation into Saul Goodman, the man who puts \"criminal\" in \"criminal lawyer.","mustWhy":"All-time great"},{"id":30770,"name":"Chernobyl","type":"Scripted","language":"English","genres":["Drama","History"],"status":"Ended","premiered":"2019-05-06","ended":"2019-06-03","runtime":0,"averageRuntime":70,"rating":{"average":8.9},"weight":99,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Monday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/193/482599.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/193/482599.jpg"},"summary":"Chernobyl dramatizes the true story of one of the worst man-made catastrophes in history and tells of the brave men and women who sacrificed to save Europe from unimaginable disaster. The miniseries focuses on the heartbreaking scope of the nuclear plant disaster that occurred in Ukraine in April 1986, revealing how and why it happened and telling the shocking, remarkable stories of the heroes who fought and fell.","mustWhy":"Mini-series masterpiece"},{"id":465,"name":"Band of Brothers","type":"Scripted","language":"English","genres":["Drama","Action","War"],"status":"Ended","premiered":"2001-09-09","ended":"2001-11-04","runtime":60,"averageRuntime":59,"rating":{"average":9},"weight":99,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"20:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/80/201679.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/80/201679.jpg"},"summary":"Drawn from interviews with survivors of Easy Company, as well as their journals and letters, Band of Brothers chronicles the experiences of these men from paratrooper training in Georgia through the end of the war. As an elite rifle company parachuting into Normandy early on D-Day morning, participants in the Battle of the Bulge, and witness to the horrors of war, the men of Easy knew extraordinary bravery and extraordinary fear - and became the stuff of legend. Based on Stephen E. Ambrose's acclaimed book of the same name.","mustWhy":"War masterpiece"},{"id":269,"name":"Peaky Blinders","type":"Scripted","language":"English","genres":["Drama","Crime","History"],"status":"Running","premiered":"2013-09-12","ended":"","runtime":0,"averageRuntime":61,"rating":{"average":8.5},"weight":99,"network":{"name":"BBC One","country":{"name":"United Kingdom"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/48/122213.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/48/122213.jpg"},"summary":"An epic gangster drama set in the lawless streets of 1920s Birmingham.","mustWhy":"Fan favorite"},{"id":17861,"name":"Dark","type":"Scripted","language":"German","genres":["Drama","Science-Fiction","Supernatural"],"status":"Ended","premiered":"2017-12-01","ended":"2020-06-27","runtime":0,"averageRuntime":56,"rating":{"average":8.2},"weight":100,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/504/1262352.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/504/1262352.jpg"},"summary":"A family saga with a supernatural twist, Dark is set in a German town in present day where the disappearance of two young children exposes the double lives and fractured relationships among four families.","mustWhy":"Mind-bending sci-fi"},{"id":2993,"name":"Stranger Things","type":"Scripted","language":"English","genres":["Drama","Horror","Science-Fiction"],"status":"Ended","premiered":"2016-07-15","ended":"2025-12-31","runtime":0,"averageRuntime":65,"rating":{"average":8.4},"weight":100,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/595/1489169.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/595/1489169.jpg"},"summary":"When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.","mustWhy":"Netflix hit"},{"id":27436,"name":"Money Heist","type":"Scripted","language":"Spanish","genres":["Action","Crime","Thriller"],"status":"Ended","premiered":"2017-05-02","ended":"2021-12-03","runtime":0,"averageRuntime":60,"rating":{"average":8},"weight":98,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/376/940830.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/376/940830.jpg"},"summary":"A group of very peculiar robbers have assaulted the Factory of Moneda and Timbre to carry out the most perfect robbery in the history of Spain and taking home 2,400 million euros.","mustWhy":"Netflix hit"},{"id":46562,"name":"The Last of Us","type":"Scripted","language":"English","genres":["Drama","Action","Horror"],"status":"Running","premiered":"2023-01-15","ended":"","runtime":0,"averageRuntime":61,"rating":{"average":7.9},"weight":100,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/563/1409008.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/563/1409008.jpg"},"summary":"After a global pandemic destroys civilization, a hardened survivor takes charge of a 14-year-old girl who may be humanity's last hope.","mustWhy":"Modern hit"},{"id":15299,"name":"The Boys","type":"Scripted","language":"English","genres":["Action","Fantasy","Adult"],"status":"Ended","premiered":"2019-07-26","ended":"2026-05-20","runtime":0,"averageRuntime":63,"rating":{"average":8.3},"weight":100,"network":null,"webChannel":{"name":"Prime Video","country":{"name":""}},"schedule":{"time":"","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/619/1547768.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/619/1547768.jpg"},"summary":"In a world where superheroes embrace the darker side of their massive celebrity and fame, The Boys centres on a group of vigilantes known informally as \"The Boys,\" who set out to take down corrupt superheroes with no more than blue collar grit and a willingness to fight dirty.","mustWhy":"Superhero twist"},{"id":43687,"name":"Squid Game","type":"Scripted","language":"Korean","genres":["Drama","Thriller","Mystery"],"status":"Ended","premiered":"2021-09-17","ended":"2025-06-27","runtime":0,"averageRuntime":59,"rating":{"average":7.9},"weight":99,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/576/1440521.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/576/1440521.jpg"},"summary":"Hundreds of cash-strapped players accept a strange invitation to compete in children's games. Inside, a tempting prize awaits — with deadly high stakes.","mustWhy":"Global phenomenon"},{"id":53647,"name":"Wednesday","type":"Scripted","language":"English","genres":["Comedy","Mystery","Supernatural"],"status":"Running","premiered":"2022-11-23","ended":"","runtime":0,"averageRuntime":54,"rating":{"average":7.9},"weight":100,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/657/1643958.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/657/1643958.jpg"},"summary":"Smart, sarcastic and a little dead inside, Wednesday Addams investigates a murder spree while making new friends — and foes — at Nevermore Academy.","mustWhy":"Netflix hit"},{"id":38963,"name":"The Mandalorian","type":"Scripted","language":"English","genres":["Action","Adventure","Science-Fiction"],"status":"Ended","premiered":"2019-11-12","ended":"2023-04-19","runtime":0,"averageRuntime":40,"rating":{"average":8.5},"weight":99,"network":null,"webChannel":{"name":"Disney+","country":{"name":""}},"schedule":{"time":"","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/501/1253498.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/501/1253498.jpg"},"summary":"After the stories of Jango and Boba Fett, another warrior emerges in the Star Wars universe. The Mandalorian is set after the fall of the Empire and before the emergence of the First Order. We follow the travails of a lone gunfighter in the outer reaches of the galaxy far from the authority of the New Republic...","mustWhy":"Star Wars pick"},{"id":55138,"name":"Arcane: League of Legends","type":"Animation","language":"English","genres":["Action","Adventure","Fantasy"],"status":"Ended","premiered":"2021-11-06","ended":"2024-11-23","runtime":0,"averageRuntime":41,"rating":{"average":8.5},"weight":99,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":["Saturday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/536/1340287.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/536/1340287.jpg"},"summary":"Set in utopian Piltover and the oppressed underground of Zaun, the story follows the origins of two iconic League champions — and the power that will tear them apart.","mustWhy":"Animation masterpiece"},{"id":44933,"name":"Severance","type":"Scripted","language":"English","genres":["Drama","Science-Fiction","Mystery"],"status":"Running","premiered":"2022-02-18","ended":"","runtime":0,"averageRuntime":49,"rating":{"average":7.7},"weight":100,"network":null,"webChannel":{"name":"Apple TV","country":{"name":""}},"schedule":{"time":"","days":["Friday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/548/1371406.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/548/1371406.jpg"},"summary":"Mark Scout leads a team at Lumon Industries, whose employees have undergone a severance procedure, which surgically divides their memories between their work and personal lives. This daring experiment in \"work-life balance\" is called into question as Mark finds himself at the center of an unraveling mystery that will force him to confront the true nature of his work… and of himself.","mustWhy":"Modern hit"},{"id":41428,"name":"The Queen's Gambit","type":"Scripted","language":"English","genres":["Drama"],"status":"Ended","premiered":"2020-10-23","ended":"2020-10-23","runtime":0,"averageRuntime":56,"rating":{"average":8.5},"weight":96,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/510/1275203.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/510/1275203.jpg"},"summary":"Chronicling the life of an orphan chess prodigy, the story - set during the Cold War era - follows Beth Harmon from the age of eight to twenty-two, as she struggles with addiction in a quest to become the greatest chess player in the world.","mustWhy":"Mini-series hit"},{"id":305,"name":"Black Mirror","type":"Scripted","language":"English","genres":["Drama","Science-Fiction","Thriller"],"status":"Running","premiered":"2011-12-04","ended":"","runtime":0,"averageRuntime":62,"rating":{"average":8.4},"weight":100,"network":null,"webChannel":{"name":"Netflix","country":{"name":""}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/564/1411764.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/564/1411764.jpg"},"summary":"Over the last ten years, technology has transformed almost every aspect of our lives before we've had time to stop and question it. In every home; on every desk; in every palm - a plasma screen; a monitor; a smartphone--a black mirror of our 21st Century existence. Black Mirror is a contemporary British re-working of The Twilight Zone with stories that tap into the collective unease about our modern world.","mustWhy":"Sci-fi anthology"},{"id":37336,"name":"Shōgun","type":"Scripted","language":"English","genres":["Drama","Adventure","History"],"status":"Running","premiered":"2024-02-27","ended":"","runtime":0,"averageRuntime":59,"rating":{"average":8.5},"weight":100,"network":null,"webChannel":{"name":"Hulu","country":{"name":"United States"}},"schedule":{"time":"","days":["Tuesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/506/1265637.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/506/1265637.jpg"},"summary":"Shōgun is set in Japan in the year 1600 at the dawn of a century-defining civil war. Lord Yoshii Toranaga is fighting for his life as his enemies on the Council of Regents unite against him, when a mysterious European ship is found marooned in a nearby fishing village.","mustWhy":"Prestige drama"},{"id":54198,"name":"The Bear","type":"Scripted","language":"English","genres":["Drama","Comedy","Food"],"status":"Ended","premiered":"2022-06-23","ended":"2026-06-25","runtime":0,"averageRuntime":35,"rating":{"average":7.4},"weight":99,"network":null,"webChannel":{"name":"Hulu","country":{"name":"United States"}},"schedule":{"time":"","days":[]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/629/1574642.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg"},"summary":"Carmy, a young fine-dining chef, comes home to Chicago to run his family sandwich shop. As he fights to transform the shop and himself, he works alongside a rough-around-the-edges crew that ultimately reveal themselves as his chosen family.","mustWhy":"Modern hit"},{"id":44778,"name":"House of the Dragon","type":"Scripted","language":"English","genres":["Drama","Action","Fantasy"],"status":"Running","premiered":"2022-08-21","ended":"","runtime":0,"averageRuntime":66,"rating":{"average":7.6},"weight":100,"network":{"name":"HBO","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/627/1568449.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/627/1568449.jpg"},"summary":"Set 200 years before the events of Game of Thrones, House of the Dragon tells the history of House Targaryen as they fight through a civil war.","mustWhy":"Epic fantasy"},{"id":44458,"name":"Ted Lasso","type":"Scripted","language":"English","genres":["Drama","Comedy","Sports"],"status":"Running","premiered":"2020-08-14","ended":"","runtime":0,"averageRuntime":43,"rating":{"average":8.1},"weight":100,"network":null,"webChannel":{"name":"Apple TV","country":{"name":""}},"schedule":{"time":"","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/634/1585930.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/634/1585930.jpg"},"summary":"Ted Lasso centers on an idealistic — and clueless — all-American football coach hired to manage an English football club — despite having no soccer coaching experience at all.","mustWhy":"Feel-good favorite"},{"id":541,"name":"Prison Break","type":"Scripted","language":"English","genres":["Drama","Crime","Thriller"],"status":"Ended","premiered":"2005-08-29","ended":"2017-05-30","runtime":60,"averageRuntime":60,"rating":{"average":8.2},"weight":99,"network":{"name":"FOX","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Tuesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/104/261034.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/104/261034.jpg"},"summary":"Lincoln Burrows is currently on death row and scheduled to die in a few months for an assassination his younger brother Michael is convinced he did not commit. With no other options and time winding down, Michael takes drastic measures to get himself incarcerated alongside his brother in Fox River State Penitentiary. Once he's inside, Michael - a structural engineer with the blueprints for the prison - begins to execute an elaborate plan to break Lincoln out and prove him innocent. When Michael arrives at Fox River State Penitentiary, he meets the prison denizens who will, unknowingly, help in his escape plans - his cellmate, the lovelorn Sucre; beautiful prison doctor Dr. Sara Tancredi, who happens to be the governor's daughter; former mob boss John Abruzzi; and Warden Henry Pope. Meanwhile, outside the prison walls, the brothers' childhood friend and Lincoln's lost love, attorney Veron","mustWhy":"Binge classic"},{"id":123,"name":"Lost","type":"Scripted","language":"English","genres":["Drama","Adventure","Supernatural"],"status":"Ended","premiered":"2004-09-22","ended":"2010-05-23","runtime":60,"averageRuntime":60,"rating":{"average":8.2},"weight":99,"network":{"name":"ABC","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Tuesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/0/1389.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/0/1389.jpg"},"summary":"Out of the blackness, the first thing Jack senses is pain. Then burning sun. A Bamboo forest. Smoke. Screams. With a rush comes the horrible awareness that the plane he was on tore apart in mid-air and crashed on a Pacific island. From there it's a blur, as his doctor's instinct kicks in: people need his help.Stripped of everything, the 48 survivors scavenge what they can from the plane for their survival. Some panic. Some pin their hopes on rescue. A few find inner strength they never knew they had -- like Kate, who, with no medical training, suddenly finds herself suturing the doctor's wounds. Hurley - a man with a warm sense of humor despite the desperate situation - does his best to keep his cool as he helps those around him to survive. Charlie is a faded rock star who harbors a painful secret. Sayid is a Middle Eastern man who must wrestle with the racial profiling directed at him b","mustWhy":"Cult classic"},{"id":73,"name":"The Walking Dead","type":"Scripted","language":"English","genres":["Drama","Action","Horror"],"status":"Ended","premiered":"2010-10-31","ended":"2022-11-20","runtime":0,"averageRuntime":62,"rating":{"average":7.9},"weight":100,"network":null,"webChannel":{"name":"AMC+","country":{"name":"United States"}},"schedule":{"time":"","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/424/1061900.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/424/1061900.jpg"},"summary":"The Walking Dead tells the story of the months and years that follow after a zombie apocalypse. It follows a group of survivors, led by former police officer Rick Grimes, who travel in search of a safe and secure home. As the world overrun by the dead takes its toll on the survivors, their interpersonal conflicts present a greater danger to their continuing survival than the walkers that roam the country. Over time, the characters are changed by the constant exposure to death and some grow willing to do anything to survive.Based on the comic book series of the same name by Robert Kirkman, Tony Moore, and Charlie Adlard.","mustWhy":"Zombie classic"},{"id":172,"name":"Suits","type":"Scripted","language":"English","genres":["Drama","Legal"],"status":"Ended","premiered":"2011-06-23","ended":"2019-09-25","runtime":60,"averageRuntime":60,"rating":{"average":8.1},"weight":99,"network":{"name":"USA Network","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/393/983536.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/393/983536.jpg"},"summary":"Suits delves into the fast-paced, high-stakes world of a top Manhattan corporate law firm where hotshot associate Harvey Specter makes a risky move by hiring Mike Ross a brilliant but unmotivated college dropout, as his associate. As he becomes enmeshed in this unfamiliar world, Mike relies heavily on the firm's best paralegal Rachel Zane and Harvey's no-nonsense assistant Donna Paulsen to help him serve justice. With a photographic memory and the street smarts of a hustler, Mike proves to be a legal prodigy despite the absence of bonafide legal credentials.","mustWhy":"Binge favorite"},{"id":919,"name":"Attack on Titan","type":"Animation","language":"Japanese","genres":["Action","Anime","Fantasy","Horror"],"status":"Ended","premiered":"2013-04-07","ended":"2023-11-05","runtime":25,"averageRuntime":26,"rating":{"average":8.9},"weight":99,"network":{"name":"NHK","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"00:10","days":["Saturday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/632/1582290.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/632/1582290.jpg"},"summary":"Known in Japan as Shingeki no Kyojin, many years ago, the last remnants of humanity were forced to retreat behind the towering walls of a fortified city to escape the massive, man-eating Titans that roamed the land outside their fortress. Only the heroic members of the Scouting Legion dared to stray beyond the safety of the walls – but even those brave warriors seldom returned alive. Those within the city clung to the illusion of a peaceful existence until the day that dream was shattered, and their slim chance at survival was reduced to one horrifying choice: kill – or be devoured!","mustWhy":"Anime essential"},{"id":40,"name":"Death Note","type":"Animation","language":"Japanese","genres":["Anime","Fantasy","Thriller"],"status":"Ended","premiered":"2006-10-03","ended":"2007-06-26","runtime":30,"averageRuntime":30,"rating":{"average":8.8},"weight":98,"network":{"name":"NTV","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"13:00","days":["Tuesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/499/1249019.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/499/1249019.jpg"},"summary":"Death Note is an anime series based around a manga of the same name whereby a human finds a death god's notebook. Any person's name written in this notebook will die. The main character who finds this noteboook is Light Yagami who faces off against an unfaced character named L who tries to challenge him.","mustWhy":"Anime essential"},{"id":2071,"name":"Fullmetal Alchemist: Brotherhood","type":"Animation","language":"Japanese","genres":["Action","Adventure","Anime","Fantasy"],"status":"Ended","premiered":"2009-04-05","ended":"2010-07-04","runtime":25,"averageRuntime":25,"rating":{"average":7.8},"weight":84,"network":{"name":"TBS","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"17:00","days":["Thursday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/485/1214095.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/485/1214095.jpg"},"summary":"Fullmetal Alchemist: Brotherhood is set in a fictional world where alchemy – the transmutation of raw materials into objects – is science, and the way of life. The series follows the Elric brothers, Edward and Alphonse, on their perilous journey in search of the legendary \"Philosopher's Stone\". They set forth hoping that the magical artifact can restore their bodies after a failed attempt to revive their dead mother cost Edward his left leg and right arm, while Alphonse's entire body was taken away leaving his soul affixed to a suit of armor.Source: Anime News Network","mustWhy":"Anime essential"},{"id":1505,"name":"One Piece","type":"Animation","language":"Japanese","genres":["Action","Adventure","Anime","Fantasy"],"status":"Running","premiered":"1999-10-20","ended":"","runtime":25,"averageRuntime":26,"rating":{"average":8.7},"weight":99,"network":{"name":"Fuji TV","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"23:15","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/504/1262497.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/504/1262497.jpg"},"summary":"One Piece animation is based on the successful comic by Eiichiro Oda. The comic has sold more than 260 million copies. The success doesn't stop; the One Piece animation series is in its top 5 TV ratings for kids programs in Japan for past few years and the series' most recent feature film title \"One Piece Film Z\" which was released on December 2012 has gathered 5.6 million viewers so far. The success goes beyond borders; receives high popularity on animation at terrestrial channel in Taiwan, no.1 rating on animation at a DTT channel in France, received high popularity among age 3-13 on a terrestrial channel in Germany in year 2010. The animation series has been broadcasted in many parts of the world: USA, UK, Australia, France, Spain, Portugal, Germany, Italy, Greece, Turkey, Israel, South Korea, Taiwan, China, Hong Kong, Philippine, Thailand, Singapore, Malaysia, Indonesia, Ecuador, Nic","mustWhy":"Anime essential"},{"id":41469,"name":"Demon Slayer","type":"Animation","language":"Japanese","genres":["Action","Anime","Fantasy","Horror"],"status":"Ended","premiered":"2019-04-06","ended":"2024-06-30","runtime":30,"averageRuntime":31,"rating":{"average":7.9},"weight":98,"network":{"name":"Fuji TV","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"23:15","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/456/1140750.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/456/1140750.jpg"},"summary":"Since ancient times, rumors have abounded of man-eating demons lurking in the woods. Because of this, the local townsfolk never venture outside at night. Legend has it that a demon slayer also roams the night, hunting down these bloodthirsty demons. For young Tanjiro, these rumors will soon to become his harsh reality… Ever since the death of his father, Tanjiro has taken it upon himself to support his family. Although their lives may be hardened by tragedy, they've found happiness. But that ephemeral warmth is shattered one day when Tanjiro finds his family slaughtered and the lone survivor, his sister Nezuko, turned into a demon. To his surprise, however, Nezuko still shows signs of human emotion and thought… Thus begins Tanjiro's quest to fight demons and turn his sister human again.","mustWhy":"Anime favorite"},{"id":48450,"name":"Jujutsu Kaisen","type":"Animation","language":"Japanese","genres":["Action","Anime","Horror","Supernatural"],"status":"To Be Determined","premiered":"2020-10-02","ended":"","runtime":30,"averageRuntime":30,"rating":{"average":7.6},"weight":99,"network":{"name":"MBS","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"23:56","days":["Thursday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/608/1521905.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/608/1521905.jpg"},"summary":"Although Yuji Itadori looks like your average teenager, his immense physical strength is something to behold! Every sports club wants him to join, but Itadori would rather hang out with the school outcasts in the Occult Research Club. One day, the club manages to get their hands on a sealed cursed object. Little do they know the terror they'll unleash when they break the seal…","mustWhy":"Anime favorite"},{"id":1536,"name":"Hunter x Hunter","type":"Animation","language":"Japanese","genres":["Action","Adventure","Anime","Fantasy"],"status":"Ended","premiered":"2011-10-02","ended":"2014-09-24","runtime":25,"averageRuntime":25,"rating":{"average":8.6},"weight":97,"network":{"name":"NTV","country":{"name":"Japan"}},"webChannel":null,"schedule":{"time":"01:30","days":["Wednesday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/223/559165.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/223/559165.jpg"},"summary":"Remake of the 1999 TV series of Hunter x Hunter based on the manga by Togashi Yoshihiro. A Hunter is one who travels the world doing all sorts of dangerous tasks. From capturing criminals to searching deep within uncharted lands for any lost treasures. Gon is a young boy whose father disappeared long ago, being a Hunter. He believes if he could also follow his father's path, he could one day reunite with him. After becoming 12, Gon leaves his home and takes on the task of entering the Hunter exam, notorious for its low success rate and high probability of death to become an official Hunter. He befriends the revenge-driven Kurapica, the doctor-to-be Leorio and the rebellious ex-assassin Killua in the exam, with their friendship prevailing throughout the many trials and threats they come upon taking on the dangerous career of a Hunter.","mustWhy":"Anime essential"},{"id":555,"name":"Avatar: The Last Airbender","type":"Animation","language":"English","genres":["Action","Adventure","Fantasy"],"status":"Ended","premiered":"2005-02-21","ended":"2026-07-25","runtime":30,"averageRuntime":30,"rating":{"average":8.8},"weight":98,"network":{"name":"Nickelodeon","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"11:00","days":["Saturday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/79/199224.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/79/199224.jpg"},"summary":"Water. Earth. Fire. Air. Only the Avatar was the master of all four elements. Only he could stop the ruthless Fire Nation from conquering the world. But when the world needed him most, he disappeared. Until now... On the South Pole, a lone Water Tribe village struggles to survive. It's here that a young Waterbender named Katara and her warrior brother Sokka rescue a strange boy named Aang from a cavernous iceberg. Not only is Aang an Airbender--a race of people no one has seen in a century--but they soon discover that Aang is also the long lost Avatar. Now it's up to Katara and Sokka to make sure Aang faces his destiny to save the tribe--and himself. Did we mention he's only 12?","mustWhy":"Animated classic"},{"id":216,"name":"Rick and Morty","type":"Animation","language":"English","genres":["Comedy","Adventure","Science-Fiction"],"status":"Running","premiered":"2013-12-02","ended":"","runtime":30,"averageRuntime":30,"rating":{"average":8.7},"weight":100,"network":{"name":"Adult Swim","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"23:00","days":["Sunday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/626/1566363.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/626/1566363.jpg"},"summary":"Rick is a mentally gifted, but sociopathic and alcoholic scientist and a grandfather to Morty; an awkward, impressionable, and somewhat spineless teenage boy. Rick moves into the family home of Morty, where he immediately becomes a bad influence.","mustWhy":"Cult favorite"},{"id":526,"name":"The Office","type":"Scripted","language":"English","genres":["Comedy"],"status":"Ended","premiered":"2005-03-24","ended":"2013-05-16","runtime":30,"averageRuntime":30,"rating":{"average":8.5},"weight":99,"network":{"name":"NBC","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"21:00","days":["Thursday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/481/1204342.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/481/1204342.jpg"},"summary":"Steve Carell stars in The Office, a fresh and funny mockumentary-style glimpse into the daily interactions of the eccentric workers at the Dunder Mifflin paper supply company. Based on the smash-hit British series of the same name and adapted for American Television by Greg Daniels, this fast-paced comedy parodies contemporary American water-cooler culture. Earnest but clueless regional manager Michael Scott believes himself to be an exceptional boss and mentor, but actually receives more eye-rolls than respect from his oddball staff.","mustWhy":"Comedy classic"},{"id":431,"name":"Friends","type":"Scripted","language":"English","genres":["Comedy","Romance"],"status":"Ended","premiered":"1994-09-22","ended":"2004-05-06","runtime":30,"averageRuntime":30,"rating":{"average":8.5},"weight":99,"network":{"name":"NBC","country":{"name":"United States"}},"webChannel":null,"schedule":{"time":"20:00","days":["Thursday"]},"image":{"medium":"https://static.tvmaze.com/uploads/images/medium_portrait/41/104565.jpg","original":"https://static.tvmaze.com/uploads/images/original_untouched/41/104565.jpg"},"summary":"Six young (20-something) people from New York City (Manhattan), on their own and struggling to survive in the real world, find the companionship, comfort and support they get from each other to be the perfect antidote to the pressures of life.This average group of buddies goes through massive mayhem, family trouble, past and future romances, fights, laughs, tears and surprises as they learn what it really means to be a friend.","mustWhy":"Comedy classic"}];
+const svrMustGenres=SVR_MUST_GENRE_ORDER.filter(g=>SVR_MUST.some(s=>(s.genres||[]).includes(g)));
+function svrTaste(){
+ const raw={};
+ let total=0,shows=0;
+ items.forEach(it=>{
+  let gs=String(it.genre||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(!gs.length&&it.type==='Anime')gs=['Anime'];
+  if(!gs.length)return;
+  let w=1;
+  if(it.favorite)w+=1.2;
+  if(it.status==='watching')w+=1;
+  else if(it.status==='completed')w+=.8;
+  else if(it.status==='paused')w-=.25;
+  w+=Math.min(.8,watched(it)/120);
+  w=Math.max(.4,w);
+  gs.forEach(g=>{raw[g]=(raw[g]||0)+w/gs.length;total+=w/gs.length});
+  shows++;
+ });
+ const list=Object.entries(raw).sort((a,b)=>b[1]-a[1]).map(([name,w])=>({name,w,share:w/total}));
+ return {list,shows};
 }
-function svsDayLabel(airdate){
- if(!airdate)return '';
- const today=svsDateStr(0);
- const tom=svsDateStr(1);
- const yest=svsDateStr(-1);
- if(airdate===today)return 'Today';
- if(airdate===tom)return 'Tomorrow';
- if(airdate===yest)return 'Yesterday';
- const diff=Math.round((new Date(airdate+'T00:00:00')-new Date(today+'T00:00:00'))/86400000);
- if(diff>1&&diff<=14)return 'In '+diff+' days';
- try{return new Date(airdate+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})}catch(e){return airdate}
+function svrGet(url){
+ const timeout=new Promise(resolve=>setTimeout(()=>resolve([]),15000));
+ return Promise.race([fetch(url).then(r=>r.ok?r.json():[]).catch(()=>[]),timeout]);
 }
-function svsRenderDays(){
- const labels=[-1,0,1,2,3];
- $('#svsDays').innerHTML=labels.map(off=>{
-  const d=new Date();d.setDate(d.getDate()+off);
-  const txt=off===-1?'Yesterday':off===0?'Today':off===1?'Tomorrow':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric'});
-  return `<button type="button" data-doff="${off}" class="${off===svsDayOffset?'active':''}">${txt}</button>`;
- }).join('');
+function svrSkeleton(){
+ $('#svrBody').innerHTML=`<div class="svx-skel-hero"></div><div class="svx-grid">${Array.from({length:6},()=>'<div class="svx-skel-card"></div>').join('')}</div>`;
 }
-function svsSkel(){
- $('#svsList').innerHTML=Array.from({length:5},()=>'<div class="svx-skel-row"></div>').join('');
-}
-async function svsLoadMine(force){
- if(svsMyCache&&!force){svsRenderMine(svsMyCache);return}
- const targets=items.filter(x=>x.status==='watching'||x.status==='planned').slice(0,18);
- if(!targets.length){
-  $('#svsList').innerHTML=`<div class="svx-empty"><b>No active shows yet</b><p>Add shows to Watching or Watchlist to track upcoming episodes here, or switch to Today on TV.</p><button type="button" id="svsGoTv">Browse Today on TV</button></div>`;
-  $('#svsGoTv')?.addEventListener('click',()=>{svsMode='tv';svsSyncMode();svsLoadTv(false)});
-  return;
- }
- svsSkel();
- const upcoming=[];
+async function svrLoad(force){
+ if(svrLoading)return;
+ if(svrPool&&!force){svrBuild();return}
+ svrLoading=true;
+ svrSkeleton();
  try{
-  for(const item of targets){
-   let tid=item.tvmazeId||svsShowIdCache[item.id]||null;
-   if(!tid){
-    const r=await fetch('https://api.tvmaze.com/singlesearch/shows?q='+encodeURIComponent(item.name));
-    if(r.ok){
-     const s=await r.json();
-     if(s?.id){tid=s.id;svsShowIdCache[item.id]=tid}
-    }
-   }
-   if(!tid)continue;
-   const r2=await fetch(`https://api.tvmaze.com/shows/${tid}?embed=nextepisode`);
-   if(!r2.ok)continue;
-   const full=await r2.json();
-   const next=full?._embedded?.nextepisode;
-   if(next&&next.airdate){
-    upcoming.push({
-     show:full,
-     ep:next,
-     localName:item.name,
-     poster:item.poster||full.image?.medium||''
-    });
+  const pages=await Promise.all(SVR_PAGES.map(p=>svrGet('https://api.tvmaze.com/shows?page='+p)));
+  const map=new Map();
+  pages.forEach(list=>{
+   if(!Array.isArray(list))return;
+   list.forEach(s=>{
+    if(s&&s.id&&s.name&&s.image?.medium&&s.rating?.average)map.set(s.id,s);
+   });
+  });
+  const pool=[...map.values()];
+  if(!pool.length){
+   svrLoading=false;
+   if(svrPool){toast('Refresh fail hua, purani picks dikh rahi hain');svrBuild();return}
+   if(svrMode==='must'){svrBuild();return}
+   $('#svrTaste').innerHTML='';
+   $('#svrGenres').innerHTML='';
+   $('#svrBody').innerHTML=`<div class="svx-empty"><b>Could not load recommendations</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svrRetry">Retry</button></div>`;
+   return;
+  }
+  svrPool=pool;
+  svrLoading=false;
+  svrBuild();
+ }catch(e){
+  svrLoading=false;
+  if(svrMode==='must'){svrBuild();return}
+  $('#svrBody').innerHTML=`<div class="svx-empty"><b>Could not load recommendations</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svrRetry">Retry</button></div>`;
+ }
+}
+function svrBuild(){
+ const isMust=svrMode==='must';
+ if(!svrPool&&!isMust)return;
+ const taste=svrTaste(), hasTaste=taste.list.length>0;
+ const shareMap={};
+ taste.list.forEach(x=>shareMap[x.name]=x.share);
+ const maxShare=taste.list[0]?.share||1;
+ const chipGenres=isMust?svrMustGenres:(taste.list.length?taste.list.slice(0,8).map(x=>x.name):SVR_FALLBACK_GENRES);
+ if(svrGenre!=='all'&&!chipGenres.includes(svrGenre))svrGenre='all';
+ $('#svrGenres').innerHTML=`<button type="button" data-rgenre="all" class="${svrGenre==='all'?'active':''}">All genres</button>`+chipGenres.map(g=>`<button type="button" data-rgenre="${esc(g)}" class="${svrGenre===g?'active':''}">${esc(g)}</button>`).join('');
+ $('#svrTaste').innerHTML=isMust
+  ? `<span class="svr-spark" aria-hidden="true">🔥</span><div><b>Must Watch collection</b><small>${SVR_MUST.length} hand-picked shows that big YouTubers and fans recommend the most.</small></div>`
+  : hasTaste
+  ? `<span class="svr-spark" aria-hidden="true">✦</span><div><b>Your taste profile</b><small>${items.length} show${items.length===1?'':'s'} in library · ${taste.list.slice(0,3).map(x=>esc(x.name)+' '+Math.round(x.share*100)+'%').join(' · ')}</small></div>`
+  : `<span class="svr-spark" aria-hidden="true">✦</span><div><b>Start your taste profile</b><small>Add shows to your library — picks will adapt to your genres and favorites.</small></div>`;
+
+ const libNames=new Set(items.map(x=>String(x.name||'').trim().toLowerCase()));
+ const seenNames=isMust?new Set():new Set(libNames);
+ const inLib=name=>libNames.has(String(name||'').trim().toLowerCase());
+ const yearOf=s=>String(s.premiered||'').slice(0,4);
+ let hiddenMaxW=85,hiddenMinR=7.2;
+ if(svrMode==='hidden'&&svrPool){
+  const count=svrPool.filter(s=>!inLib(s.name)&&(Number(s.rating?.average)||0)>=hiddenMinR&&(Number(s.weight)||0)<=hiddenMaxW).length;
+  if(count<8){hiddenMinR=7.0;hiddenMaxW=93;}
+ }
+ const rows=[];
+ const source=isMust?SVR_MUST:svrPool;
+
+ source.forEach((show,sourceIdx)=>{
+  const rating=Number(show.rating?.average)||0;
+  const genres=show.genres||[];
+  if(svrGenre!=='all'&&!genres.includes(svrGenre))return;
+  const key=String(show.name||'').trim().toLowerCase();
+  if(seenNames.has(key))return;
+  if(isMust){
+   seenNames.add(key);
+   rows.push({show,rating,weight:Number(show.weight)||0,year:Number(yearOf(show))||0,tag:'★ '+rating.toFixed(1),reason:'Must-watch · '+(show.mustWhy||'Fan favorite'),sortKey:SVR_MUST.length-sourceIdx,genres});
+   return;
+  }
+  if(inLib(show.name))return;
+  if(rating<5.5)return;
+  const weight=Math.max(0,Math.min(100,Number(show.weight)||0));
+  const year=Number(yearOf(show))||0;
+  const matched=genres.filter(g=>shareMap[g]).sort((a,b)=>shareMap[b]-shareMap[a]);
+  const gSum=matched.reduce((n,g)=>n+shareMap[g],0);
+  const gNorm=Math.min(1,gSum/(maxShare*1.65));
+  const rNorm=Math.min(1,rating/10);
+  let sortKey=0,tag='',reason='';
+  if(svrMode==='top'){
+   sortKey=rating*100+weight;
+   tag='★ '+rating.toFixed(1);
+   reason=genres.length?'Top rated in '+genres.slice(0,2).join(' & '):'Top rated pick';
+  }else if(svrMode==='hidden'){
+   if(rating<hiddenMinR||weight>hiddenMaxW)return;
+   sortKey=rating*10-weight*.06;
+   tag='★ '+rating.toFixed(1);
+   reason='High rated · under the radar';
+  }else{
+   const animeBonus=hasTaste&&(show.type==='Animation'||genres.includes('Anime'))&&taste.list.some(x=>x.name==='Anime')?.06:0;
+   const recScore=hasTaste?Math.min(1,.60*gNorm+.28*rNorm+.07*(weight/100)+.05*Math.min(1,year/2020)+animeBonus):rNorm;
+   sortKey=recScore;
+   if(hasTaste){
+    tag=Math.round(35+recScore*63)+'%';
+    reason=matched.length?'Because you like '+matched.slice(0,2).join(' & '):'Top pick · ★ '+rating.toFixed(1);
+   }else{
+    tag='★ '+rating.toFixed(1);
+    reason='Popular pick to get started';
    }
   }
-  upcoming.sort((a,b)=>String(a.ep.airdate).localeCompare(String(b.ep.airdate)));
-  svsMyCache=upcoming;
-  svsRenderMine(upcoming);
- }catch(e){
-  $('#svsList').innerHTML=`<div class="svx-empty"><b>Could not load schedule</b><p>Check your internet connection and tap Refresh.</p></div>`;
- }
-}
-function svsRenderMine(list){
- if(!list.length){
-  $('#svsList').innerHTML=`<div class="svx-empty"><b>All caught up!</b><p>No upcoming episode dates announced yet for your Watching/Watchlist titles.</p><button type="button" id="svsGoTv">See Today on TV</button></div>`;
-  $('#svsGoTv')?.addEventListener('click',()=>{svsMode='tv';svsSyncMode();svsLoadTv(false)});
+  seenNames.add(key);
+  rows.push({show,rating,weight,year,tag,reason,sortKey,genres});
+ });
+ rows.sort((a,b)=>b.sortKey-a.sortKey||b.rating-a.rating);
+ svrList=rows.slice(0,isMust?40:30);
+ const body=$('#svrBody');
+ if(!svrList.length){
+  body.innerHTML=`<div class="svx-empty"><b>No picks found</b><p>${svrGenre!=='all'?'Try another genre or switch mode.':'Try another mode or refresh.'}</p><button type="button" id="svrRetry">Refresh</button></div>`;
   return;
  }
- $('#svsList').innerHTML=list.map(row=>{
-  const badge=svsDayLabel(row.ep.airdate);
-  const isToday=badge==='Today';
-  const net=row.show.network?.name||row.show.webChannel?.name||'';
-  return `<article class="svx-sched-card">
-   <div class="svx-sched-poster">${row.poster?`<img src="${esc(row.poster)}" alt="" loading="lazy" onerror="this.remove()">`:`<span>${esc((row.localName||'S')[0].toUpperCase())}</span>`}</div>
-   <div class="svx-sched-info">
-    <div class="svx-sched-top"><b>${esc(row.localName)}</b><em class="svx-when${isToday?' today':''}">${esc(badge)}</em></div>
-    <p>S${row.ep.season||'?'} · E${row.ep.number||'?'}${row.ep.name?' — '+esc(row.ep.name):''}</p>
-    <small>${esc(row.ep.airtime||'')}${row.ep.airtime&&net?' · ':''}${esc(net)}${!row.ep.airtime&&!net?esc(row.ep.airdate):''}</small>
+ const f=svrList[0];
+ const fBg=f.show.image?.original||f.show.image?.medium||'';
+ const fSum=svStripHtml(f.show.summary).slice(0,110);
+ const fLib=inLib(f.show.name);
+ const fMeta=[];
+ if(!f.tag.includes('★'))fMeta.push('★ '+f.rating.toFixed(1));
+ if(f.year)fMeta.push(String(f.year));
+ if(f.genres.length)fMeta.push(f.genres.slice(0,2).join(', '));
+ let html=`<article class="svx-spot svr-hero svr-open" data-rec-open="0">
+  ${fBg?`<img src="${esc(fBg)}" alt="" onerror="this.remove()">`:''}
+  <div class="svx-spot-shade"></div>
+  <div class="svx-spot-body">
+   <div class="svx-spot-meta">
+    <span class="svx-rate">${esc(f.tag)}</span>
+    ${fMeta.length?`<span>${esc(fMeta.join(' · '))}</span>`:''}
    </div>
-  </article>`;
- }).join('');
-}
-async function svsLoadTv(force){
- const dateKey=svsDateStr(svsDayOffset);
- if(svsTvCache[dateKey]&&!force){svsRenderTv(svsTvCache[dateKey]);return}
- svsSkel();
- try{
-  const r=await fetch('https://api.tvmaze.com/schedule?country=US&date='+dateKey);
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const data=await r.json();
-  const seen=new Set();
-  const clean=data
-   .filter(ep=>{const id=ep?.show?.id;if(!id||seen.has(id)||!ep.show.image?.medium)return false;seen.add(id);return true})
-   .sort((a,b)=>(Number(b.show.rating?.average)||0)-(Number(a.show.rating?.average)||0))
-   .slice(0,30);
-  svsTvCache[dateKey]=clean;
-  svsRenderTv(clean);
- }catch(e){
-  $('#svsList').innerHTML=`<div class="svx-empty"><b>Could not load TV schedule</b><p>Check your internet connection and tap Refresh.</p></div>`;
- }
-}
-function svsRenderTv(list){
- svsTvList=list;
- if(!list.length){
-  $('#svsList').innerHTML=`<div class="svx-empty"><b>No listings for this day</b><p>Try picking another date above.</p></div>`;
-  return;
- }
- $('#svsList').innerHTML=list.map((ep,i)=>{
-  const s=ep.show;
-  const inLib=svInLibrary(s.name);
-  const poster=s.image?.medium||'';
-  const net=s.network?.name||s.webChannel?.name||'';
-  return `<article class="svx-sched-card">
-   <div class="svx-sched-poster">${poster?`<img src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:`<span>${esc((s.name||'S')[0].toUpperCase())}</span>`}</div>
-   <div class="svx-sched-info">
-    <div class="svx-sched-top"><b>${esc(s.name)}</b><em class="svx-when">${esc(ep.airtime||'TBA')}</em></div>
-    <p>S${ep.season||'?'} · E${ep.number||'?'}${ep.name?' — '+esc(ep.name):''}</p>
-    <div class="svx-sched-foot">
-     <small>${esc(net||'TV')}${s.rating?.average?' · ★ '+s.rating.average.toFixed(1):''}</small>
-     <button type="button" class="svx-mini-add${inLib?' added':''}" data-tv-idx="${i}" ${inLib?'disabled':''}>${inLib?'✓ Added':'＋ Add'}</button>
+   <h3>${esc(f.show.name)}</h3>
+   <p><b class="svr-reason">${esc(f.reason)}</b>${fSum?' — '+esc(fSum)+'…':''}</p>
+   <button type="button" class="svx-add-btn${fLib?' added':''}" data-rec-idx="0" ${fLib?'disabled':''}>${fLib?'✓ In Library':'＋ Add to Watchlist'}</button>
+  </div>
+ </article>`;
+ const rest=svrList.slice(1);
+ if(rest.length){
+  html+=`<div class="svx-sec"><b>${isMust?'Must Watch picks':'More picks'}</b><small>${rest.length} shows</small></div><div class="svx-grid">`+rest.map((row,i)=>{
+   const s=row.show,isLib=inLib(s.name),poster=s.image?.medium||s.image?.original||'';
+   return `<article class="svx-card svr-open" data-rec-open="${i+1}">
+    <div class="svx-poster">
+     ${poster?`<img src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+     <span>${esc((s.name||'S')[0].toUpperCase())}</span>
+     <em class="svx-badge">${esc(row.tag)}</em>
     </div>
+    <div class="svx-body">
+     <b>${esc(s.name)}</b>
+     <small>${esc(row.reason)}</small>
+     <button type="button" class="svx-add-btn sm${isLib?' added':''}" data-rec-idx="${i+1}" ${isLib?'disabled':''}>${isLib?'✓ Added':'＋ Add'}</button>
+    </div>
+   </article>`;
+  }).join('')+`</div>`;
+ }
+ body.innerHTML=html;
+}
+function svrShowDetail(show,row){
+ if(!show)return;
+ const poster=show.image?.original||show.image?.medium||'';
+ const genres=show.genres||[];
+ const net=show.network?.name||show.webChannel?.name||'';
+ const country=show.network?.country?.name||show.webChannel?.country?.name||'';
+ const rating=Number(show.rating?.average)||0;
+ const seasonStr=(show.premiered?String(show.premiered).slice(0,4):'')+(show.ended?' – '+String(show.ended).slice(0,4):(show.status==='Running'?' – present':''));
+ const runtime=Number(show.averageRuntime||show.runtime)||0;
+ const schedDays=show.schedule?.days||[];
+ const sched=[schedDays.join(', '),show.schedule?.time].filter(Boolean).join(' · ');
+ const summary=svStripHtml(show.summary)||'No summary available.';
+ const isLib=svInLibrary(show.name);
+ const facts=[
+  ['Rating',rating?'★ '+rating.toFixed(1)+' / 10':'Not rated'],
+  ['Status',show.status||'Unknown'],
+  ['Premiere',seasonStr||'Unknown'],
+  ['Runtime',runtime?runtime+' min':'Unknown'],
+  ['Network',net||'Unknown'],
+  ['Country',country||'Unknown'],
+  ['Language',show.language||'Unknown'],
+  ['Schedule',sched||'Unknown']
+ ];
+ $('#svDetailContent').innerHTML=`
+  <div class="sv-detailhead"><button id="svrDBack">‹ Back</button><span class="svr-detail-tag">${esc(row?.tag||(rating?'★ '+rating.toFixed(1):''))}</span></div>
+  <div class="sv-detailhero">
+   ${poster?`<img src="${esc(poster)}" alt="" onerror="this.remove()">`:''}
+   <div>
+    <small>${esc(show.type||'Show')}${show.premiered?' · '+esc(String(show.premiered).slice(0,4)):''}</small>
+    <h2>${esc(show.name)}</h2>
+    <p>${esc(genres.join(', ')||'No genres')}</p>
+    ${rating?`<b>★ ${rating.toFixed(1)}/10</b>`:''}
    </div>
-  </article>`;
- }).join('');
+  </div>
+  ${row?.reason?`<p class="svr-detail-reason">✦ ${esc(row.reason)}</p>`:''}
+  <div class="svr-dchips">${genres.map(g=>`<span>${esc(g)}</span>`).join('')}</div>
+  <div class="svr-dmeta">${facts.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
+  <h3 class="svr-dsumhead">Storyline</h3>
+  <p class="svr-dsummary">${esc(summary)}</p>
+  <div class="svr-eps" id="svrEps"></div>
+  <button type="button" class="svx-add-btn svr-detail-add${isLib?' added':''}" id="svrDAdd" ${isLib?'disabled':''}>${isLib?'✓ In Library':'＋ Add to Watchlist'}</button>`;
+ detailBox.hidden=false;
+ $('#svDetail .sv-detailbox')?.scrollTo?.(0,0);
+ $('#svrDBack').onclick=()=>{detailBox.hidden=true};
+ $('#svrDAdd').onclick=()=>svQuickAddShow(show,$('#svrDAdd'));
+ svrLoadEpisodes(show);
 }
-function svsSyncMode(){
- $('#svsMode').querySelectorAll('[data-smode]').forEach(b=>b.classList.toggle('active',b.dataset.smode===svsMode));
- $('#svsDays').hidden=svsMode!=='tv';
- if(svsMode==='tv')svsRenderDays();
+let svrEpsReq=0;
+async function svrLoadEpisodes(show){
+ const box=$('#svrEps');
+ if(!box)return;
+ const req=++svrEpsReq;
+ box.innerHTML=`<div class="svr-eps-title"><h3>Seasons &amp; Episodes</h3></div><div class="svr-eplist">${Array.from({length:3},()=>'<div class="svx-skel-row" style="height:52px"></div>').join('')}</div>`;
+ try{
+  const r=await fetch('https://api.tvmaze.com/shows/'+show.id+'/episodes');
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const eps=await r.json();
+  if(req!==svrEpsReq)return;
+  const map=new Map();
+  (Array.isArray(eps)?eps:[]).forEach(ep=>{
+   const sn=Number(ep.season)||0;
+   if(!map.has(sn))map.set(sn,[]);
+   map.get(sn).push(ep);
+  });
+  const seasons=[...map.entries()].map(([number,list])=>({number,list:list.sort((a,b)=>(Number(a.number)||0)-(Number(b.number)||0))}))
+   .sort((a,b)=>{if(a.number===0)return 1;if(b.number===0)return -1;return a.number-b.number});
+  if(!seasons.length){
+   box.innerHTML=`<div class="svr-eps-title"><h3>Seasons &amp; Episodes</h3></div><div class="svr-eps-msg">No episodes listed yet.</div>`;
+   return;
+  }
+  const totalEps=seasons.reduce((n,s)=>n+s.list.length,0);
+  const label=s=>s.number===0?'Specials':'Season '+s.number;
+  const drawList=idx=>{
+   const s=seasons[idx]||seasons[0];
+   const list=$('#svrEpList');
+   if(!list)return;
+   list.innerHTML=s.list.map(ep=>{
+    const dt=ep.airdate?new Date(ep.airdate+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'TBA';
+    const meta=[dt,ep.runtime?ep.runtime+' min':''].filter(Boolean).join(' · ');
+    return `<div class="svr-ep">
+     <span class="svr-epnum">E${ep.number||'?'}</span>
+     <div><b>${esc(ep.name||'TBA')}</b><small>${esc(meta)}</small></div>
+    </div>`;
+   }).join('')||'<div class="svr-eps-msg">No episodes in this season.</div>';
+  };
+  box.innerHTML=`
+   <div class="svr-eps-title"><h3>Seasons &amp; Episodes</h3><small>${seasons.length} season${seasons.length===1?'':'s'} · ${totalEps} episodes</small></div>
+   <div class="svr-seasonbar">${seasons.map((s,i)=>`<button type="button" data-rseason="${i}" class="${i===0?'active':''}">${esc(label(s))} <small>(${s.list.length})</small></button>`).join('')}</div>
+   <div class="svr-eplist" id="svrEpList"></div>`;
+  const bar=box.querySelector('.svr-seasonbar');
+  bar.onclick=e=>{
+   const btn=e.target.closest('[data-rseason]');
+   if(!btn)return;
+   bar.querySelectorAll('[data-rseason]').forEach(x=>x.classList.toggle('active',x===btn));
+   drawList(Number(btn.dataset.rseason));
+  };
+  drawList(0);
+ }catch(e){
+  if(req!==svrEpsReq)return;
+  box.innerHTML=`<div class="svr-eps-title"><h3>Seasons &amp; Episodes</h3></div><div class="svr-eps-msg">Could not load seasons &amp; episodes.<br><button type="button" id="svrEpsRetry">Retry</button></div>`;
+  box.querySelector('#svrEpsRetry').onclick=()=>svrLoadEpisodes(show);
+ }
 }
-function svScheduleOpen(){
- svsSyncMode();
- if(svsMode==='mine')svsLoadMine(false);
- else svsLoadTv(false);
+function svRecommendOpen(){
+ $('#svrMode').querySelectorAll('[data-rmode]').forEach(b=>b.classList.toggle('active',b.dataset.rmode===svrMode));
+ if(svrMode==='must')svrBuild();
+ else if(svrPool)svrBuild();
+ else svrLoad(false);
 }
-$('#svsMode').addEventListener('click',e=>{
- const b=e.target.closest('[data-smode]');
- if(!b||b.dataset.smode===svsMode)return;
- svsMode=b.dataset.smode;
- svScheduleOpen();
+$('#svrMode').addEventListener('click',e=>{
+ const b=e.target.closest('[data-rmode]');
+ if(!b||b.dataset.rmode===svrMode)return;
+ svrMode=b.dataset.rmode;
+ $('#svrMode').querySelectorAll('[data-rmode]').forEach(x=>x.classList.toggle('active',x===b));
+ if(svrMode==='must')svrBuild();
+ else if(svrPool)svrBuild();
+ else svrLoad(false);
 });
-$('#svsDays').addEventListener('click',e=>{
- const b=e.target.closest('[data-doff]');
+$('#svrGenres').addEventListener('click',e=>{
+ const b=e.target.closest('[data-rgenre]');
  if(!b)return;
- svsDayOffset=Number(b.dataset.doff);
- svsRenderDays();
- svsLoadTv(false);
+ svrGenre=b.dataset.rgenre;
+ if(svrPool||svrMode==='must')svrBuild();
 });
-$('#svsRefresh').addEventListener('click',()=>{
- if(svsMode==='mine')svsLoadMine(true);
- else svsLoadTv(true);
+$('#svrRefresh').addEventListener('click',()=>{
+ if(svrMode==='must')svrBuild();
+ else svrLoad(true);
 });
-svSchedule.addEventListener('click',e=>{
- const b=e.target.closest('[data-tv-idx]');
- if(!b)return;
- const ep=svsTvList[Number(b.dataset.tvIdx)];
- if(ep?.show)svQuickAddShow(ep.show,b);
+svRec.addEventListener('click',e=>{
+ const b=e.target.closest('[data-rec-idx]');
+ if(b){
+  const row=svrList[Number(b.dataset.recIdx)];
+  if(row?.show)svQuickAddShow(row.show,b);
+  return;
+ }
+ const open=e.target.closest('[data-rec-open]');
+ if(open){
+  const row=svrList[Number(open.dataset.recOpen)];
+  if(row?.show)svrShowDetail(row.show,row);
+  return;
+ }
+ if(e.target.closest('#svrRetry'))svrLoad(true);
 });
 
 /* SV_THEME — Professional iOS 26 Dark / Light / Auto appearance */
@@ -1682,7 +1847,7 @@ function svApplyTheme(mode){
  modal.setAttribute('data-sv-theme',resolved);
  const icon=resolved==='dark'?svSunSvg:svMoonSvg;
  const label=resolved==='dark'?'Switch to Light Mode':'Switch to Dark Mode';
- const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle'),b3=$('#svdThemeToggle'),b4=$('#svsThemeToggle');
+ const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle'),b3=$('#svdThemeToggle'),b4=$('#svrThemeToggle');
  [b1,b2,b3,b4].forEach(b=>{if(b){b.innerHTML=icon;b.title=label;b.setAttribute('aria-label',label)}});
  const tLabel=$('#svpThemeLabel');
  if(tLabel)tLabel.textContent=svThemeMode==='auto'?'Auto ('+(resolved==='dark'?'Dark':'Light')+')':(svThemeMode==='dark'?'Dark':'Light');
@@ -1695,7 +1860,7 @@ function svToggleTheme(){
 $('#svThemeToggle')?.addEventListener('click',svToggleTheme);
 $('#svaThemeToggle')?.addEventListener('click',svToggleTheme);
 $('#svdThemeToggle')?.addEventListener('click',svToggleTheme);
-$('#svsThemeToggle')?.addEventListener('click',svToggleTheme);
+$('#svrThemeToggle')?.addEventListener('click',svToggleTheme);
 $('#svThemeSeg')?.addEventListener('click',e=>{
  const btn=e.target.closest('[data-theme]');
  if(btn)svApplyTheme(btn.dataset.theme);
