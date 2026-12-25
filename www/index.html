@@ -341,7 +341,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
 
     <div class="cs-section">
       <span>Cloud Storage</span>
-      <span class="cs-live-pill"><i aria-hidden="true"></i>Live</span>
+      <span class="cs-live-pill" id="csLivePill"><i aria-hidden="true"></i><span>Live</span></span>
     </div>
 
     <div class="cu-grid">
@@ -904,6 +904,10 @@ render=function(){
 
 /* ---- back: button aur slide ---- */
 function goBack(){
+  if(typeof otaBusy!=='undefined'&&otaBusy){
+    if(typeof toast==='function') toast('Update install ho raha hai…');
+    return true;
+  }
   const dlg=document.querySelector('.tk-dlg-bg');
   if(dlg&&typeof dlg._dismiss==='function'){dlg._dismiss();return true}
   const sv=document.getElementById('svModal');
@@ -1693,11 +1697,11 @@ function otaSyncUi(){
     if(installTxt) installTxt.textContent=state==='installing'?'Installing…':(otaBundle?'Restart & Update':(state==='error'?'Retry update':'Install update'));
   }
   if(checkBtn){
-    const showCheck=!showInstall&&state!=='downloading';
+    const showCheck=(!showInstall||state==='error')&&state!=='downloading';
     checkBtn.hidden=!showCheck;
     checkBtn.disabled=state==='checking';
     checkBtn.className='ota-btn '+((state==='error'&&!showInstall)?'primary':'ghost');
-    checkBtn.textContent=state==='checking'?'Checking…':state==='error'?'Try again':state==='offline'?'Try again':state==='preview'?'Refresh':'Check';
+    checkBtn.textContent=state==='checking'?'Checking…':state==='error'?'Re-check':state==='offline'?'Try again':state==='preview'?'Refresh':'Check';
   }
   if(state==='ready') otaRevealCard();
 }
@@ -1805,8 +1809,14 @@ async function otaCurrent(){
 }
 async function otaDl(){
   if(otaDownloadPromise) return otaDownloadPromise;
-  otaProgressMax=0; otaDownloadActive=false; otaDownloadPct=0;
-  if(otaUserTriggered){otaProgressShow(); otaProgressStage(1,'PREPARING DOWNLOAD'); otaProgressSet(0);}
+  otaProgressMax=0; otaDownloadActive=false; otaDownloadPct=0; otaStage=1;
+  if(otaUserTriggered){
+    otaProgressShow();
+    otaProgressStage(1,'PREPARING DOWNLOAD');
+    otaProgressSet(0);
+    const fill=document.getElementById('opFill'); if(fill)fill.style.width='0%';
+    const ring=document.getElementById('opRingFg'); if(ring)ring.style.strokeDashoffset='326.73';
+  }
   otaDownloadPromise=(async()=>{
     const o={url:otaInfo.url,version:String(otaInfo.version)};
     if(otaInfo.checksum) o.checksum=otaInfo.checksum;
@@ -2936,7 +2946,19 @@ function cuSet(prefix,used,max){
   document.getElementById(prefix+'Pct').textContent=pct.toFixed(1)+'%';
   document.getElementById(prefix+'Bar').style.width=pct+'%';
 }
+function csSetLive(state){
+  const el=document.getElementById('csLivePill'); if(!el) return;
+  const txt=el.querySelector('span');
+  if(state==='offline'){el.dataset.state='offline'; if(txt)txt.textContent='Offline';}
+  else if(state==='error'){el.dataset.state='error'; if(txt)txt.textContent='Unavailable';}
+  else {el.dataset.state='live'; if(txt)txt.textContent='Live';}
+}
 async function refreshCloudUsage(){
+  if(navigator.onLine===false){
+    csSetLive('offline');
+    ['cuDbStatus','cuStStatus'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent='Offline — internet se jurein'});
+    return;
+  }
   try{
     const {data,error}=await sb.rpc('get_cloud_space_usage');
     if(error) throw error;
@@ -2946,7 +2968,9 @@ async function refreshCloudUsage(){
     cuSet('cuSt',row.storage_bytes,CU_ST_MAX);
     document.getElementById('cuDbStatus').textContent='Live project database size';
     document.getElementById('cuStStatus').textContent=(Number(row.storage_files)||0)+' uploaded files · Live usage';
+    csSetLive('live');
   }catch(e){
+    csSetLive(navigator.onLine===false?'offline':'error');
     ['cuDbUsed','cuStUsed'].forEach(id=>document.getElementById(id).textContent='Unavailable');
     ['cuDbStatus','cuStStatus'].forEach(id=>document.getElementById(id).textContent='Refresh par dobara try karein');
     console.warn('Cloud usage:',e);
@@ -3025,7 +3049,7 @@ function enterCloudModule(){
 }
 document.getElementById('csTubewell').onclick = enterCloudModule;
 /* Secret Vault handler is initialized by vault.js */
-document.getElementById('csMore').onclick = () => toast('Mazeed tools baad mein add honge');
+document.getElementById('csMore').onclick = () => toast('Series Vault load ho raha hai…');
 document.getElementById('cloudHomeBtn').onclick = showCloudHome;
 
 /* Cloud Space header theme toggle & live refresh */
@@ -3057,10 +3081,17 @@ document.getElementById('cloudHomeBtn').onclick = showCloudHome;
   if(rBtn) rBtn.onclick = async () => {
     if(rBtn.classList.contains('is-spinning')) return;
     rBtn.classList.add('is-spinning');
-    try{ await refreshCloudUsage(); }finally{
+    try{
+      await Promise.allSettled([
+        refreshCloudUsage(),
+        (typeof otaCheck==='function'&&typeof otaBusy!=='undefined'&&!otaBusy)?otaCheck(false):Promise.resolve()
+      ]);
+    }finally{
       setTimeout(() => rBtn.classList.remove('is-spinning'), 450);
     }
   };
+  window.addEventListener('offline',()=>csSetLive('offline'));
+  window.addEventListener('online',()=>refreshCloudUsage());
 })();
 
 /* Login ke baad dashboard; login screen apni jagah rahegi */
@@ -3084,6 +3115,7 @@ if(document.getElementById('auth').hidden && !document.getElementById('app').hid
 /* Android Back: Khata se Cloud Space */
 const cloudOldBack = goBack;
 goBack = function(){
+  if(typeof otaBusy!=='undefined'&&otaBusy) return cloudOldBack();
   const dlg=document.querySelector('.tk-dlg-bg');
   const sv=document.getElementById('svModal');
   const vm=document.getElementById('vaultModal');
