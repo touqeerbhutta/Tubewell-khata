@@ -1084,13 +1084,13 @@ body:has(#spaceHome:not([hidden])){
 :root{
   --fa-bg:#f3f7f5;--fa-glow:rgba(20,160,165,.16);--fa-glow2:rgba(255,190,90,.14);
   --fa-surface:#ffffff;--fa-surface-2:#eff5f3;--fa-surface-3:#e7f0ed;
-  --fa-ink:#102a2c;--fa-ink-2:#264345;--fa-muted:#718789;
+  --fa-ink:#102a2c;--fa-ink-2:#264345;--fa-muted:#556a6c;
   --fa-line:#e2ece9;--fa-line-2:#d5e4e0;
-  --fa-brand:#0d7d86;--fa-brand-2:#12a4a8;--fa-brand-soft:#e2f4f3;--fa-brand-ink:#0a5c64;--fa-brand-line:rgba(13,125,134,.24);
-  --fa-good:#129a63;--fa-good-soft:#e3f6ed;--fa-good-line:rgba(18,154,99,.24);
-  --fa-warn:#d7831c;--fa-warn-soft:#fcf1e0;--fa-warn-line:rgba(215,131,28,.24);
-  --fa-danger:#d94a4a;--fa-danger-soft:#fdeaea;--fa-danger-line:rgba(217,74,74,.22);
-  --fa-blue:#3f82e8;
+  --fa-brand:#0b7079;--fa-brand-2:#12a4a8;--fa-brand-soft:#e2f4f3;--fa-brand-ink:#0a5c64;--fa-brand-line:rgba(13,125,134,.24);
+  --fa-good:#0d7a4d;--fa-good-soft:#e3f6ed;--fa-good-line:rgba(18,154,99,.24);
+  --fa-warn:#9a5a0a;--fa-warn-soft:#fcf1e0;--fa-warn-line:rgba(215,131,28,.24);
+  --fa-danger:#c0392b;--fa-danger-soft:#fdeaea;--fa-danger-line:rgba(217,74,74,.22);
+  --fa-blue:#2a66cc;
   --fa-hero-a:#09555e;--fa-hero-b:#0f7d88;--fa-hero-c:#16a5a4;
   --fa-shadow-card:0 8px 26px rgba(17,76,82,.07),0 1px 2px rgba(17,76,82,.04);
   --fa-shadow-hero:0 22px 44px rgba(10,88,96,.26);
@@ -1123,10 +1123,10 @@ body:has(#spaceHome:not([hidden])){
 }
 /* look ka rang (Setting > Look aur rang) Fresh Aqua tokens par */
 html[data-acc=blue]{--fa-brand:#1d4fbf;--fa-brand-2:#2f7de0;--fa-brand-soft:#e6eefc;--fa-brand-ink:#173f94;--fa-brand-line:rgba(29,79,191,.24);--fa-focus:rgba(29,79,191,.16);--fa-hero-a:#12306e;--fa-hero-b:#1d4fbf;--fa-hero-c:#3b8eea}
-html[data-acc=green]{--fa-brand:#14804a;--fa-brand-2:#26a05f;--fa-brand-soft:#e4f4ea;--fa-brand-ink:#0d5c34;--fa-brand-line:rgba(20,128,74,.24);--fa-focus:rgba(20,128,74,.16);--fa-hero-a:#0a4630;--fa-hero-b:#14804a;--fa-hero-c:#2bb36c}
+html[data-acc=green]{--fa-brand:#0f7443;--fa-brand-2:#26a05f;--fa-brand-soft:#e4f4ea;--fa-brand-ink:#0d5c34;--fa-brand-line:rgba(20,128,74,.24);--fa-focus:rgba(20,128,74,.16);--fa-hero-a:#0a4630;--fa-hero-b:#14804a;--fa-hero-c:#2bb36c}
 html[data-acc=purple]{--fa-brand:#6a3fd0;--fa-brand-2:#8a62e6;--fa-brand-soft:#efe9fd;--fa-brand-ink:#4e2ba3;--fa-brand-line:rgba(106,63,208,.24);--fa-focus:rgba(106,63,208,.16);--fa-hero-a:#35196f;--fa-hero-b:#6a3fd0;--fa-hero-c:#9470ee}
-html[data-acc=orange]{--fa-brand:#c2540f;--fa-brand-2:#e0731f;--fa-brand-soft:#fdeede;--fa-brand-ink:#8f3c08;--fa-brand-line:rgba(194,84,15,.24);--fa-focus:rgba(194,84,15,.16);--fa-hero-a:#6f2a08;--fa-hero-b:#c2540f;--fa-hero-c:#f08a2c}
-html[data-acc=pink]{--fa-brand:#c2307f;--fa-brand-2:#e0508f;--fa-brand-soft:#fde8f2;--fa-brand-ink:#8f1f5c;--fa-brand-line:rgba(194,48,127,.24);--fa-focus:rgba(194,48,127,.16);--fa-hero-a:#6b1546;--fa-hero-b:#c2307f;--fa-hero-c:#ef5f9f}
+html[data-acc=orange]{--fa-brand:#a8470b;--fa-brand-2:#e0731f;--fa-brand-soft:#fdeede;--fa-brand-ink:#8f3c08;--fa-brand-line:rgba(194,84,15,.24);--fa-focus:rgba(194,84,15,.16);--fa-hero-a:#6f2a08;--fa-hero-b:#c2540f;--fa-hero-c:#f08a2c}
+html[data-acc=pink]{--fa-brand:#b82b76;--fa-brand-2:#e0508f;--fa-brand-soft:#fde8f2;--fa-brand-ink:#8f1f5c;--fa-brand-line:rgba(194,48,127,.24);--fa-focus:rgba(194,48,127,.16);--fa-hero-a:#6b1546;--fa-hero-b:#c2307f;--fa-hero-c:#ef5f9f}
 @media (prefers-color-scheme:dark){
   html[data-acc=blue]{--fa-brand:#7fb0ff;--fa-brand-2:#4f8df0;--fa-brand-soft:#1c2a4a;--fa-brand-ink:#b9d2ff;--fa-brand-line:rgba(127,176,255,.3);--fa-focus:rgba(127,176,255,.22);--fa-hero-a:#102a5c;--fa-hero-b:#1a4aa8;--fa-hero-c:#2f7de0}
   html[data-acc=green]{--fa-brand:#6fe0a0;--fa-brand-2:#35b56d;--fa-brand-soft:#1a3427;--fa-brand-ink:#b3f2cf;--fa-brand-line:rgba(111,224,160,.28);--fa-focus:rgba(111,224,160,.2);--fa-hero-a:#0a3a28;--fa-hero-b:#116a40;--fa-hero-c:#1f9c5b}

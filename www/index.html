@@ -612,11 +612,21 @@ function fqAdd(f,err){
 const mail=u=>u.trim().toLowerCase().replace(/\s+/g,'')+'@tubewell.app';
 $('#bLogin').onclick=()=>doAuth(false);
 $('#bSign').onclick=()=>doAuth(true);
+function clearUserPrefs(){
+  ['tk_cstyle','tk_look','tk_gal_pend','tk_dname'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+  if(typeof _csC!=='undefined') _csC=null;
+  if(typeof _galQ!=='undefined'){try{_galQ.length=0}catch(e){}}
+  if(typeof _galT!=='undefined'){try{Object.keys(_galT).forEach(id=>{clearTimeout(_galT[id]);delete _galT[id]})}catch(e){}}
+  try{if(typeof window.lookApply==='function') window.lookApply()}catch(e){}
+}
 $('#bOut').onclick=async()=>{
   if((Q.length+FQ.length)&&!(await tkConfirm((Q.length+FQ.length)+' tabdeeliyan abhi sync nahi hui, logout se zaya ho jayengi. Pakka?',{title:'Logout karein?',ok:'Logout',danger:true}))) return;
+  try{await sb.from('devices').delete().eq('id',DID)}catch(e){}
   try{await sb.auth.signOut()}catch(e){}
   if(ch){sb.removeChannel(ch);ch=null}
+  if(dch){sb.removeChannel(dch);dch=null}
   localStorage.removeItem('tk_uid');localStorage.removeItem(LS);localStorage.removeItem('tk_riy');localStorage.removeItem('tk_trash');if(typeof _riyC!=='undefined')_riyC=null;FQ=[];fqSave();
+  clearUserPrefs();
   customers=[];entries=[];payments=[];Q=[];boot();
 };
 /* ---- Shuru hona: OFFLINE-FIRST ----
@@ -761,7 +771,7 @@ function rDaily(){
     <div class="dh-foot"><span>Total waqt: ${dur(s.ms)}</span><span>${dlabel}</span></div>
   </section>
   <div class="sec-head small"><div><h2>Is din ki entries</h2><p>${n?'Tap karke edit karein':'Koi entry nahi'}</p></div><span class="pill-soft">${n} ${n===1?'entry':'entries'}</span></div>
-  <div class="daily-list">${n?list.map(e=>`<div class="daily-card" data-e="${e.id}">${av(cn(e.customer_id))}<div class="daily-main"><b>${esc(cn(e.customer_id))}</b><p>${tm(e.start_at)} se ${et(e)} &middot; ${dur(ms(e))}${disc(e)?' &middot; riyat':''}</p></div><div class="daily-right"><b>${rs(amt(e))}</b><small>Hisaab</small></div><div class="daily-actions"><button type="button" class="tiny-btn xe" data-edit="${e.id}" aria-label="Edit">${__faI.edit}</button><button type="button" class="tiny-btn danger" data-del="${e.id}" aria-label="Delete">${__faI.trash}</button></div></div>`).join(''):'<div class="empty">Is din ki koi entry nahi.<br>Neeche Nayi dabayen ya tareekh badlein.</div>'}</div>`;
+  <div class="daily-list">${n?list.map(e=>`<div class="daily-card" data-e="${e.id}">${av(e.customer_id)}<div class="daily-main"><b>${esc(cn(e.customer_id))}</b><p>${tm(e.start_at)} se ${et(e)} &middot; ${dur(ms(e))}${disc(e)?' &middot; riyat':''}</p></div><div class="daily-right"><b>${rs(amt(e))}</b><small>Hisaab</small></div><div class="daily-actions"><button type="button" class="tiny-btn xe" data-edit="${e.id}" aria-label="Edit">${__faI.edit}</button><button type="button" class="tiny-btn danger" data-del="${e.id}" aria-label="Delete">${__faI.trash}</button></div></div>`).join(''):'<div class="empty">Is din ki koi entry nahi.<br>Neeche Nayi dabayen ya tareekh badlein.</div>'}</div>`;
   $('#day').onchange=ev=>{day=ev.target.value||ymd(new Date());rDaily()};
   bindE();
 }
@@ -772,7 +782,7 @@ $('#back').onclick=()=>go('khata');
 $('#cmX').onclick=()=>$('#cm').hidden=true;
 $('#cmS').onclick=()=>{
   const name=$('#cmN').value.trim(), rate=parseFloat($('#cmR').value), opening=parseFloat($('#cmO').value)||0;
-  if(!name||isNaN(rate)) return toast('Naam aur rate likhein');
+  if(!name||isNaN(rate)||rate<0) return toast('Naam aur sahi rate likhein');
   $('#cm').hidden=true;
   if(custEdit){mut('customers','upd',{id:custEdit,name,rate,opening});toast('Badal gaya (purani entries ka rate nahi badla)')}
   else{mut('customers','ins',{id:uid(),name,rate,opening});toast('Banda add ho gaya')}
@@ -782,12 +792,15 @@ $('#cmS').onclick=()=>{
 function calc(keep){
   const d=$('#fd').value,s=$('#fs').value,e=$('#fe').value,r=parseFloat($('#fr').value);
   if(!d||!s||!e||isNaN(r)){$('#prev').textContent='-';return null}
+  if(r<0){$('#prev').textContent='Rate sahi likhein';return null}
   const a=new Date(d+'T'+s), b=new Date(d+'T'+e);
   if(b.getTime()===a.getTime()){$('#prev').textContent='Shuru aur khatam ka waqt ek jaisa ha';return null}
   if(b<a) b.setDate(b.getDate()+1);
   const t=b-a, auto=Math.round(t/3600000*r);
   if(!manual&&!keep) $('#fa').value=auto;
-  const fin=manual?(parseFloat($('#fa').value)||0):auto;
+  const rawFin=manual?parseFloat($('#fa').value):auto;
+  if(manual&&(isNaN(rawFin)||rawFin<0)){$('#prev').textContent='Rakam sahi likhein';return null}
+  const fin=rawFin||0;
   $('#prev').textContent=dur(t)+'  =  '+rs(fin)+(manual&&fin!==auto?'  (riyat '+rs(auto-fin)+')':'');
   return {a,b,r,fin};
 }
@@ -966,12 +979,12 @@ const avOldRef=avOld;
 let _csC=null;
 const cstyleAll=()=>_csC||(_csC=(()=>{try{return JSON.parse(localStorage.getItem('tk_cstyle')||'{}')}catch(e){return{}}})());
 function cstyleSet(id,st){const m=Object.assign({},cstyleAll()); if(st&&(st.c||st.e)) m[id]={c:st.c||'',e:st.e||''}; else delete m[id]; _csC=m; try{localStorage.setItem('tk_cstyle',JSON.stringify(m))}catch(e){}}
-const av=n=>{
-  const c=customers.find(x=>x.name===n&&x.photo);
-  if(c) return `<img class="av" src="${c.photo}" alt="">`;
-  const c2=customers.find(x=>x.name===n), st=c2&&cstyleAll()[c2.id];
-  if(st&&(st.c||st.e)) return `<span class="av" style="background:${st.c||col(n)}">${st.e?`<span class="avemoji">${st.e}</span>`:esc((n.trim()[0]||'?').toUpperCase())}</span>`;
-  return avOldRef(n)};
+const av=id=>{
+  const c=customers.find(x=>x.id===id)||customers.find(x=>x.name===id);
+  if(c&&c.photo) return `<img class="av" src="${c.photo}" alt="">`;
+  const st=c&&cstyleAll()[c.id];
+  if(st&&(st.c||st.e)) return `<span class="av" style="background:${st.c||col(c.name)}">${st.e?`<span class="avemoji">${st.e}</span>`:esc(((c.name||'').trim()[0]||'?').toUpperCase())}</span>`;
+  return avOldRef(c?c.name:String(id||''))};
 document.head.insertAdjacentHTML('beforeend','<style>img.av{object-fit:cover}.ph{display:flex;align-items:center;gap:12px;margin-top:12px}.ph button{width:auto;margin:0;padding:10px 14px}#shot{width:100%;border-radius:10px;border:1px solid var(--ln);margin-top:10px}</style>');
 
 /* ---- bande ki photo ---- */
@@ -1019,7 +1032,7 @@ function openCust(c){
 }
 $('#cmS').onclick=()=>{
   const name=$('#cmN').value.trim(), rate=parseFloat($('#cmR').value), opening=parseFloat($('#cmO').value)||0;
-  if(!name||isNaN(rate)) return toast('Naam aur rate likhein');
+  if(!name||isNaN(rate)||rate<0) return toast('Naam aur sahi rate likhein');
   $('#cm').hidden=true;
   const row={name,rate,opening}; if(tmpPhoto!==undefined) row.photo=tmpPhoto;
   if(custEdit){cstyleSet(custEdit,tmpStyle);mut('customers','upd',Object.assign({id:custEdit},row));toast('Badal gaya (purani entries ka rate nahi badla)')}
@@ -1232,7 +1245,9 @@ function openTW(c,run){
   $('#twT').textContent=run?'Tubewell band karein':'Tubewell shuru karein';
   $('#twL').textContent=run?'Band hone ka waqt':'Shuru ka waqt';
   $('#twB').textContent=run?(c.name+' \u00b7 shuru: '+sd(ymd(new Date(run.start_at)))+', '+tm(run.start_at)):c.name;
-  $('#twd').value=ymd(now); $('#twt').value=p2(now.getHours())+':'+p2(now.getMinutes());
+  let def=new Date(now); def.setSeconds(0,0);
+  if(run){const st0=new Date(run.start_at); st0.setSeconds(0,0); if(def<=st0) def=new Date(st0.getTime()+60000);}
+  $('#twd').value=ymd(def); $('#twt').value=p2(def.getHours())+':'+p2(def.getMinutes());
   twCalc(); $('#tw').hidden=false;
 }
 $('#twd').oninput=$('#twt').oninput=twCalc;
@@ -1307,7 +1322,7 @@ function rKhata(){
     const sub=re
       ?`<span>Rs ${c.rate}/ghanta</span><span class="rn" data-lv="h" data-s="${st}" data-r="${re.rate}">&#9679; Chal raha ha &middot; ${durShort(Math.max(0,Date.now()-st))}</span><span>Hisaab ${rs(k.m)}</span>`
       :`<span>Rs ${c.rate}/ghanta</span><span>${durShort(k.ms)}</span><span>Hisaab ${rs(k.m)}</span>`;
-    return `<button class="cust-card${re?' running':''}${clear?' clear':''}" type="button" data-c="${c.id}">${av(c.name)}<span class="cust-main"><span class="cust-name-line"><b>${esc(c.name)}</b>${re?'<span class="live-pill"><i></i>Live</span>':(clear?'<span class="clear-pill">Clear</span>':'')}</span><span class="cust-sub">${sub}</span></span><span class="cust-right"><small>Baqaya</small><b class="amt"${hbAttr}>${rs(q.bq)}</b></span><span class="chev">${__faI.chev}</span></button>`;
+    return `<button class="cust-card${re?' running':''}${clear?' clear':''}" type="button" data-c="${c.id}">${av(c.id)}<span class="cust-main"><span class="cust-name-line"><b>${esc(c.name)}</b>${re?'<span class="live-pill"><i></i>Live</span>':(clear?'<span class="clear-pill">Clear</span>':'')}</span><span class="cust-sub">${sub}</span></span><span class="cust-right"><small>Baqaya</small><b class="amt"${hbAttr}>${rs(q.bq)}</b></span><span class="chev">${__faI.chev}</span></button>`;
   };
   const SORTS={naam:(a,b)=>a.name.localeCompare(b.name),
     baqaya:(a,b)=>met.get(b.id).q.bq-met.get(a.id).q.bq,
@@ -1375,7 +1390,9 @@ $('#pSave').onclick=()=>{
     mut('payments','ins',{id:rid,customer_id:v.c.id,amount:v.r,paid_at:new Date(pd+'T12:00:59').toISOString(),rate:v.c.rate,applied:true});
   }
   if(v.a>0){
-    const row={customer_id:v.c.id,amount:v.a,paid_at:new Date(pd+'T12:00').toISOString(),
+    const od=old&&new Date(old.paid_at);
+    const payIso=od&&!isNaN(od)?new Date(pd+'T'+p2(od.getHours())+':'+p2(od.getMinutes())+':'+p2(od.getSeconds())).toISOString():new Date(pd+'T12:00').toISOString();
+    const row={customer_id:v.c.id,amount:v.a,paid_at:payIso,
       rate:(old&&old.customer_id===v.c.id)?old.rate:v.c.rate,applied:$('#pk').checked};
     mut('payments',payEdit?'upd':'ins',Object.assign({id:payEdit||uid()},row));
   }
@@ -1476,7 +1493,7 @@ render=function(){
 /* ---- login mobiles ---- */
 const DID=localStorage.getItem('tk_did')||(()=>{const i=uid();localStorage.setItem('tk_did',i);return i})();
 const uaName=()=>{const m=/Android[^;]*;\s*([^;)]+?)(?:\s+Build|;|\))/.exec(navigator.userAgent);const mo=m&&m[1].trim();return(mo&&mo!=='K'&&mo.length>1)?mo:'Android mobile'};
-const agoTxt=t=>{const m=Math.max(1,Math.round(t/60000));if(m<60)return m+' min pehle';const h=Math.round(m/60);if(h<48)return h+' ghante pehle';return Math.round(h/24)+' din pehle'};
+const agoTxt=t=>{if(!isFinite(t))return 'pata nahi';const m=Math.max(1,Math.round(t/60000));if(m<60)return m+' min pehle';const h=Math.round(m/60);if(h<48)return h+' ghante pehle';return Math.round(h/24)+' din pehle'};
 let devices=[], dch=null, rlBusy=false;
 
 async function remoteLogout(){
@@ -1486,7 +1503,8 @@ async function remoteLogout(){
   try{await sb.auth.signOut({scope:'local'})}catch(e){}
   if(ch){sb.removeChannel(ch);ch=null}
   if(dch){sb.removeChannel(dch);dch=null}
-  ['tk_uid',LS,'tk_name','tk_login'].forEach(k=>localStorage.removeItem(k));FQ=[];fqSave();
+  ['tk_uid',LS,'tk_name','tk_login','tk_riy','tk_trash'].forEach(k=>localStorage.removeItem(k));if(typeof _riyC!=='undefined')_riyC=null;FQ=[];fqSave();
+  clearUserPrefs();
   customers=[];entries=[];payments=[];Q=[];
   rlBusy=false; boot(); toast('Is mobile ko doosre mobile se logout kar diya gaya');
 }
@@ -1517,7 +1535,7 @@ async function startDevice(){
     }
     window._fresh=false;
     if(!r.data) await sb.from('devices').insert({id:DID,name:localStorage.getItem('tk_dname')||uaName()});
-    else{localStorage.setItem('tk_dname',r.data.name);await beat()}
+    else{localStorage.setItem('tk_dname',r.data.name||uaName());await beat()}
     listenDevices(); loadDevices();
   }catch(e){}
 }
@@ -1527,11 +1545,6 @@ doAuth=async function(sg){window._fresh=true;await _da(sg)};
 setInterval(beat,60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden) beat()});
 window.addEventListener('online',()=>setTimeout(startDevice,800));
-const _oldOut=$('#bOut').onclick;
-$('#bOut').onclick=async()=>{
-  if(!Q.length){try{await sb.from('devices').delete().eq('id',DID)}catch(e){}}
-  _oldOut();
-};
 
 async function loadDevices(){
   if(!navigator.onLine) return;
@@ -1543,8 +1556,8 @@ function paintDevices(){
   const live=devices.filter(d=>!d.revoked);
   $('#devT').textContent='Login mobiles ('+live.length+')';
   box.innerHTML=devices.length?devices.map(d=>{
-    const me=d.id===DID, ago=Date.now()-new Date(d.last_seen), on=ago<150000;
-    return `<div class="row" style="padding:10px 0;border-top:1px solid var(--ln);${d.revoked?'opacity:.5':''}"><span class="av" style="width:40px;height:40px;font-size:18px;background:${me?'#0b5d6b':'#6b7c80'}">📱</span><div class="grow"><b>${esc(d.name)}</b>${me?' <span class="mu">(ye mobile)</span>':''}<div class="mu">${d.revoked?'Logout ho raha hai...':(on?'Abhi online':'Aakhri baar '+agoTxt(ago))}</div></div>${(!me&&!d.revoked)?`<button class="btn d" style="width:auto;margin:0;padding:9px 12px" data-lo="${d.id}">Logout</button>`:''}</div>`}).join('')
+    const me=d.id===DID, ls=d.last_seen?new Date(d.last_seen).getTime():NaN, ago=isNaN(ls)?NaN:Date.now()-ls, on=!isNaN(ago)&&ago<150000;
+    return `<div class="row" style="padding:10px 0;border-top:1px solid var(--ln);${d.revoked?'opacity:.5':''}"><span class="av" style="width:40px;height:40px;font-size:18px;background:${me?'#0b5d6b':'#6b7c80'}">📱</span><div class="grow"><b>${esc(d.name)}</b>${me?' <span class="mu">(ye mobile)</span>':''}<div class="mu">${d.revoked?'Logout ho raha hai...':(on?'Abhi online':(isNaN(ago)?'Aakhri baar pata nahi':'Aakhri baar '+agoTxt(ago)))}</div></div>${(!me&&!d.revoked)?`<button class="btn d" style="width:auto;margin:0;padding:9px 12px" data-lo="${d.id}">Logout</button>`:''}</div>`}).join('')
     :'<div class="mu" style="padding-top:8px">Abhi koi record nahi</div>';
   box.querySelectorAll('[data-lo]').forEach(b=>b.onclick=async()=>{
     if(!(await tkConfirm('Is mobile ko logout karein?',{title:'Mobile logout',ok:'Logout',danger:true}))) return;
@@ -1796,13 +1809,7 @@ async function otaDl(){
   if(otaUserTriggered){otaProgressShow(); otaProgressStage(1,'PREPARING DOWNLOAD'); otaProgressSet(0);}
   otaDownloadPromise=(async()=>{
     const o={url:otaInfo.url,version:String(otaInfo.version)};
-    if(otaInfo.checksum){
-      try{return await UP.download(Object.assign({checksum:otaInfo.checksum},o))}
-      catch(e1){
-        try{return await UP.download(o)}
-        catch(e2){throw new Error('checksum: '+((e1&&e1.message)||e1)+' || without checksum: '+((e2&&e2.message)||e2))}
-      }
-    }
+    if(otaInfo.checksum) o.checksum=otaInfo.checksum;
     return UP.download(o);
   })();
   try{return await otaDownloadPromise}
@@ -2187,22 +2194,31 @@ async function doCsv(){
   payments.forEach(z=>it.push({n:cn(z.customer_id),t:new Date(z.paid_at),r:[cn(z.customer_id),ymd(new Date(z.paid_at)),isRiy(z)?'Riyayat':'Jama','','','',z.rate||'',z.amount,z.applied?'Haan':'Nahi']}));
   it.sort((a,b)=>a.n.localeCompare(b.n)||a.t-b.t);
   const rows=[['Banda','Tarikh','Qism','Kab chalai','Kab band ki','Ghantay','Rate','Rakam (Rs)','Hisaab se minus'],...it.map(x=>x.r),[],['KHULASA'],['Banda','Total ghantay','Total hisaab (Rs)','Jama (Rs)','Riyayat (Rs)','Baqaya (Rs)']];
-  customers.forEach(c=>{const k=cs(c),q=ps(c);rows.push([c.name,hh(k.ms),Math.round(k.m),Math.round(q.jama),Math.round(q.riy),Math.round(q.bq)])});
+  customers.forEach(c=>{const k=cs(c),q=ps(c);rows.push([c.name,hh(k.ms),Math.round(k.m),Math.round(q.pa-q.riy),Math.round(q.riy),Math.round(q.bq)])});
   try{await shareText('tubewell-hisaab-'+ymd(new Date())+'.csv','\ufeff'+rows.map(r=>r.map(csvq).join(',')).join('\r\n'),'text/csv')}
   catch(e){const m=failMsg(e); if(m) toast('File nahi bani: '+m)}
 }
 function doRestore(file){
   const fr=new FileReader();
   fr.onload=async()=>{
-    let d; try{d=JSON.parse(fr.result)}catch(e){return toast('File sahi nahi hai')}
-    if(!d||d.app!=='tubewell-khata'||!Array.isArray(d.customers)) return toast('Ye Tubewell Khata ki backup file nahi hai');
-    const have=a=>new Set(a.map(x=>x.id)), ci=have(customers), ei=have(entries), pi=have(payments);
-    const nc=d.customers.filter(x=>!ci.has(x.id)), all=new Set([...ci,...nc.map(x=>x.id)]);
-    const ne=(d.entries||[]).filter(x=>!ei.has(x.id)&&all.has(x.customer_id)), np=(d.payments||[]).filter(x=>!pi.has(x.id)&&all.has(x.customer_id));
-    if(!nc.length&&!ne.length&&!np.length) return toast('Is backup ka sab kuch pehle se maujood hai');
-    if(!(await tkConfirm('Wapas lagayen?\n'+nc.length+' bande, '+ne.length+' entries, '+np.length+' jama.\n(Jo pehle se hain wo nahi badlenge.)',{title:'Backup restore',ok:'Wapas lagayen'}))) return;
-    bulkIns('customers',nc); bulkIns('entries',ne); bulkIns('payments',np); finishBulk();
-    toast('Wapas lag raha hai...');
+    try{
+      let d; try{d=JSON.parse(fr.result)}catch(e){return toast('File sahi nahi hai')}
+      if(!d||d.app!=='tubewell-khata'||!Array.isArray(d.customers)) return toast('Ye Tubewell Khata ki backup file nahi hai');
+      const de=d.entries==null?[]:d.entries, dp=d.payments==null?[]:d.payments;
+      if(!Array.isArray(de)||!Array.isArray(dp)) return toast('Backup file adhoori ya kharab hai');
+      const okD=v=>typeof v==='string'&&!!v.trim()&&!isNaN(new Date(v).getTime());
+      const okC=x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id&&typeof x.name==='string'&&!!x.name.trim()&&x.rate!==null&&x.rate!==''&&Number.isFinite(Number(x.rate));
+      const okE=x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id&&typeof x.customer_id==='string'&&x.customer_id&&x.rate!==null&&x.rate!==''&&Number.isFinite(Number(x.rate))&&okD(x.start_at)&&okD(x.end_at);
+      const okP=x=>x&&typeof x==='object'&&typeof x.id==='string'&&x.id&&typeof x.customer_id==='string'&&x.customer_id&&x.amount!==null&&x.amount!==''&&Number.isFinite(Number(x.amount))&&okD(x.paid_at);
+      if(!d.customers.every(okC)||!de.every(okE)||!dp.every(okP)) return toast('Backup file adhoori ya kharab hai');
+      const have=a=>new Set(a.map(x=>x.id)), ci=have(customers), ei=have(entries), pi=have(payments);
+      const nc=d.customers.filter(x=>!ci.has(x.id)), all=new Set([...ci,...nc.map(x=>x.id)]);
+      const ne=de.filter(x=>!ei.has(x.id)&&all.has(x.customer_id)), np=dp.filter(x=>!pi.has(x.id)&&all.has(x.customer_id));
+      if(!nc.length&&!ne.length&&!np.length) return toast('Is backup ka sab kuch pehle se maujood hai');
+      if(!(await tkConfirm('Wapas lagayen?\n'+nc.length+' bande, '+ne.length+' entries, '+np.length+' jama.\n(Jo pehle se hain wo nahi badlenge.)',{title:'Backup restore',ok:'Wapas lagayen'}))) return;
+      bulkIns('customers',nc); bulkIns('entries',ne); bulkIns('payments',np); finishBulk();
+      toast('Wapas lag raha hai...');
+    }catch(e){toast('Backup restore nahi hua: '+((e&&e.message)||e))}
   };
   fr.readAsText(file);
 }
@@ -2363,11 +2379,8 @@ function rDetail(){
   Object.keys(days).sort().forEach(d=>{
     const g=days[d], es=g.e.slice().sort((a,b)=>new Date(a.start_at)-new Date(b.start_at));
     if(es.length){
-      const t=sum(es),adj=es.reduce((a,e)=>{
-        const x=fifo.byEntry.get(e.id)||{ms:ms(e),amount:amt(e)};
-        a.ms+=x.ms;a.amount+=x.amount;return a;
-      },{ms:0,amount:0});
-      bal+=t.m;rows.push({k:'e',d,es,ms:adj.ms,a:adj.amount,b:bal})
+      const t=sum(es);
+      bal+=t.m;rows.push({k:'e',d,es,ms:t.ms,a:t.m,b:bal})
     }
     g.p.slice().sort(payOrd).forEach(z=>{if(z.applied)bal-=z.amount;rows.push({k:'p',d,z,b:bal})});
   });
@@ -2376,7 +2389,7 @@ function rDetail(){
   const ord=asc?sel:sel.slice().reverse();
   const row=(r,i)=>{
     if(r.k==='e'){
-      const cards=r.es.filter(e=>{const f=fifo.byEntry.get(e.id)||{amount:amt(e)};return f.amount>0.005}).map(e=>{
+      const cards=r.es.map(e=>{
         const f=fifo.byEntry.get(e.id)||{amount:amt(e),ms:ms(e),paid:0};
         const original=amt(e),paid=Math.max(0,original-f.amount);
         return `<article class="tx-card water">
@@ -2421,7 +2434,7 @@ function rDetail(){
   </article>`:'';
   const body=(asc?opn:'')+ord.map(row).join('')+(asc?'':opn);
   const runStart=run?(ymd(new Date(run.start_at))===ymd(new Date())?'':sd(ymd(new Date(run.start_at)))+', ')+tm(run.start_at):'';
-  const h=`<div class="profile-row"><div class="avw">${av(c.name)}<button type="button" class="edav" id="edAv" aria-label="Rang aur emoji badlein">\u{1F3A8}</button></div><div class="profile-info"><h1>${esc(c.name)}</h1><p>Rate Rs ${c.rate} / ghanta</p></div>${run?'<span class="live-pill"><i></i>Chal raha</span>':(q.bq<=0?'<span class="clear-pill">Clear</span>':'')}</div>
+  const h=`<div class="profile-row"><div class="avw">${av(c.id)}<button type="button" class="edav" id="edAv" aria-label="Rang aur emoji badlein">\u{1F3A8}</button></div><div class="profile-info"><h1>${esc(c.name)}</h1><p>Rate Rs ${c.rate} / ghanta</p></div>${run?'<span class="live-pill"><i></i>Chal raha</span>':(q.bq<=0?'<span class="clear-pill">Clear</span>':'')}</div>
   <section class="detail-hero">
     <div class="dh-top"><span>${run?'CHAL RAHA HAI':'KUL BAQAYA'}</span><span class="dh-right"><span class="dh-chip">Hisaab <b${lv('tm',k.m)}>${rs(k.m)}</b></span><button type="button" class="edbq" id="edBq" aria-label="Baqaya theek karein">\u270F\uFE0F</button></span></div>
     <div class="dh-amount"><span class="cur">Rs</span><b${lv('bq',q.bq)}>${_nf.format(Math.round(q.bq))}</b></div>
@@ -2438,7 +2451,7 @@ function rDetail(){
   <div class="chips" style="margin-top:12px">${[['all','Sab'],['month','Is mahine'],['today','Aaj']].map(([x,l])=>`<button type="button" class="${flt===x?'on':''}" data-f="${x}">${l}</button>`).join('')}</div>
   <div class="sec-head small"><div><h2>Hisaab</h2><p>Har line ek din ka hisaab</p></div><span class="pill-soft" style="display:inline-flex;align-items:center;gap:6px">${all?'Sab':flt==='month'?'Is mahine':'Aaj'}<button type="button" class="lnk" id="sortB">${asc?'Purane pehle':'Naye pehle'} ⇅</button></span></div>
   <div class="timeline">${body||'<div class="empty">Is muddat mein koi entry nahi.</div>'}</div>
-  <div class="hisaab-total"><span>${all?'Kul':'Total'} · ${hh(all?k.ms:tms)} waqt</span><span>Rakam Rs ${num(all?k.m:tam)}</span><span>Baqaya Rs ${num(q.bq)}</span></div>
+  <div class="hisaab-total"><span>${all?'Kul':'Total'} · ${hh(tms)} waqt</span><span>Rakam Rs ${num(tam)}</span><span>Baqaya Rs ${num(q.bq)}</span></div>
   ${(()=>{const L=payments.filter(z=>z.customer_id===c.id&&!isRiy(z)).sort((a,b)=>new Date(b.paid_at)-new Date(a.paid_at))[0];return L?`<div class="lastj">\u{1F4B0} Aakhri jama: <b>${rs(L.amount)}</b> &middot; ${sd(ymd(new Date(L.paid_at)))}</div>`:''})()}
   <div class="util-list">
     ${payments.some(z=>z.customer_id===c.id)?`<button type="button" class="btn s" id="jhBtn">${__faI.wallet} Jama ki list (theek / delete)</button>`:''}
@@ -2459,7 +2472,7 @@ function rDetail(){
   $('#billBtn').onclick=async()=>{
     const custEntries=entries.filter(e=>e.customer_id===c.id).sort((a,b)=>new Date(b.start_at)-new Date(a.start_at));
     const custPays=payments.filter(z=>z.customer_id===c.id&&!isRiy(z)).sort((a,b)=>new Date(b.paid_at)-new Date(a.paid_at));
-    const tot=sum(custEntries), op=+c.opening||0, lastP=custPays[0];
+    const tot=sum(custEntries), op=+c.opening||0, lastP=custPays.find(z=>z.applied)||custPays[0], jamaGot=q.pa-q.riy;
     const recent=custEntries.slice(0,5).map(e=>'\u2022 '+sd(ymd(new Date(e.start_at)))+': '+hh(ms(e))+' ('+rs(amt(e))+')').join('\n');
     const lines=[
       '\u{1F4A7} *TUBEWELL KHATA — BILL SLIP*',
@@ -2471,7 +2484,7 @@ function rDetail(){
       '\u23F1\uFE0F Kul waqt: '+dur(tot.ms),
       op?'\u{1F4C2} Purana hisaab: '+rs(op):null,
       '\u{1F4C4} Pani ka bill: '+rs(tot.m),
-      '\u2705 Jama (wasool): '+rs(q.jama)+(lastP?' (aakhri: '+sd(ymd(new Date(lastP.paid_at)))+' · '+rs(lastP.amount)+')':''),
+      '\u2705 Jama (wasool): '+rs(jamaGot)+(lastP?' (aakhri: '+sd(ymd(new Date(lastP.paid_at)))+' · '+rs(lastP.amount)+')':''),
       q.riy?'\u{1F3F7}\uFE0F Riyayat: '+rs(q.riy):null,
       q.pp>0?'\u23F3 Pending jama: '+rs(q.pp):null,
       recent?'\n\u{1F4CB} Aakhri entries:\n'+recent:null,
@@ -2484,13 +2497,13 @@ function rDetail(){
       try{await navigator.clipboard.writeText(lines);toast('Bill slip copy ho gayi — WhatsApp par paste karein')}
       catch(e){
         const ta=document.createElement('textarea');ta.value=lines;document.body.appendChild(ta);ta.select();
-        try{document.execCommand('copy');toast('Bill slip copy ho gayi')}catch(e2){toast('Copy nahi ho saki')}
+        try{const copied=document.execCommand('copy');toast(copied?'Bill slip copy ho gayi':'Copy nahi ho saki')}catch(e2){toast('Copy nahi ho saki')}
         ta.remove();
       }
     };
     const act=await tkDialog({
       title:'Bill Slip · '+c.name,
-      message:(q.bq>=0?'Baqaya: '+rs(q.bq):'Advance: '+rs(-q.bq))+'\nKul waqt: '+dur(tot.ms)+' · Jama: '+rs(q.jama),
+      message:(q.bq>=0?'Baqaya: '+rs(q.bq):'Advance: '+rs(-q.bq))+'\nKul waqt: '+dur(tot.ms)+' · Jama: '+rs(jamaGot),
       stack:true,
       buttons:[
         {label:'Share (WhatsApp / Apps)',value:'share',kind:'pri'},
@@ -2738,7 +2751,9 @@ $('#rySave').onclick=()=>{
   $('#ry').hidden=true;
   const old=ryEdit&&payments.find(z=>z.id===ryEdit);
   const ryd=$('#ryD').value||ymd(new Date());
-  const row={customer_id:ryC.id,amount:a,paid_at:new Date(ryd+'T12:00:59').toISOString(),rate:(old&&old.rate)||ryC.rate,applied:true};
+  const od=old&&new Date(old.paid_at);
+  const ryIso=od&&!isNaN(od)?new Date(ryd+'T'+p2(od.getHours())+':'+p2(od.getMinutes())+':'+p2(od.getSeconds())).toISOString():new Date(ryd+'T12:00:59').toISOString();
+  const row={customer_id:ryC.id,amount:a,paid_at:ryIso,rate:(old&&old.rate)||ryC.rate,applied:true};
   if(ryEdit){riyMark(ryEdit);mut('payments','upd',Object.assign({id:ryEdit},row))}
   else{const id=uid();riyMark(id);mut('payments','ins',Object.assign({id},row))}
   toast('Riyayat '+rs(a)+' save ho gayi');
@@ -2748,7 +2763,8 @@ $('#ryJ').onclick=async()=>{
   const z=payments.find(x=>x.id===ryEdit); if(!z) return;
   if(!(await tkConfirm('Ye '+rs(z.amount)+' riyayat nahi, asal jama (paise mile) thay? Jama mein badal dein?',{title:'Jama mein badlein',ok:'Badal dein'}))) return;
   $('#ry').hidden=true; riyUnmark(z.id);
-  mut('payments','upd',{id:z.id,paid_at:new Date(ymd(new Date(z.paid_at))+'T12:00:00').toISOString(),applied:true});
+  const od=new Date(z.paid_at);
+  mut('payments','upd',{id:z.id,paid_at:new Date(ymd(od)+'T'+p2(od.getHours())+':'+p2(od.getMinutes())+':00').toISOString(),applied:true});
   toast('Jama mein badal gayi: '+rs(z.amount));
 };
 $('#ryDel').onclick=async()=>{
@@ -2759,7 +2775,7 @@ $('#ryDel').onclick=async()=>{
 </script>
 <script>
 /* ---- Setting > App ki sehat (offline wale sporadic masle pakarne ke liye) ---- */
-const APP_BUILD='fifo-14dec';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
+const APP_BUILD='v104';   // har bade update par badalta ha, taake pata chale kaunsa build chal raha ha
 const _rsHealth=rSettings;
 rSettings=function(){
   _rsHealth();
@@ -2781,7 +2797,7 @@ rSettings=function(){
       'data: '+customers.length+' bande, '+entries.length+' entries, '+payments.length+' jama, sync baqi '+Q.length+', nakaam '+FQ.length,
       'errors: '+(errs.length?errs.map(e=>new Date(e.t).toISOString()+' '+e.m).join(' | '):'koi nahi'),'UA: '+navigator.userAgent].join('\n');
     try{await navigator.clipboard.writeText(t);toast('Report copy ho gayi')}catch(e){
-      const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Report copy ho gayi')}catch(e2){toast('Copy nahi hui')}ta.remove();
+      const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{const copied=document.execCommand('copy');toast(copied?'Report copy ho gayi':'Copy nahi hui')}catch(e2){toast('Copy nahi hui')}ta.remove();
     }
   };
 };
