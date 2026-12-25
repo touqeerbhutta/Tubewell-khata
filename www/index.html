@@ -409,6 +409,44 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
       </button>
     </div>
 
+    <div class="cs-section">
+      <span>System</span>
+      <span class="cs-count-pill">Secure OTA</span>
+    </div>
+
+    <section class="ota-card" id="otaCard" data-state="checking" aria-live="polite">
+      <div class="ota-head">
+        <span class="ota-ico" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>
+        </span>
+        <div class="ota-head-copy">
+          <div class="ota-title-row"><b>Software Update</b><span class="ota-pill" id="otaPill">Checking</span></div>
+          <small id="otaSub">Looking for the latest build…</small>
+        </div>
+      </div>
+      <div class="ota-versions">
+        <div class="ota-ver"><small>INSTALLED</small><b id="otaCur">—</b></div>
+        <span class="ota-ver-sep" aria-hidden="true">→</span>
+        <div class="ota-ver"><small>LATEST</small><b id="otaLatest">—</b></div>
+        <div class="ota-meta"><span id="otaSize">—</span><span id="otaHash">SHA-256</span></div>
+      </div>
+      <div class="ota-progress" id="otaProgWrap" hidden>
+        <div class="ota-track"><div class="ota-fill" id="otaFill2"></div></div>
+        <div class="ota-progress-meta"><span id="otaStage">Downloading securely…</span><b id="otaPct">0%</b></div>
+      </div>
+      <div class="ota-actions">
+        <button class="ota-btn primary" id="otaInstall" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>
+          <span id="otaInstallTxt">Restart &amp; Update</span>
+        </button>
+        <button class="ota-btn ghost" id="otaCheckBtn" type="button">Check again</button>
+      </div>
+      <div class="ota-foot">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.5 4.1-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        <span>Updates are delivered securely and checksum-verified</span>
+      </div>
+    </section>
+
     <div class="cs-footer">CLOUD SPACE · PERSONAL DIGITAL SUITE</div>
   </div>
 </div>
@@ -1518,194 +1556,205 @@ rSettings=function(){
 const OTA_URL='https://touqeerbhutta.github.io/Tubewell-khata/version.json';
 const UP=(window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.CapacitorUpdater)||null;
 let otaInfo=null, otaBusy=false, otaBundle=null, otaDownloadPromise=null;
-document.head.insertAdjacentHTML('beforeend','<style>#otaBar{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#0a5f6e;color:#fff;padding:12px 14px;border-radius:18px;box-shadow:0 10px 28px #0006;transform:translateY(300%);opacity:0;visibility:hidden;pointer-events:none;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s,visibility 0s .45s;font-weight:600}#otaBar.on{transform:none;opacity:1;visibility:visible;pointer-events:auto;transition:transform .45s cubic-bezier(.22,1,.36,1),opacity .3s,visibility 0s}#otaBar button{background:#fff;color:#0a5f6e;border:0;border-radius:12px;padding:9px 14px;font-weight:700;width:auto;margin:0}#otaBar button:disabled{opacity:.7}</style>');
+let otaChecking=false, otaChecked=false, otaPrefetching=false;
+let otaCurrentVersion='', otaLatestVersion='', otaDownloadPct=0, otaError='', otaLastCheck=0;
+let otaProgressMax=0, otaDownloadActive=false, otaUserTriggered=false, otaStage=1;
 
-/* Premium real OTA download progress */
-document.head.insertAdjacentHTML('beforeend',`<style>
-#otaProgress[hidden]{display:none!important}
-#otaProgress{position:fixed;inset:0;z-index:3000;display:grid;place-items:center;padding:22px;background:#061522c9;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-#otaProgress .op-card{width:100%;max-width:340px;padding:30px 24px 25px;border:1px solid #73d9f044;border-radius:28px;text-align:center;color:#edfaff;background:linear-gradient(145deg,#102d43,#091a2c);box-shadow:0 25px 80px #0009,inset 0 1px #ffffff20}
-#otaProgress .op-icon{width:58px;height:58px;margin:0 auto 17px;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#155d7c,#12334d);border:1px solid #79ddff55;font-size:27px;box-shadow:0 0 30px #18bde633}
-#otaProgress .op-title{font-size:19px;font-weight:850;letter-spacing:.4px}
-#otaProgress .op-sub{margin-top:7px;color:#9ab9ca;font-size:12px}
-#otaProgress .op-ring{--progress:0;width:126px;height:126px;margin:25px auto 18px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#38c9f1 calc(var(--progress)*1%),#ffffff16 0);position:relative;box-shadow:0 0 28px #20bce52b}
-#otaProgress .op-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#10283d;border:1px solid #9ae7ff24}
-#otaProgress .op-percent{position:relative;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}
-#otaProgress .op-track{height:7px;border-radius:20px;background:#ffffff18;overflow:hidden}
-#otaProgress .op-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#168bdc,#55e2f4);transition:width .2s ease;box-shadow:0 0 12px #43d7ff88}
-#otaProgress .op-status{margin-top:15px;color:#a9c9da;font-size:11px;font-weight:700;letter-spacing:1px}
-@media(prefers-reduced-motion:no-preference){#otaProgress .op-icon{animation:opPulse 1.8s ease-in-out infinite}@keyframes opPulse{50%{box-shadow:0 0 38px #18bde666}}}
-</style>`);
+const otaLabel=v=>{
+  if(v===undefined||v===null||v==='') return '—';
+  const s=String(v);
+  if(s==='builtin') return 'APK';
+  return /^v/i.test(s)?s:'v'+s;
+};
+const otaSizeLabel=n=>{
+  n=Number(n)||0;
+  if(!n) return '—';
+  if(n>=1048576) return (n/1048576).toFixed(1)+' MB';
+  return Math.max(1,Math.round(n/1024))+' KB';
+};
+const otaFriendlyError=e=>{
+  const m=String((e&&e.message)||e||'').toLowerCase();
+  if(/checksum|verif/.test(m)) return 'Package verification failed.';
+  if(/timeout|abort/.test(m)) return 'The connection timed out.';
+  if(/network|fetch|offline|http/.test(m)) return 'Network unavailable.';
+  if(/json|manifest|unexpected/.test(m)) return 'Update server returned an invalid response.';
+  return 'Please try again.';
+};
+const otaSetText=(id,text)=>{const el=document.getElementById(id); if(el)el.textContent=text;};
 
-/* APPLE MINIMAL — OTA UPDATE SCREEN */
-document.head.insertAdjacentHTML('beforeend',`<style>
-#otaProgress{
- background:#f5f5f7!important;
- backdrop-filter:none!important;
- -webkit-backdrop-filter:none!important;
-}
-#otaProgress .op-card{
- width:100%;max-width:340px;
- padding:36px 27px 29px;
- border:1px solid #e7e7eb;
- border-radius:22px;
- background:#fff;
- color:#1d1d1f;
- box-shadow:0 18px 55px #0000000c;
-}
-#otaProgress .op-icon{
- width:44px;height:44px;
- margin:0 auto 22px;
- display:grid;place-items:center;
- border-radius:50%;
- background:#f2f2f5;
- border:0;box-shadow:none;
- color:#1d1d1f;font-size:23px;
- animation:none!important;
-}
-#otaProgress .op-title{
- font-size:21px;font-weight:700;
- letter-spacing:-.5px;color:#1d1d1f;
-}
-#otaProgress .op-sub{
- margin-top:9px;color:#77777e;
- font-size:13px;line-height:1.5;
-}
-#otaProgress #opRing{display:none!important}
-#otaProgress .op-percent{
- margin:30px 0 14px;
- font-size:34px;font-weight:600;
- letter-spacing:-1.5px;color:#1d1d1f;
- font-variant-numeric:tabular-nums;
-}
-#otaProgress .op-track{
- height:5px;border-radius:10px;
- background:#e8e8ed;overflow:hidden;
-}
-#otaProgress .op-fill{
- background:#1d1d1f;
- border-radius:10px;
- box-shadow:none;transition:width .25s ease;
-}
-#otaProgress .op-status{
- margin-top:17px;color:#77777e;
- font-size:10px;font-weight:700;
- letter-spacing:1.1px;
-}
-#otaProgress .op-foot{
- margin-top:26px;padding-top:17px;
- border-top:1px solid #eeeeF1;
- color:#9999a0;font-size:11px;
-}
-@media(prefers-color-scheme:dark){
- #otaProgress{background:#000000e8!important}
- #otaProgress .op-card{
-  background:#1c1c1e;color:#f5f5f7;
-  border-color:#38383a;box-shadow:0 18px 55px #0008;
- }
- #otaProgress .op-icon{background:#303034;color:#f5f5f7}
- #otaProgress .op-title,#otaProgress .op-percent{color:#f5f5f7}
- #otaProgress .op-sub,#otaProgress .op-status{color:#a1a1a6}
- #otaProgress .op-track{background:#414145}
- #otaProgress .op-fill{background:#f5f5f7}
- #otaProgress .op-foot{border-color:#38383a;color:#88888e}
-}
-</style>`);
+function otaSyncUi(){
+  const card=document.getElementById('otaCard'); if(!card)return;
+  const online=navigator.onLine!==false;
+  let state;
+  if(otaBusy) state='installing';
+  else if(otaError) state='error';
+  else if(otaInfo&&otaBundle) state='ready';
+  else if(otaInfo) state='downloading';
+  else if(!online&&!otaChecking) state='offline';
+  else if(otaChecking||(!otaChecked&&online)) state='checking';
+  else if(!UP) state='preview';
+  else state='current';
+  card.dataset.state=state;
 
-document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden>
- <div class="op-card">
-  <div class="op-icon">↻</div>
-  <div class="op-title">Software Update</div>
-  <div class="op-sub">Aapki app update ho rahi hai</div>
-  <div id="opRing" hidden></div>
-  <div class="op-percent" id="opPercent">0%</div>
-  <div id="opSize" style="margin:-4px 0 16px;font-size:13px;color:#77777e;font-weight:600;font-variant-numeric:tabular-nums">0 MB / Size checking...</div>
-  <div class="op-track"><div class="op-fill" id="opFill"></div></div>
-  <div class="op-status" id="opStatus">PREPARING DOWNLOAD</div>
-  <div class="op-foot">Please keep the app open</div>
- </div>
-</div>`);
-let otaProgressMax=0,otaDownloadActive=false,otaUserTriggered=false;
+  const curEl=document.getElementById('otaCur');
+  if(curEl) curEl.textContent=otaCurrentVersion?otaLabel(otaCurrentVersion):(UP?'—':'Web');
+  const latestEl=document.getElementById('otaLatest');
+  if(latestEl) latestEl.textContent=otaLatestVersion?otaLabel(otaLatestVersion):(otaInfo?otaLabel(otaInfo.version):'—');
+  const pctVal=state==='ready'||state==='installing'?100:Math.max(0,Math.min(100,Math.round(otaDownloadPct)));
+  otaSetText('otaSize',state==='current'?'Stable':state==='preview'?'APK':(otaInfo&&otaInfo.totalBytes?otaSizeLabel(otaInfo.totalBytes):'—'));
+
+  let pill='';
+  let sub='';
+  if(state==='checking'){pill='Checking';sub='Looking for the latest build…';}
+  else if(state==='downloading'){pill='Downloading '+pctVal+'%';sub='Update '+otaLabel(otaInfo&&otaInfo.version)+' found — downloading securely in the background.';}
+  else if(state==='ready'){pill='Ready to install';sub='Version '+otaLabel(otaInfo&&otaInfo.version)+' is downloaded and verified. Restart to finish.';}
+  else if(state==='installing'){pill='Installing';sub='Applying the verified update. The app will restart automatically.';}
+  else if(state==='error'){pill='Update failed';sub=otaError||'Something went wrong. Please try again.';}
+  else if(state==='offline'){pill='Offline';sub='Connect to the internet to check for updates.';}
+  else if(state==='preview'){pill='Web preview';sub='App updates are delivered inside the Android app.';}
+  else {pill='Up to date';sub='You are running the latest version.';}
+  otaSetText('otaPill',pill);
+  otaSetText('otaSub',sub);
+
+  const prog=document.getElementById('otaProgWrap');
+  const showProg=state==='downloading'||state==='ready'||state==='installing';
+  if(prog) prog.hidden=!showProg;
+  if(showProg){
+    const fill=document.getElementById('otaFill2'); if(fill)fill.style.width=pctVal+'%';
+    otaSetText('otaPct',pctVal+'%');
+    otaSetText('otaStage',state==='ready'?'Download complete · ready to install':state==='installing'?'Applying update…':'Downloading securely…');
+  }
+
+  const install=document.getElementById('otaInstall');
+  const installTxt=document.getElementById('otaInstallTxt');
+  const checkBtn=document.getElementById('otaCheckBtn');
+  const showInstall=state==='ready'||state==='installing'||(state==='error'&&!!otaInfo);
+  if(install){
+    install.hidden=!showInstall;
+    install.disabled=state==='installing';
+    if(installTxt) installTxt.textContent=state==='installing'?'Installing…':(otaBundle?'Restart & Update':(state==='error'?'Retry update':'Install update'));
+  }
+  if(checkBtn){
+    const showCheck=!showInstall;
+    checkBtn.hidden=!showCheck;
+    checkBtn.disabled=state==='checking'||state==='downloading';
+    checkBtn.className='ota-btn '+((state==='error'&&!showInstall)?'primary':'ghost');
+    checkBtn.textContent=state==='checking'?'Checking…':state==='downloading'?'Downloading…':state==='error'?'Try again':state==='offline'?'Try again':state==='preview'?'Refresh':'Check again';
+  }
+}
+
+function otaProgressStage(n,label){
+  otaStage=n;
+  if(label) otaSetText('opStatus',label);
+  document.querySelectorAll('#opSteps [data-op-step]').forEach((el,i)=>{
+    el.classList.toggle('on',i===n-1);
+    el.classList.toggle('done',i<n-1);
+  });
+}
 function otaProgressShow(){
-  const e=document.getElementById('otaProgress');
-  if(e)e.hidden=false;
+  const e=document.getElementById('otaProgress'); if(!e)return;
+  const home=document.getElementById('spaceHome');
+  e.dataset.otaTheme=(home&&home.getAttribute('data-cs-theme')==='light')?'light':'dark';
+  if(otaInfo) otaSetText('opSub','Installing '+otaLabel(otaInfo.version)+' · verified secure bundle');
+  e.hidden=false;
 }
 function otaProgressSet(n){
   const incoming=Math.max(0,Math.min(100,Math.round(Number(n)||0)));
   otaProgressMax=Math.max(otaProgressMax,incoming);
   const v=otaProgressMax;
-  const r=document.getElementById('opRing'),p=document.getElementById('opPercent'),f=document.getElementById('opFill'),t=document.getElementById('opStatus');
-  if(r)r.style.setProperty('--progress',v);
-  if(p)p.textContent=v+'%';
-  if(f)f.style.width=v+'%';
+  otaSetText('opPercent',v+'%');
+  const fill=document.getElementById('opFill'); if(fill)fill.style.width=v+'%';
+  const ring=document.getElementById('opRingFg'); if(ring)ring.style.strokeDashoffset=String(326.73*(1-v/100));
   const size=document.getElementById('opSize');
   if(size){
     const total=Number(otaInfo&&otaInfo.totalBytes)||0;
     const mb=n=>(n/1048576).toFixed(2)+' MB';
-    const downloaded=total?total*v/100:0;
-    size.textContent=total
-      ? (v>=100?mb(total):'~'+mb(downloaded))+' / '+mb(total)
-      : 'Downloaded: '+v+'%  |  Total size unavailable';
+    size.textContent=total?(v>=100?mb(total):'~'+mb(total*v/100)+' / '+mb(total)):(v>=100?'100%':v+'% downloaded');
   }
-  if(t)t.textContent=v>=100?'DOWNLOAD COMPLETE':'DOWNLOADING UPDATE';
+  if(v>=100&&otaStage<2) otaProgressStage(2,'DOWNLOAD COMPLETE · VERIFYING');
 }
 function otaProgressHide(){
-  const e=document.getElementById('otaProgress');
-  if(e)e.hidden=true;
+  const e=document.getElementById('otaProgress'); if(e)e.hidden=true;
+  otaStage=1;
 }
+
+document.body.insertAdjacentHTML('beforeend',`<div id="otaProgress" hidden data-ota-theme="dark">
+ <div class="op-card" role="dialog" aria-modal="true" aria-labelledby="opTitle">
+  <div class="op-top">
+   <span class="op-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg></span>
+   <span class="op-badge">SECURE OTA</span>
+  </div>
+  <div class="op-title" id="opTitle">Updating Cloud Space</div>
+  <div class="op-sub" id="opSub">Installing the latest verified build</div>
+  <div class="op-ring" id="opRing" aria-hidden="true">
+   <svg viewBox="0 0 120 120">
+    <defs><linearGradient id="opGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0A84FF"/><stop offset="1" stop-color="#64D2FF"/></linearGradient></defs>
+    <circle class="op-ring-bg" cx="60" cy="60" r="52"/>
+    <circle class="op-ring-fg" id="opRingFg" cx="60" cy="60" r="52"/>
+   </svg>
+   <div class="op-ring-label"><b class="op-percent" id="opPercent">0%</b><small>PROGRESS</small></div>
+  </div>
+  <div class="op-track"><div class="op-fill" id="opFill"></div></div>
+  <div class="op-meta"><span class="op-status" id="opStatus">PREPARING DOWNLOAD</span><span class="op-size" id="opSize">—</span></div>
+  <div class="op-steps" id="opSteps">
+   <span data-op-step="download"><i></i>Download</span>
+   <span data-op-step="verify"><i></i>Verify</span>
+   <span data-op-step="install"><i></i>Restart</span>
+  </div>
+  <div class="op-foot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.5 4.1-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg><span>Keep the app open — do not close</span></div>
+ </div>
+</div>`);
+
 if(UP){
   try{
     UP.addListener('updaterEvent',event=>{
       if(!event)return;
-      const type=event.type;
-      const data=event.data||{};
+      const type=event.type, data=event.data||{};
       if(type==='download'){
-        if(!otaDownloadActive){
-          otaProgressMax=0;
-          otaDownloadActive=true;
-        }
-        if(otaUserTriggered) otaProgressShow();
-        otaProgressSet(data.percent);
+        otaDownloadActive=true;
+        const pct=Math.max(0,Math.min(100,Number(data.percent)||0));
+        otaDownloadPct=Math.max(otaDownloadPct,pct);
+        if(otaUserTriggered){otaProgressShow(); otaProgressSet(pct);}
+        if(otaInfo&&!otaBundle) otaSyncUi();
       }else if(type==='downloadComplete'){
-        otaDownloadActive=false;
-        if(otaUserTriggered) otaProgressShow();
-        otaProgressSet(100);
-        const t=document.getElementById('opStatus');
-        if(t)t.textContent='DOWNLOAD COMPLETE';
-        setTimeout(()=>{otaUserTriggered=false;otaProgressHide()},1800);
+        otaDownloadActive=false; otaDownloadPct=100;
+        if(otaUserTriggered){otaProgressShow(); otaProgressSet(100); otaProgressStage(2,'DOWNLOAD COMPLETE · VERIFYING');}
+        otaSyncUi();
       }else if(type==='downloadFailed'){
         otaDownloadActive=false;
-        if(otaUserTriggered) otaProgressShow();
-        const t=document.getElementById('opStatus');
-        if(t)t.textContent='DOWNLOAD FAILED';
-        setTimeout(()=>{otaUserTriggered=false;otaProgressHide()},2500);
+        if(otaUserTriggered){
+          otaProgressStage(1,'DOWNLOAD FAILED');
+          setTimeout(()=>{otaUserTriggered=false;otaProgressHide()},2200);
+        }else if(!otaBundle){
+          otaError='Download failed. Check your connection.';
+          otaSyncUi();
+        }
       }
     });
   }catch(e){console.warn('OTA unified listener:',e)}
 }
-
-document.body.insertAdjacentHTML('beforeend','<div id="otaBar"><span id="otaT">Naya update mil gaya</span><button id="otaB">Update karein</button></div>');
 if(UP) setTimeout(()=>{try{UP.notifyAppReady()}catch(e){}},1500);
 
 async function otaCurrent(){
   if(!UP) return '';
-  try{const c=await UP.current();return (c.bundle&&c.bundle.version)||'builtin'}catch(e){return ''}
+  try{
+    const c=await UP.current();
+    const v=(c&&c.bundle&&c.bundle.version)||'builtin';
+    otaCurrentVersion=v;
+    return v;
+  }catch(e){return otaCurrentVersion||''}
 }
 async function otaDl(){
   if(otaDownloadPromise) return otaDownloadPromise;
+  otaProgressMax=0; otaDownloadActive=false; otaDownloadPct=0;
+  if(otaUserTriggered){otaProgressShow(); otaProgressStage(1,'PREPARING DOWNLOAD'); otaProgressSet(0);}
   otaDownloadPromise=(async()=>{
-    otaProgressMax=0;
-    otaDownloadActive=false;
-    if(otaUserTriggered) otaProgressShow();
-    otaProgressSet(0);
-    const st=document.getElementById('opStatus');
-    if(st)st.textContent='PREPARING DOWNLOAD';
     const o={url:otaInfo.url,version:String(otaInfo.version)};
     if(otaInfo.checksum){
       try{return await UP.download(Object.assign({checksum:otaInfo.checksum},o))}
       catch(e1){
         try{return await UP.download(o)}
-        catch(e2){throw new Error('checksum: '+(e1&&e1.message||e1)+' || without checksum: '+(e2&&e2.message||e2))}
+        catch(e2){throw new Error('checksum: '+((e1&&e1.message)||e1)+' || without checksum: '+((e2&&e2.message)||e2))}
       }
     }
     return UP.download(o);
@@ -1714,17 +1763,20 @@ async function otaDl(){
   finally{otaDownloadPromise=null}
 }
 async function otaPrefetch(){
-  if(!UP||!otaInfo||otaBusy||otaBundle) return;
+  if(!UP||!otaInfo||otaBusy||otaBundle||otaPrefetching) return;
+  otaPrefetching=true; otaDownloadPct=0; otaError=''; otaSyncUi();
   try{
-    otaBundle=await otaDl();
-    try{await UP.next({id:otaBundle.id})}catch(e){console.warn('OTA next:',e)}
+    const b=await otaDl();
+    otaBundle=b; otaDownloadPct=100;
+    try{await UP.next({id:b.id})}catch(e){console.warn('OTA next:',e)}
+    otaSyncUi();
   }catch(e){
     otaBundle=null;
+    otaError='Download failed. '+otaFriendlyError(e);
     console.error('OTA prefetch failed:',e);
-    const st=document.getElementById('opStatus');
-    if(st)st.textContent='DOWNLOAD FAILED';
-    setTimeout(otaProgressHide,2500);
-  }
+    if(otaUserTriggered){otaUserTriggered=false;otaProgressHide();}
+    otaSyncUi();
+  }finally{otaPrefetching=false;otaSyncUi();}
 }
 async function otaGetSize(url){
   try{
@@ -1734,48 +1786,96 @@ async function otaGetSize(url){
   }catch(e){return 0}
 }
 async function otaCheck(manual){
-  if(!UP){if(manual)toast('Update sirf APK app mein chalta hai');return}
-  if(!navigator.onLine){if(manual)toast('Internet chahiye');return}
-  if(otaBusy) return;
+  if(otaChecking||otaBusy) return;
+  if(navigator.onLine===false){
+    otaChecked=true; otaError=''; otaSyncUi();
+    if(manual) toast('Internet chahiye');
+    return;
+  }
+  otaChecking=true;
+  if(manual) otaError='';
+  otaSyncUi();
   try{
     const r=await fetch(OTA_URL+'?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw new Error('HTTP '+r.status);
-    const j=await r.json(), cur=await otaCurrent();
-    if(j.version&&String(j.version)!==String(cur)){
-      j.totalBytes=await otaGetSize(j.url);
-      if(!otaInfo||otaInfo.version!==j.version){otaInfo=j;otaBundle=null}
-      $('#otaBar').classList.add('on'); otaPrefetch();
-    }else{
-      otaInfo=null; $('#otaBar').classList.remove('on');
-      if(manual) toast('App naya hai (version '+(cur==='builtin'?'APK wala':cur)+')');
+    const j=await r.json();
+    if(!j||!j.version) throw new Error('Invalid update manifest');
+    otaChecked=true; otaLastCheck=Date.now(); otaLatestVersion=String(j.version);
+    if(!UP){
+      otaInfo=null; otaError='';
+      if(manual) toast('Browser preview — latest build is '+otaLabel(otaLatestVersion));
+      return;
     }
-  }catch(e){if(manual)toast('Update check nahi hua: '+(e.message||e))}
+    const cur=await otaCurrent();
+    if(String(j.version)!==String(cur)){
+      if(!otaInfo||String(otaInfo.version)!==String(j.version)){
+        otaInfo=Object.assign({},j);
+        otaBundle=null; otaDownloadPct=0; otaError='';
+        const sz=await otaGetSize(j.url);
+        if(sz) otaInfo.totalBytes=sz;
+      }
+      otaError='';
+      otaSyncUi();
+      if(manual) toast('Update '+otaLabel(j.version)+' available');
+      otaPrefetch();
+    }else{
+      otaInfo=null; otaBundle=null; otaDownloadPct=0; otaError='';
+      if(manual) toast('You are on the latest version');
+    }
+  }catch(e){
+    otaChecked=true;
+    otaError='Couldn’t check for updates. '+otaFriendlyError(e);
+    if(manual) toast('Update check failed');
+  }finally{
+    otaChecking=false;
+    otaSyncUi();
+  }
 }
-$('#otaB').onclick=async()=>{
-  if(!otaInfo||otaBusy||!UP) return;
-  otaBusy=true; otaUserTriggered=true; const b=$('#otaB'); b.disabled=true; b.textContent='Lag raha hai...';
+async function otaInstallUpdate(){
+  if(!UP){toast('Updates install in the Android app');return;}
+  if(!otaInfo||otaBusy) return;
+  otaBusy=true; otaUserTriggered=true; otaError=''; otaSyncUi();
   try{
-    await flush();
-    if(!otaBundle){ otaProgressShow(); otaBundle=await otaDl(); }
+    try{await flush()}catch(e){}
+    otaProgressShow();
+    if(!otaBundle){
+      if(otaProgressMax===0&&!otaDownloadPromise) otaProgressStage(1,'PREPARING DOWNLOAD');
+      const b=await otaDl();
+      if(!otaBundle) otaBundle=b;
+      otaDownloadPct=100;
+    }
     otaProgressShow();
     otaProgressSet(100);
-    const st=document.getElementById('opStatus');
-    if(st)st.textContent='APPLYING UPDATE';
+    otaProgressStage(3,'APPLYING UPDATE');
     await UP.next({id:otaBundle.id});
+    otaProgressStage(3,'RESTARTING APP');
     await UP.reload();
-  }catch(e){otaBusy=false;otaUserTriggered=false;otaProgressHide();b.disabled=false;b.textContent='Dobara koshish';toast('Update nahi hua');tkAlert('Update nahi hua',(e&&e.message||JSON.stringify(e)))}
-};
-const _rs3=rSettings;
-rSettings=function(){
-  _rs3();
-  $('#main').insertAdjacentHTML('beforeend','<div class="card"><b>App update</b><div class="mu" id="otaV">Version check ho raha hai...</div><button class="btn" id="otaChk">Update check karein</button></div>');
-  otaCurrent().then(v=>{const e=$('#otaV');if(e)e.textContent=UP?('Version: '+(v==='builtin'?'APK wala (asli)':v)):'Update sirf APK app mein chalta hai'});
-  $('#otaChk').onclick=()=>otaCheck(true);
-};
-setTimeout(()=>otaCheck(false),4000);
-setInterval(()=>otaCheck(false),30*60000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)otaCheck(false)});
+  }catch(e){
+    otaBusy=false; otaUserTriggered=false; otaProgressHide();
+    otaError='Install failed. '+otaFriendlyError(e);
+    otaSyncUi(); toast('Update failed');
+    if(typeof tkAlert==='function') tkAlert('Update failed',otaError);
+  }
+}
+function otaOnHomeShown(){
+  otaSyncUi();
+  if(UP){otaCurrent().then(()=>otaSyncUi()).catch(()=>{});}
+  if(navigator.onLine===false) return;
+  if(!otaChecked||Date.now()-otaLastCheck>60000){
+    if(!otaChecking&&!otaBusy) otaCheck(false);
+  }
+}
+const otaInstallBtn=document.getElementById('otaInstall');
+if(otaInstallBtn) otaInstallBtn.onclick=otaInstallUpdate;
+const otaCheckBtn=document.getElementById('otaCheckBtn');
+if(otaCheckBtn) otaCheckBtn.onclick=()=>otaCheck(true);
+
+setTimeout(()=>otaCheck(false),3500);
+setInterval(()=>{if(!document.hidden)otaCheck(false)},30*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-otaLastCheck>120000)otaCheck(false)});
 window.addEventListener('online',()=>setTimeout(()=>otaCheck(false),1500));
+window.addEventListener('offline',()=>otaSyncUi());
+
 
 /* ---- Telegram jaisi slide (asli do layers, bina copy) ---- */
 document.head.insertAdjacentHTML('beforeend','<style>#pg2{position:fixed;left:0;right:0;bottom:0;z-index:4;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-top:44px;background:var(--bg);touch-action:pan-y;box-shadow:-8px 0 22px #00000038}#pgdim{position:fixed;left:0;right:0;bottom:0;z-index:3;background:#000;opacity:0;pointer-events:none}body.noblur nav{background:var(--card)!important}</style>');
@@ -2716,6 +2816,7 @@ function showCloudHome(){
   app.hidden = true;
   home.hidden = false;
   refreshCloudUsage();
+  if(typeof otaOnHomeShown==='function') otaOnHomeShown();
   window.scrollTo(0,0);
 }
 
@@ -2846,7 +2947,7 @@ goBack = function(){
 
 
 </script>
-<link rel="stylesheet" href="ui.css?v=previous-teal-version">
+<link rel="stylesheet" href="ui.css?v=cs-ota-1">
 <link rel="stylesheet" href="vault.css?v=9"><script src="vault.js?v=8"></script>
 <link rel="stylesheet" href="series.css?v=36"><script src="series.js?v=25"></script>
 </body></html>
