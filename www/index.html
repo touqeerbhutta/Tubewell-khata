@@ -336,6 +336,9 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
           <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
         </button>
         <button id="csThemeToggle" class="cs-icon-btn" type="button" aria-label="Switch theme" title="Switch theme"></button>
+        <button id="csLogout" class="cs-icon-btn cs-logout" type="button" aria-label="Logout" title="Logout">
+          <svg viewBox="0 0 24 24"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="m14 8 4 4-4 4M18 12H9"/></svg>
+        </button>
       </div>
     </div>
 
@@ -3221,6 +3224,7 @@ document.getElementById('cloudHomeBtn').onclick = showCloudHome;
   const home = document.getElementById('spaceHome');
   const tBtn = document.getElementById('csThemeToggle');
   const rBtn = document.getElementById('csRefresh');
+  const lBtn = document.getElementById('csLogout');
   const sunSvg = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
   const moonSvg = '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>';
   let mode = 'dark';
@@ -3255,6 +3259,19 @@ document.getElementById('cloudHomeBtn').onclick = showCloudHome;
   };
   window.addEventListener('offline',()=>csSetLive('offline'));
   window.addEventListener('online',()=>refreshCloudUsage());
+  if(lBtn) lBtn.onclick = async () => {
+    const out = document.getElementById('bOut');
+    if(!out) return;
+    if(typeof Q!=='undefined'&&typeof FQ!=='undefined'&&(Q.length+FQ.length)>0){
+      out.click();
+      return;
+    }
+    if(typeof window.tkConfirm==='function'){
+      const ok = await window.tkConfirm('Kya aap account se logout karna chahte hain?',{title:'Logout',ok:'Logout',cancel:'Nahi',danger:true});
+      if(!ok) return;
+    }
+    out.click();
+  };
 })();
 
 /* Login ke baad dashboard; login screen apni jagah rahegi */

@@ -486,6 +486,8 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
   box-shadow:0 2px 10px rgba(0,0,0,.08),inset 0 1px 0 var(--cs-spec);
 }
 #spaceHome .cs-icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#spaceHome .cs-icon-btn.cs-logout{color:#FF453A}
+#spaceHome[data-cs-theme="light"] .cs-icon-btn.cs-logout{color:#FF3B30}
 #spaceHome .cs-icon-btn.is-spinning svg{animation:csSpin .6s linear infinite}
 @keyframes csSpin{to{transform:rotate(360deg)}}
 
@@ -895,6 +897,9 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 
 @media(max-width:360px){
   #spaceHome{padding-left:12px!important;padding-right:12px!important}
+  #spaceHome .cs-top-actions{gap:6px}
+  #spaceHome .cs-icon-btn{width:35px;height:35px}
+  #spaceHome .cs-icon-btn svg{width:17px;height:17px}
   #spaceHome .cu-card{padding:13px 11px 12px}
   #spaceHome .cu-value{font-size:19px}
   #spaceHome .cs-main-circle{padding:16px 14px;gap:12px;min-height:106px}
