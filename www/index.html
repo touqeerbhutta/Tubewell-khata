@@ -409,12 +409,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
       </button>
     </div>
 
-    <div class="cs-section">
-      <span>System</span>
-      <span class="cs-count-pill">Secure OTA</span>
-    </div>
-
-    <section class="ota-card" id="otaCard" data-state="checking" aria-live="polite">
+    <section class="ota-card" id="otaCard" data-state="checking" data-view="compact" aria-live="polite">
       <div class="ota-head">
         <span class="ota-ico" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 9.5 4.5 4.5 4.5-4.5"/><path d="M5 19.5h14"/></svg>
@@ -439,7 +434,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.34 5.66"/><path d="M20 4v7h-7"/></svg>
           <span id="otaInstallTxt">Restart &amp; Update</span>
         </button>
-        <button class="ota-btn ghost" id="otaCheckBtn" type="button">Check again</button>
+        <button class="ota-btn ghost" id="otaCheckBtn" type="button">Check</button>
       </div>
       <div class="ota-foot">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.5 4.1-1.1 7-5.1 7-9.5V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -1582,6 +1577,21 @@ const otaFriendlyError=e=>{
 };
 const otaSetText=(id,text)=>{const el=document.getElementById(id); if(el)el.textContent=text;};
 
+let otaRevealedFor='';
+function otaRevealCard(){
+  const card=document.getElementById('otaCard'); if(!card)return;
+  const home=document.getElementById('spaceHome');
+  if(!home||home.hidden||card.dataset.view!=='full') return;
+  const v=otaInfo?String(otaInfo.version):'';
+  if(!v||otaRevealedFor===v) return;
+  otaRevealedFor=v;
+  const r=card.getBoundingClientRect();
+  const h=home.clientHeight||window.innerHeight||0;
+  if(r.bottom>h-8&&typeof card.scrollIntoView==='function'){
+    try{card.scrollIntoView({behavior:'smooth',block:'end'})}
+    catch(e){card.scrollIntoView(false)}
+  }
+}
 function otaSyncUi(){
   const card=document.getElementById('otaCard'); if(!card)return;
   const online=navigator.onLine!==false;
@@ -1594,7 +1604,9 @@ function otaSyncUi(){
   else if(otaChecking||(!otaChecked&&online)) state='checking';
   else if(!UP) state='preview';
   else state='current';
+  const expanded=state==='downloading'||state==='ready'||state==='installing'||(state==='error'&&!!otaInfo);
   card.dataset.state=state;
+  card.dataset.view=expanded?'full':'compact';
 
   const curEl=document.getElementById('otaCur');
   if(curEl) curEl.textContent=otaCurrentVersion?otaLabel(otaCurrentVersion):(UP?'—':'Web');
@@ -1605,14 +1617,14 @@ function otaSyncUi(){
 
   let pill='';
   let sub='';
-  if(state==='checking'){pill='Checking';sub='Looking for the latest build…';}
+  if(state==='checking'){pill='Checking';sub=expanded?'Looking for the latest build…':'Looking for updates';}
   else if(state==='downloading'){pill='Downloading '+pctVal+'%';sub='Update '+otaLabel(otaInfo&&otaInfo.version)+' found — downloading securely in the background.';}
   else if(state==='ready'){pill='Ready to install';sub='Version '+otaLabel(otaInfo&&otaInfo.version)+' is downloaded and verified. Restart to finish.';}
   else if(state==='installing'){pill='Installing';sub='Applying the verified update. The app will restart automatically.';}
-  else if(state==='error'){pill='Update failed';sub=otaError||'Something went wrong. Please try again.';}
-  else if(state==='offline'){pill='Offline';sub='Connect to the internet to check for updates.';}
-  else if(state==='preview'){pill='Web preview';sub='App updates are delivered inside the Android app.';}
-  else {pill='Up to date';sub='You are running the latest version.';}
+  else if(state==='error'){pill='Update failed';sub=expanded?(otaError||'Something went wrong. Please try again.'):'Tap to try again';}
+  else if(state==='offline'){pill='Offline';sub='No internet';}
+  else if(state==='preview'){pill='Web preview';sub='APK install only';}
+  else {pill='Up to date';sub=otaCurrentVersion?('Installed '+otaLabel(otaCurrentVersion)+' · Latest'):'You are running the latest version.';}
   otaSetText('otaPill',pill);
   otaSetText('otaSub',sub);
 
@@ -1635,12 +1647,13 @@ function otaSyncUi(){
     if(installTxt) installTxt.textContent=state==='installing'?'Installing…':(otaBundle?'Restart & Update':(state==='error'?'Retry update':'Install update'));
   }
   if(checkBtn){
-    const showCheck=!showInstall;
+    const showCheck=!showInstall&&state!=='downloading';
     checkBtn.hidden=!showCheck;
-    checkBtn.disabled=state==='checking'||state==='downloading';
+    checkBtn.disabled=state==='checking';
     checkBtn.className='ota-btn '+((state==='error'&&!showInstall)?'primary':'ghost');
-    checkBtn.textContent=state==='checking'?'Checking…':state==='downloading'?'Downloading…':state==='error'?'Try again':state==='offline'?'Try again':state==='preview'?'Refresh':'Check again';
+    checkBtn.textContent=state==='checking'?'Checking…':state==='error'?'Try again':state==='offline'?'Try again':state==='preview'?'Refresh':'Check';
   }
+  if(state==='ready') otaRevealCard();
 }
 
 function otaProgressStage(n,label){
@@ -2947,7 +2960,7 @@ goBack = function(){
 
 
 </script>
-<link rel="stylesheet" href="ui.css?v=cs-ota-1">
+<link rel="stylesheet" href="ui.css?v=cs-ota-2">
 <link rel="stylesheet" href="vault.css?v=9"><script src="vault.js?v=8"></script>
 <link rel="stylesheet" href="series.css?v=36"><script src="series.js?v=25"></script>
 </body></html>
