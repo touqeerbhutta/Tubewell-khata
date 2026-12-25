@@ -410,49 +410,193 @@
   };
   const showError=(el,msg)=>{if(!el)return;el.textContent=msg;el.classList.add('on');const card=el.closest('.vt-auth-card,.vt-form-card');if(card){card.classList.remove('vt-shake');void card.offsetWidth;card.classList.add('vt-shake')}};
 
+  const vaultWheelSVG=(side='')=>{
+    const ticks=Array.from({length:24},(_,i)=>{
+      const a=i*15, major=i%3===0;
+      const r1=major?66:70, r2=75;
+      const rad=a*Math.PI/180;
+      const x1=(110+r1*Math.sin(rad)).toFixed(1), y1=(110-r1*Math.cos(rad)).toFixed(1);
+      const x2=(110+r2*Math.sin(rad)).toFixed(1), y2=(110-r2*Math.cos(rad)).toFixed(1);
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major?'#d5e2eb':'#6f808c'}" stroke-width="${major?2.2:1.2}" stroke-linecap="round"/>`;
+    }).join('');
+    const bolts=Array.from({length:8},(_,i)=>{
+      const rad=(i*45+22.5)*Math.PI/180;
+      const cx=(110+97*Math.sin(rad)).toFixed(1), cy=(110-97*Math.cos(rad)).toFixed(1);
+      return `<circle cx="${cx}" cy="${cy}" r="5.2" fill="#2c353d" stroke="#53636f" stroke-width="1.2"/><circle cx="${cx}" cy="${cy}" r="2.2" fill="#13191e"/>`;
+    }).join('');
+    const spokes=Array.from({length:6},(_,i)=>`
+      <g transform="rotate(${i*60} 110 110)">
+        <rect x="106.2" y="45" width="7.6" height="44" rx="3.8" fill="url(#vtSpoke${side})" stroke="#101519" stroke-width=".7"/>
+        <circle cx="110" cy="48" r="6.4" fill="url(#vtKnob${side})" stroke="#12181d" stroke-width="1"/>
+      </g>`).join('');
+    return `<svg class="vt-door-svg" viewBox="0 0 220 220" aria-hidden="true">
+      <defs>
+        <radialGradient id="vtRim${side}" cx="35%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#5d6e7b"/>
+          <stop offset="48%" stop-color="#2c353d"/>
+          <stop offset="100%" stop-color="#12171c"/>
+        </radialGradient>
+        <radialGradient id="vtPlate${side}" cx="40%" cy="32%" r="70%">
+          <stop offset="0%" stop-color="#35414b"/>
+          <stop offset="55%" stop-color="#1d252c"/>
+          <stop offset="100%" stop-color="#0f1418"/>
+        </radialGradient>
+        <linearGradient id="vtSpoke${side}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#485662"/>
+          <stop offset="50%" stop-color="#d7e4ec"/>
+          <stop offset="100%" stop-color="#323d46"/>
+        </linearGradient>
+        <radialGradient id="vtKnob${side}" cx="35%" cy="30%" r="70%">
+          <stop offset="0%" stop-color="#eef5f9"/>
+          <stop offset="55%" stop-color="#7c8d99"/>
+          <stop offset="100%" stop-color="#263038"/>
+        </radialGradient>
+      </defs>
+      <circle cx="110" cy="110" r="106" fill="url(#vtRim${side})" stroke="#0b0f13" stroke-width="2"/>
+      ${bolts}
+      <circle cx="110" cy="110" r="88" fill="#0d1216" stroke="#222d36" stroke-width="1.5"/>
+      <circle class="vt-led-ring" cx="110" cy="110" r="84" fill="none" stroke-width="4.5" stroke-dasharray="56 14 26 14 68 14 34 14" stroke-linecap="round"/>
+      <circle cx="110" cy="110" r="78" fill="url(#vtPlate${side})" stroke="#455562" stroke-width="1.2"/>
+      <circle cx="110" cy="110" r="64" fill="none" stroke="#10161b" stroke-width="2"/>
+      ${ticks}
+      <g class="vt-wheel-group">
+        <circle cx="110" cy="110" r="59" fill="none" stroke="url(#vtSpoke${side})" stroke-width="7.5"/>
+        <circle cx="110" cy="110" r="55" fill="none" stroke="#0c1115" stroke-width="1.2"/>
+        ${spokes}
+        <circle cx="110" cy="110" r="24" fill="url(#vtRim${side})" stroke="#6b7c88" stroke-width="1.4"/>
+      </g>
+      <circle class="vt-core-glow" cx="110" cy="110" r="20" fill="#0c1419" stroke-width="2"/>
+      <g class="vt-padlock" transform="translate(110 110)">
+        <path class="vt-shackle" d="M-6 -2V-6a6 6 0 0 1 12 0v4" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="-8.5" y="-2" width="17" height="12.5" rx="3" fill="none" stroke-width="2.4"/>
+        <circle cx="0" cy="4.2" r="1.8" class="vt-keyhole"/>
+      </g>
+    </svg>`;
+  };
+
+  let unlockAnimSeq=0;
   const showUnlock=(cloudSaved=null)=>{
     editing=null;
+    const mySeq=++unlockAnimSeq;
+    let dialAngle=0, errResetTimer=null;
     body.innerHTML=authShell(`
-      <div class="vt-auth-glyph">${icon('shieldPlain')}</div>
-      <div class="vt-eyebrow">WELCOME BACK</div>
-      <h2>Unlock your vault</h2>
-      <p>Your private space is encrypted. Enter your master password to continue.</p>
-      <label class="vt-label" for="vPass">Master password</label>
-      <div class="vt-secret-field">
-        <input class="vt-input" id="vPass" type="password" autocomplete="current-password" placeholder="Master password">
-        <button class="vt-inline-btn" id="vPassEye" type="button" aria-label="Show password">${icon('eye')}</button>
+      <div class="vt-unlock-head">
+        <div class="vt-eyebrow" id="vEyebrow">ENCRYPTED VAULT</div>
+        <h2 id="vHeadTitle">Unlock your vault</h2>
+        <p id="vHeadSub">Enter your master password to open the vault.</p>
+      </div>
+      <div class="vt-bracket-wrap" id="vBracketWrap">
+        <i class="vt-br tl"></i><i class="vt-br tr"></i><i class="vt-br bl"></i><i class="vt-br br"></i>
+        <div class="vt-secret-field">
+          <input class="vt-input" id="vPass" type="password" autocomplete="current-password" placeholder="Master password">
+          <button class="vt-inline-btn" id="vPassEye" type="button" aria-label="Show password">${icon('eye')}</button>
+        </div>
       </div>
       <p class="vt-error" id="vMsg"></p>
+      <div class="vt-vault-stage" id="vStage" aria-hidden="true">
+        <div class="vt-granted">
+          <div class="vt-granted-bar"><i></i><i></i><i></i></div>
+          <div class="vt-granted-shield">${icon('shield')}</div>
+          <b>Access Granted</b>
+          <small>Protected dashboard</small>
+          <div class="vt-granted-tiles">
+            <span>${icon('notes')}</span><span>${icon('shieldPlain')}</span><span>${icon('key')}</span>
+          </div>
+        </div>
+        <div class="vt-door vt-door-l">${vaultWheelSVG('L')}</div>
+        <div class="vt-door vt-door-r">${vaultWheelSVG('R')}</div>
+      </div>
       <button class="vt-btn primary" id="vUnlock" type="button">Unlock vault</button>
       <button class="vt-text-btn" id="vRestore" type="button">Restore from an encrypted backup file</button>
-      <input type="file" id="vImportFile" accept="application/json,.json" hidden>`);
+      <input type="file" id="vImportFile" accept="application/json,.json" hidden>`,'vt-unlock-card');
     bindAuthTheme(); fieldToggle('vPass','vPassEye');
+    const card=body.querySelector('.vt-unlock-card');
     const passEl=body.querySelector('#vPass');
+    const eyeEl=body.querySelector('#vPassEye');
+    const eyeTitle=body.querySelector('#vHeadTitle');
+    const headSub=body.querySelector('#vHeadSub');
+    const eyebrow=body.querySelector('#vEyebrow');
+    const msg=body.querySelector('#vMsg');
+    const btn=body.querySelector('#vUnlock');
+    const wheels=()=>body.querySelectorAll('.vt-wheel-group');
+    const setDial=deg=>{wheels().forEach(w=>{w.style.transform=`rotate(${deg}deg)`})};
+    const setState=(st,title,sub,eb)=>{
+      if(card)card.dataset.state=st;
+      if(title&&eyeTitle)eyeTitle.textContent=title;
+      if(sub&&headSub)headSub.textContent=sub;
+      if(eb&&eyebrow)eyebrow.textContent=eb;
+    };
+    setState('idle');
+
+    passEl.addEventListener('input',()=>{
+      clearTimeout(errResetTimer);
+      msg.textContent=''; msg.classList.remove('on');
+      if(card.dataset.state==='error'||card.dataset.state==='idle') setState('typing','Unlock your vault','Enter your master password to open the vault.','ENCRYPTED VAULT');
+      dialAngle+=18;
+      setDial(dialAngle);
+    });
+
     const go=async()=>{
-      const p=passEl.value,msg=body.querySelector('#vMsg'),btn=body.querySelector('#vUnlock');
-      if(!p){showError(msg,'Enter your master password.');return}
-      btn.disabled=true;btn.innerHTML='<span class="vt-spin"></span> Decrypting…';
+      if(btn.disabled)return;
+      const p=passEl.value;
+      clearTimeout(errResetTimer);
+      if(!p){
+        setState('error','Access denied','Enter your master password to continue.','LOCKED');
+        showError(msg,'Enter your master password.');
+        errResetTimer=setTimeout(()=>{
+          if(mySeq===unlockAnimSeq&&card.dataset.state==='error')setState('idle','Unlock your vault','Enter your master password to open the vault.','ENCRYPTED VAULT');
+        },1600);
+        return;
+      }
+      btn.disabled=true;
+      passEl.disabled=true;
+      if(eyeEl)eyeEl.disabled=true;
+      msg.textContent=''; msg.classList.remove('on');
+      setState('checking','Authenticating…','Verifying your encryption key…','DECRYPTING');
+      btn.innerHTML='<span class="vt-spin"></span> Opening vault…';
       let saved=null;
       const hadLocal=!!read();
       try{
         saved=read()||cloudSaved; if(!saved)throw Error('Backup missing');
         const k=await derive(p,un64(saved.salt));
         const data=await openSeal(k,saved);
+        if(mySeq!==unlockAnimSeq||modal.hidden)return;
         key=k; normalizeData(data);
         if(!hadLocal)localStorage.setItem(STORE,JSON.stringify(saved));
-        section='home'; showVault(); lastActivity=Date.now(); armAutoLock();
-        if(!canCloud())setCloud('local'); else if(cloudSaved&&!hadLocal)startCloudSync();
+        // Unlock celebration: green LED ring, open padlock, spinning wheel, 3D double-door split!
+        dialAngle+=360;
+        setDial(dialAngle);
+        setState('unlocked','Vault unlocked','This vault is now open.','ACCESS GRANTED');
+        btn.innerHTML=icon('check')+' Vault unlocked';
+        setTimeout(()=>{
+          if(mySeq!==unlockAnimSeq||modal.hidden||!key)return;
+          section='home'; showVault(); lastActivity=Date.now(); armAutoLock();
+          if(!canCloud())setCloud('local'); else if(cloudSaved&&!hadLocal)startCloudSync();
+        },1250);
       }catch(_){
+        if(mySeq!==unlockAnimSeq||modal.hidden)return;
         key=null;notes=[];passwords=[];
+        setState('error','Access denied','Password didn’t match. Try again.','ACCESS DENIED');
         showError(msg,'Incorrect password or damaged vault data.');
-        btn.disabled=false;btn.textContent='Unlock vault';
+        btn.disabled=false;
+        passEl.disabled=false;
+        if(eyeEl)eyeEl.disabled=false;
+        btn.textContent='Unlock vault';
+        dialAngle-=24;
+        setDial(dialAngle);
+        setTimeout(()=>{try{passEl.focus();passEl.select()}catch(_){}},60);
+        errResetTimer=setTimeout(()=>{
+          if(mySeq===unlockAnimSeq&&card.dataset.state==='error'){
+            setState('idle','Unlock your vault','Enter your master password to open the vault.','ENCRYPTED VAULT');
+          }
+        },2200);
       }
     };
     body.querySelector('#vUnlock').onclick=go;
     passEl.onkeydown=e=>{if(e.key==='Enter')go()};
     body.querySelector('#vRestore').onclick=()=>body.querySelector('#vImportFile').click();
     body.querySelector('#vImportFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importBackupFile(f)};
-    setTimeout(()=>{try{passEl.focus()}catch(_){}},60);
+    setTimeout(()=>{try{passEl.focus()}catch(_){}},80);
   };
 
   const readBackupFile=file=>new Promise((resolve,reject)=>{
@@ -1213,7 +1357,7 @@
   }
   function closeVaultFull(){
     ++openSeq;
-    clearTimeout(idleTimer); clearReveals();
+    clearTimeout(idleTimer); clearReveals(); ++unlockAnimSeq;
     key=null; notes=[]; passwords=[]; createdAt=null; section='home'; editing=null; cloudState='idle';
     noteSearch=''; passSearch=''; noteFilter='all'; passFilter='all'; expanded.clear();
     modal.hidden=true; document.body.style.overflow='';

@@ -551,3 +551,276 @@
 @media(prefers-reduced-motion:reduce){
   #vaultModal *,#vaultModal *:before,#vaultModal *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ===== 3D BANK VAULT UNLOCK ANIMATION ===== */
+#vaultModal .vt-unlock-card{
+  --vt-ring:#22d3ee;
+  --vt-ring-soft:rgba(34,211,238,.20);
+  --vt-ring-glow:rgba(34,211,238,.45);
+  text-align:center;
+}
+#vaultModal .vt-unlock-card .vt-auth-card{
+  margin:clamp(10px,2.8vh,28px) auto 18px;
+  padding:22px 18px 20px;
+}
+#vaultModal[data-vt="light"] .vt-unlock-card{
+  --vt-ring:#0891b2;
+  --vt-ring-soft:rgba(8,145,178,.14);
+  --vt-ring-glow:rgba(6,182,212,.38);
+}
+#vaultModal .vt-unlock-card[data-state="error"]{
+  --vt-ring:#ff453a;
+  --vt-ring-soft:rgba(255,69,58,.18);
+  --vt-ring-glow:rgba(255,69,58,.52);
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"]{
+  --vt-ring:#30d158;
+  --vt-ring-soft:rgba(48,209,88,.20);
+  --vt-ring-glow:rgba(48,209,88,.55);
+}
+#vaultModal .vt-unlock-head{margin-bottom:14px}
+#vaultModal .vt-unlock-head .vt-eyebrow{
+  color:var(--vt-ring);
+  transition:color .28s ease;
+}
+#vaultModal .vt-unlock-head h2{
+  font-size:25px;
+  margin-bottom:4px;
+  transition:color .28s ease;
+}
+#vaultModal .vt-unlock-card[data-state="error"] .vt-unlock-head h2{color:var(--vt-ring)}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-unlock-head h2{color:var(--vt-ring)}
+#vaultModal .vt-unlock-head p{
+  font-size:13px;
+  color:var(--text2);
+  margin:0;
+}
+
+/* Corner-bracketed viewfinder password input */
+#vaultModal .vt-bracket-wrap{
+  position:relative;
+  padding:8px;
+  margin:6px auto 0;
+  max-width:340px;
+}
+#vaultModal .vt-bracket-wrap .vt-secret-field{margin:0}
+#vaultModal .vt-bracket-wrap .vt-input{
+  text-align:center;
+  font-weight:600;
+  letter-spacing:.12em;
+  padding:12px 44px 12px 44px;
+  border-radius:14px;
+  border:1.5px solid var(--sep);
+  box-shadow:0 0 0 0 var(--vt-ring-soft);
+  transition:border-color .25s ease,box-shadow .25s ease;
+}
+#vaultModal .vt-bracket-wrap .vt-input::placeholder{letter-spacing:0;font-weight:450}
+#vaultModal .vt-bracket-wrap .vt-input:focus{
+  border-color:var(--vt-ring);
+  box-shadow:0 0 0 4px var(--vt-ring-soft);
+}
+#vaultModal .vt-br{
+  position:absolute;
+  width:15px;
+  height:15px;
+  pointer-events:none;
+  border:0 solid var(--vt-ring);
+  border-radius:3px;
+  opacity:.88;
+  transition:border-color .26s ease,transform .26s cubic-bezier(.32,.72,0,1),opacity .26s ease;
+}
+#vaultModal .vt-br.tl{top:0;left:0;border-top-width:2.5px;border-left-width:2.5px;border-top-left-radius:7px}
+#vaultModal .vt-br.tr{top:0;right:0;border-top-width:2.5px;border-right-width:2.5px;border-top-right-radius:7px}
+#vaultModal .vt-br.bl{bottom:0;left:0;border-bottom-width:2.5px;border-left-width:2.5px;border-bottom-left-radius:7px}
+#vaultModal .vt-br.br{bottom:0;right:0;border-bottom-width:2.5px;border-right-width:2.5px;border-bottom-right-radius:7px}
+#vaultModal .vt-unlock-card[data-state="checking"] .vt-br{
+  animation:vtBracketPulse .85s ease-in-out infinite alternate;
+}
+@keyframes vtBracketPulse{
+  from{opacity:.5;transform:scale(.95)}
+  to{opacity:1;transform:scale(1.06)}
+}
+
+/* 3D Vault Door Stage */
+#vaultModal .vt-vault-stage{
+  position:relative;
+  width:214px;
+  height:214px;
+  margin:14px auto 16px;
+  perspective:900px;
+  border-radius:50%;
+}
+#vaultModal .vt-vault-stage::before{
+  content:"";
+  position:absolute;
+  inset:12px;
+  border-radius:50%;
+  background:radial-gradient(circle,var(--vt-ring-glow) 0%,transparent 72%);
+  opacity:.5;
+  filter:blur(16px);
+  pointer-events:none;
+  transition:background .3s ease,opacity .3s ease;
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-vault-stage::before{opacity:.88}
+#vaultModal .vt-unlock-card[data-state="error"] .vt-vault-stage::before{opacity:.8}
+
+/* Split left & right 3D doors */
+#vaultModal .vt-door{
+  position:absolute;
+  inset:0;
+  z-index:2;
+  pointer-events:none;
+  transition:transform .82s cubic-bezier(.22,.82,.24,1),opacity .55s ease;
+  backface-visibility:hidden;
+  will-change:transform;
+}
+#vaultModal .vt-door-l{
+  clip-path:inset(0 50% 0 0);
+  transform-origin:left center;
+}
+#vaultModal .vt-door-r{
+  clip-path:inset(0 0 0 50%);
+  transform-origin:right center;
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-door-l{
+  transform:rotateY(-84deg) translateX(-14px);
+  transition-delay:.28s;
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-door-r{
+  transform:rotateY(84deg) translateX(14px);
+  transition-delay:.28s;
+}
+
+#vaultModal .vt-door-svg{
+  width:100%;
+  height:100%;
+  display:block;
+  filter:drop-shadow(0 16px 26px rgba(0,0,0,.45));
+}
+#vaultModal .vt-led-ring{
+  stroke:var(--vt-ring);
+  filter:drop-shadow(0 0 5px var(--vt-ring-glow));
+  transition:stroke .28s ease;
+}
+#vaultModal .vt-core-glow{
+  stroke:var(--vt-ring);
+  filter:drop-shadow(0 0 7px var(--vt-ring-glow));
+  transition:stroke .28s ease;
+}
+#vaultModal .vt-padlock path,
+#vaultModal .vt-padlock rect{
+  stroke:var(--vt-ring);
+  transition:stroke .28s ease,transform .32s cubic-bezier(.32,.72,0,1);
+}
+#vaultModal .vt-keyhole{fill:var(--vt-ring);transition:fill .28s ease}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-shackle{
+  transform:translateY(-3.5px) rotate(-14deg);
+  transform-origin:6px -2px;
+}
+
+#vaultModal .vt-wheel-group{
+  transform-origin:110px 110px;
+  transition:transform .42s cubic-bezier(.22,1,.36,1);
+}
+#vaultModal .vt-unlock-card[data-state="checking"] .vt-wheel-group{
+  animation:vtWheelSpin 1.1s linear infinite;
+}
+#vaultModal .vt-unlock-card[data-state="error"] .vt-vault-stage{
+  animation:vtDoorJam .42s cubic-bezier(.36,.07,.19,.97) both;
+}
+#vaultModal .vt-unlock-card[data-state="checking"] .vt-led-ring{
+  animation:vtLedPulse .9s ease-in-out infinite alternate;
+}
+@keyframes vtWheelSpin{to{transform:rotate(360deg)}}
+@keyframes vtLedPulse{from{opacity:.55}to{opacity:1}}
+@keyframes vtDoorJam{
+  12%,88%{transform:translateX(-3px) rotate(-1.5deg)}
+  24%,76%{transform:translateX(4px) rotate(1.5deg)}
+  38%,62%{transform:translateX(-6px) rotate(-2deg)}
+  50%{transform:translateX(6px) rotate(2deg)}
+}
+
+/* Hidden "Access Granted" dashboard card revealed when doors split open */
+#vaultModal .vt-granted{
+  position:absolute;
+  inset:18px 8px;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:14px 12px 12px;
+  border-radius:18px;
+  border:1px solid rgba(48,209,88,.48);
+  background:radial-gradient(ellipse at 50% 0%,rgba(48,209,88,.28),rgba(8,26,16,.96) 72%);
+  box-shadow:0 0 34px rgba(48,209,88,.26),inset 0 1px 0 rgba(255,255,255,.18);
+  color:#ecfdf5;
+  opacity:0;
+  transform:scale(.82);
+  transition:opacity .42s ease .34s,transform .58s cubic-bezier(.22,1,.36,1) .32s;
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"] .vt-granted{
+  opacity:1;
+  transform:scale(1);
+}
+#vaultModal .vt-granted-bar{
+  position:absolute;
+  top:9px;
+  left:11px;
+  display:flex;
+  gap:4px;
+}
+#vaultModal .vt-granted-bar i{
+  width:5px;
+  height:5px;
+  border-radius:50%;
+  background:rgba(255,255,255,.32);
+}
+#vaultModal .vt-granted-shield{
+  width:42px;
+  height:42px;
+  margin-bottom:8px;
+  border-radius:13px;
+  display:grid;
+  place-items:center;
+  background:rgba(48,209,88,.24);
+  border:1px solid rgba(48,209,88,.45);
+  color:#4ade80;
+  box-shadow:0 0 18px rgba(48,209,88,.35);
+}
+#vaultModal .vt-granted-shield .vt-ico{width:23px;height:23px}
+#vaultModal .vt-granted b{font-size:15.5px;font-weight:750;letter-spacing:-.02em;color:#fff}
+#vaultModal .vt-granted small{font-size:11px;color:rgba(209,250,229,.78);margin:2px 0 12px}
+#vaultModal .vt-granted-tiles{
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+}
+#vaultModal .vt-granted-tiles span{
+  height:32px;
+  border-radius:9px;
+  display:grid;
+  place-items:center;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(48,209,88,.24);
+  color:#86efac;
+}
+#vaultModal .vt-granted-tiles .vt-ico{width:15px;height:15px}
+
+#vaultModal .vt-unlock-card[data-state="unlocked"] #vUnlock{
+  background:linear-gradient(180deg,#34c759,#22a046);
+  box-shadow:0 8px 22px rgba(48,209,88,.35);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  opacity:1;
+}
+#vaultModal .vt-unlock-card[data-state="unlocked"] #vUnlock .vt-ico{width:17px;height:17px}
+#vaultModal .vt-unlock-card .vt-error{margin-top:8px;min-height:16px}
+#vaultModal .vt-unlock-card .vt-btn.primary{margin-top:4px}
+@media(max-height:660px){
+  #vaultModal .vt-vault-stage{width:184px;height:184px;margin:10px auto 12px}
+  #vaultModal .vt-unlock-card .vt-auth-card{padding:16px 15px 14px;margin:8px auto 10px}
+}
