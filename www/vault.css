@@ -112,8 +112,27 @@
 #vaultModal .vt-auth-foot .vt-ico{width:13px;height:13px}
 #vaultModal .vt-auth-card.vt-center h2{margin-top:0}
 
+/* Skeleton loader (matches the unlock card geometry to avoid layout shift) */
+#vaultModal .vt-skel{
+  display:block;border-radius:9px;flex:none;
+  background:linear-gradient(90deg,var(--fill2) 20%,var(--fill) 40%,var(--fill2) 60%);
+  background-size:300% 100%;animation:vtShimmer 1.3s ease-in-out infinite;
+}
+#vaultModal .vt-skel-glyph{width:58px;height:58px;border-radius:18px;margin-bottom:18px}
+#vaultModal .vt-skel-eyebrow{width:96px;height:9px;margin-bottom:11px}
+#vaultModal .vt-skel-title{width:62%;height:26px;border-radius:8px;margin-bottom:13px}
+#vaultModal .vt-skel-sub{width:96%;height:10px;margin-bottom:8px}
+#vaultModal .vt-skel-sub.short{width:64%;margin-bottom:0}
+#vaultModal .vt-skel-label{width:86px;height:10px;margin:16px 0 8px}
+#vaultModal .vt-skel-field{width:100%;height:48px;border-radius:14px}
+#vaultModal .vt-skel-err{width:55%;height:10px;margin:12px 2px 0}
+#vaultModal .vt-skel-btn{width:100%;height:50px;border-radius:14px;margin-top:20px}
+#vaultModal .vt-skel-link{width:46%;height:11px;margin:22px auto 4px}
+#vaultModal .vt-skel-status{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:18px;font-size:12px;font-weight:550;color:var(--text3)}
+#vaultModal .vt-skel-status .vt-spin{width:13px;height:13px;border-width:1.8px;color:var(--text3)}
+
 /* ===== UNLOCKED APP CHROME ===== */
-#vaultModal .vt-app{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+#vaultModal .vt-app{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative;animation:vtAppIn .28s cubic-bezier(.22,1,.36,1) both}
 #vaultModal .vt-header{
   position:relative;top:auto;display:block;flex:none;width:100%;max-width:680px;margin:0 auto;z-index:6;
   padding:calc(10px + env(safe-area-inset-top)) 20px 4px;background:var(--page);color:var(--text);
@@ -138,8 +157,8 @@
 #vaultModal .vt-icon-btn.lock{color:var(--accent)}
 #vaultModal .vt-icon-btn:active{transform:scale(.9)}
 #vaultModal .vt-large{padding:14px 2px 4px}
-#vaultModal .vt-large h1{font-size:34px;line-height:1.08;font-weight:800;letter-spacing:-.9px;color:var(--text);margin:0;padding:0;flex:none;white-space:normal;overflow:visible;text-overflow:clip}
-#vaultModal .vt-large p{margin-top:5px;font-size:12.5px;line-height:1.4;font-weight:500;color:var(--text2)}
+#vaultModal .vt-large h1{font-size:clamp(30px,5vw,36px);line-height:1.08;font-weight:800;letter-spacing:-.9px;color:var(--text);margin:0;padding:0;flex:none;white-space:normal;overflow:visible;text-overflow:clip}
+#vaultModal .vt-large p{margin-top:5px;min-height:18px;font-size:12.5px;line-height:1.4;font-weight:500;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 #vaultModal .vt-content{
   display:block;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
@@ -217,8 +236,11 @@
 }
 #vaultModal .vt-inline-btn:active{background:var(--fill2);color:var(--text)}
 #vaultModal .vt-char{margin:6px 4px 0;text-align:right;font-size:11px;font-weight:500;color:var(--text3);font-variant-numeric:tabular-nums}
-#vaultModal .vt-error{display:none;margin:8px 2px 0;font-size:12.5px;font-weight:550;line-height:1.4;color:var(--red-t)}
-#vaultModal .vt-error.on{display:block}
+#vaultModal .vt-error{
+  display:block;min-height:17px;margin:8px 2px 0;font-size:12.5px;font-weight:550;line-height:1.35;color:var(--red-t);
+  opacity:0;visibility:hidden;transform:translateY(-2px);transition:opacity .18s ease,transform .18s ease,visibility .18s;
+}
+#vaultModal .vt-error.on{opacity:1;visibility:visible;transform:none}
 #vaultModal .vt-strength{display:flex;align-items:center;gap:10px;margin:9px 3px 0;min-height:16px}
 #vaultModal .vt-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:132px;flex:none}
 #vaultModal .vt-bars i{display:block;height:4px;border-radius:3px;background:var(--fill);transition:background .25s ease}
@@ -235,9 +257,9 @@
 #vaultModal .vt-form-head{margin-bottom:2px}
 #vaultModal .vt-form-head b{display:block;font-size:17px;font-weight:700;letter-spacing:-.3px;color:var(--text)}
 #vaultModal .vt-form-head small{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:var(--text2)}
-#vaultModal .vt-form-actions{display:flex;align-items:center;gap:8px;margin-top:14px}
-#vaultModal .vt-form-actions .vt-btn{flex:none}
-#vaultModal .vt-form-actions .vt-btn.primary{flex:1;min-width:0;padding:0 12px}
+#vaultModal .vt-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+#vaultModal .vt-form-actions .vt-btn{flex:0 1 auto;min-width:0;white-space:nowrap}
+#vaultModal .vt-form-actions .vt-btn.primary{flex:1 1 140px;padding:0 12px}
 #vaultModal .vt-form-note{display:flex;align-items:flex-start;gap:6px;margin-top:12px;font-size:11.5px;line-height:1.45;color:var(--text2)}
 #vaultModal .vt-form-note .vt-ico{width:14px;height:14px;margin-top:1.5px;opacity:.8}
 #vaultModal .vt-chpass{margin-top:12px}
@@ -260,7 +282,7 @@
 #vaultModal .vt-hero-copy{min-width:0}
 #vaultModal .vt-hero-kicker{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;letter-spacing:1.5px;opacity:.9}
 #vaultModal .vt-hero-kicker i{width:6px;height:6px;border-radius:50%;background:#6ef2a5;box-shadow:0 0 8px #6ef2a5}
-#vaultModal .vt-hero h2{margin:10px 0 8px;font-size:27px;line-height:1.07;font-weight:800;letter-spacing:-.7px;color:#fff}
+#vaultModal .vt-hero h2{margin:10px 0 8px;font-size:clamp(24px,4.8vw,28px);line-height:1.07;font-weight:800;letter-spacing:-.7px;color:#fff}
 #vaultModal .vt-hero p{max-width:220px;font-size:12px;line-height:1.45;opacity:.86}
 #vaultModal .vt-hero-badge{
   flex:none;width:54px;height:54px;border-radius:18px;display:grid;place-items:center;
@@ -288,6 +310,8 @@
 #vaultModal .vt-quick-btn:nth-child(3){animation-delay:.08s}
 #vaultModal .vt-quick-btn:nth-child(4){animation-delay:.12s}
 #vaultModal .vt-quick-btn:active{transform:scale(.95)}
+#vaultModal .vt-quick-btn.busy{pointer-events:none;opacity:.7}
+#vaultModal .vt-quick-btn.busy .vt-quick-ico{animation:vtPulse 1s ease-in-out infinite}
 #vaultModal .vt-quick-btn span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #vaultModal .vt-quick-ico{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;flex:none}
 #vaultModal .vt-quick-ico .vt-ico{width:21px;height:21px}
@@ -316,6 +340,7 @@
 }
 #vaultModal .vt-mini-btn:active{transform:scale(.95);opacity:.88}
 #vaultModal .vt-mini-btn:disabled{opacity:.55;pointer-events:none}
+#vaultModal .vt-mini-btn[aria-busy="true"]{opacity:.65;animation:vtPulse 1.1s ease-in-out infinite}
 
 #vaultModal .vt-list,#vaultModal .vt-group{background:var(--card);border:1px solid var(--sep);border-radius:20px;overflow:hidden;box-shadow:var(--card-shadow)}
 #vaultModal .vt-row{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:12px 14px;text-align:left;background:transparent;color:var(--text);transition:background .16s ease}
@@ -345,14 +370,20 @@
 #vaultModal #cloudRow[data-tone="red"] #cloudStatus{color:var(--red-t)}
 
 #vaultModal .vt-empty{
-  display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:12px;padding:36px 18px;
-  border-radius:18px;border:1px dashed var(--sep);background:var(--card);
+  display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:12px;padding:34px 20px 30px;
+  border-radius:20px;border:1px dashed var(--sep);background:var(--card);
 }
-#vaultModal .vt-empty-ico{width:54px;height:54px;border-radius:17px;display:grid;place-items:center;margin-bottom:12px;background:var(--fill2);color:var(--text2)}
-#vaultModal .vt-empty-ico .vt-ico{width:26px;height:26px}
-#vaultModal .vt-empty b{font-size:15px;font-weight:650;color:var(--text)}
-#vaultModal .vt-empty small{max-width:270px;margin-top:4px;font-size:12.5px;line-height:1.45;color:var(--text2)}
-#vaultModal .vt-empty .vt-btn{margin-top:14px}
+#vaultModal .vt-empty-ico{
+  width:58px;height:58px;border-radius:18px;display:grid;place-items:center;margin-bottom:13px;flex:none;
+  background:linear-gradient(145deg,var(--fill),var(--fill2));color:var(--text2);border:1px solid var(--sep);
+}
+#vaultModal .vt-empty-ico .vt-ico{width:27px;height:27px}
+#vaultModal .vt-empty-ico.star{background:rgba(255,180,0,.15);border-color:rgba(255,180,0,.22);color:#ffb400}
+#vaultModal .vt-empty-ico.good{background:rgba(48,209,88,.15);border-color:rgba(48,209,88,.22);color:var(--green)}
+#vaultModal .vt-empty b{font-size:16px;font-weight:700;letter-spacing:-.2px;line-height:1.25;color:var(--text)}
+#vaultModal .vt-empty small{max-width:280px;margin-top:5px;font-size:12.5px;line-height:1.5;color:var(--text2);overflow-wrap:anywhere}
+#vaultModal .vt-empty-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+#vaultModal .vt-empty .vt-btn{margin-top:0}
 #vaultModal .vt-privacy{display:flex;align-items:flex-start;gap:11px;margin:18px 4px 0}
 #vaultModal .vt-privacy-ico{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;background:var(--fill2);color:var(--text2)}
 #vaultModal .vt-privacy-ico .vt-ico{width:16px;height:16px}
@@ -365,7 +396,7 @@
 #vaultModal .vt-search>.vt-ico{position:absolute;left:11px;width:17px;height:17px;color:var(--text3);pointer-events:none}
 #vaultModal .vt-search input{
   width:100%;height:42px;padding:0 12px 0 35px;border-radius:12px;border:0;outline:none;
-  background:var(--fill2);color:var(--text);font:inherit;font-size:15px;-webkit-appearance:none;appearance:none;
+  background:var(--fill2);color:var(--text);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none;
 }
 #vaultModal .vt-search input::placeholder{color:var(--text3)}
 #vaultModal .vt-search input:focus{background:var(--fill);box-shadow:0 0 0 3px var(--accent-soft)}
@@ -378,11 +409,11 @@
 #vaultModal .vt-chips{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 2px;scrollbar-width:none}
 #vaultModal .vt-chips::-webkit-scrollbar{display:none}
 #vaultModal .vt-chip{
-  flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:20px;
+  flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 13px;border-radius:20px;
   background:var(--fill2);color:var(--text2);font-size:12.5px;font-weight:600;white-space:nowrap;
   transition:background .2s ease,color .2s ease,transform .15s ease;
 }
-#vaultModal .vt-chip i{font-style:normal;font-size:11px;font-weight:700;opacity:.7}
+#vaultModal .vt-chip i{display:inline-block;min-width:12px;text-align:center;font-style:normal;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;opacity:.7}
 #vaultModal .vt-chip.on{background:var(--accent);color:#fff}
 #vaultModal .vt-chip.on i{opacity:.9}
 #vaultModal .vt-chip:active{transform:scale(.95)}
@@ -390,7 +421,7 @@
 
 #vaultModal .vt-card{
   margin-top:12px;padding:15px;border-radius:18px;background:var(--card);border:1px solid var(--sep);
-  box-shadow:var(--card-shadow);animation:vtIn .3s cubic-bezier(.22,1,.36,1) both;
+  box-shadow:var(--card-shadow);
 }
 #vaultModal .vt-note-head{display:flex;align-items:flex-start;gap:8px}
 #vaultModal .vt-note-title{flex:1;min-width:0;text-align:left;padding:2px 0 0}
@@ -409,7 +440,7 @@
 #vaultModal .vt-note.expanded .vt-note-text{-webkit-line-clamp:unset;display:block;overflow:visible;color:var(--text)}
 #vaultModal .vt-card-actions{display:flex;flex-wrap:wrap;align-items:center;gap:2px;margin-top:10px;padding-top:8px;border-top:1px solid var(--sep)}
 #vaultModal .vt-link{
-  display:inline-flex;align-items:center;gap:4px;padding:7px 8px;border-radius:9px;
+  display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:7px 9px;border-radius:9px;
   font-size:12.5px;font-weight:600;color:var(--accent);transition:background .15s ease;
 }
 #vaultModal .vt-link .vt-ico{width:15px;height:15px}
@@ -458,15 +489,25 @@
 #vaultModal .vt-seg button.on{background:var(--seg-on);color:var(--text);box-shadow:0 2px 7px rgba(0,0,0,.16),0 0 0 .5px rgba(0,0,0,.04)}
 #vaultModal .vt-settings-foot{margin:22px 0 6px;text-align:center;font-size:11px;line-height:1.65;color:var(--text3)}
 
-/* ===== ANIMATIONS ===== */
+/* ===== ANIMATIONS / TRANSITIONS ===== */
 @keyframes vtIn{from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes vtAppIn{from{opacity:0;transform:scale(.992)}to{opacity:1;transform:none}}
+@keyframes vtPageFwd{from{opacity:0;transform:translate3d(18px,0,0)}to{opacity:1;transform:none}}
+@keyframes vtPageBack{from{opacity:0;transform:translate3d(-18px,0,0)}to{opacity:1;transform:none}}
 @keyframes vtSpin{to{transform:rotate(360deg)}}
+@keyframes vtShimmer{from{background-position:100% 0}to{background-position:-100% 0}}
+@keyframes vtPulse{50%{transform:scale(.9);opacity:.6}}
 @keyframes vtShake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
 #vaultModal .vt-shake{animation:vtShake .36s cubic-bezier(.36,.07,.19,.97) both}
-#vaultModal .vt-edge-back{animation:vtEdgeBack .26s cubic-bezier(.22,.75,.25,1) both}
-@keyframes vtEdgeBack{from{opacity:.5;transform:translateX(36px) scale(.985)}to{opacity:1;transform:translateX(0) scale(1)}}
+#vaultModal .vt-content.vt-page-in.vt-fwd{animation:vtPageFwd .24s cubic-bezier(.22,.9,.3,1)}
+#vaultModal .vt-content.vt-page-in.vt-back{animation:vtPageBack .24s cubic-bezier(.22,.9,.3,1)}
 
 /* ===== RESPONSIVE / ACCESSIBILITY ===== */
+@media(min-width:640px){
+  #vaultModal .vt-note-list,#vaultModal .vt-pass-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start;padding-top:12px}
+  #vaultModal .vt-note-list>.vt-card,#vaultModal .vt-pass-list>.vt-card{margin-top:0}
+  #vaultModal .vt-note-list>.vt-empty,#vaultModal .vt-pass-list>.vt-empty{grid-column:1/-1;margin-top:0}
+}
 @media(max-width:380px){
   #vaultModal .vt-header{padding-left:16px;padding-right:16px}
   #vaultModal .vt-content{padding-left:12px;padding-right:12px}
@@ -484,6 +525,14 @@
   #vaultModal .vt-auth-card h2{font-size:23px}
   #vaultModal .vt-btn{padding:0 13px;font-size:14px}
   #vaultModal .vt-card{padding:13px}
+  #vaultModal .vt-empty{padding:30px 16px 26px}
+}
+@media(max-height:540px){
+  #vaultModal .vt-auth{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #vaultModal .vt-auth-card{margin-top:14px;margin-bottom:14px}
+  #vaultModal .vt-auth-card.vt-center{padding:24px 20px}
+  #vaultModal .vt-large{padding-top:8px;padding-bottom:2px}
+  #vaultModal .vt-large h1{font-size:28px}
 }
 @media(prefers-reduced-motion:reduce){
   #vaultModal *,#vaultModal *:before,#vaultModal *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}

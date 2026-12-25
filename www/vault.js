@@ -7,7 +7,8 @@
   let noteSearch='', passSearch='', noteFilter='all', passFilter='all';
   let editing=null, expanded=new Set(), revealed=new Set(), revealTimers={};
   let settings={theme:'system',autoLock:5};
-  let cloudState='idle', lastActivity=Date.now(), idleTimer=null, toastTimer=null, syncChain=Promise.resolve();
+  let cloudState='idle', lastActivity=Date.now(), idleTimer=null, toastTimer=null, syncChain=Promise.resolve(), localChain=Promise.resolve();
+  let openSeq=0;
 
   try{
     const s=JSON.parse(localStorage.getItem(SET_KEY)||'null');
@@ -51,6 +52,7 @@
   };
   const svg=n=>`<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]||''}</svg>`;
   const icon=(n,cls='')=>`<span class="vt-ico ${cls}">${svg(n)}</span>`;
+  const emptyState=(ic,title,text,actions='',tone='')=>`<div class="vt-empty"><span class="vt-empty-ico${tone?' '+tone:''}">${icon(ic)}</span><b>${title}</b><small>${text}</small>${actions?`<div class="vt-empty-actions">${actions}</div>`:''}</div>`;
 
   /* ---------- crypto / storage ---------- */
   const b64=b=>{let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s)};
@@ -200,14 +202,18 @@
     setCloud('syncing');
     return startCloudSync();
   };
-  const persist=async()=>{
-    const old=read();
-    if(!old?.salt)throw Error('Vault data missing');
-    if(!key)throw Error('Vault is locked');
-    const box=await seal(key,{notes,passwords,createdAt:createdAt||old.createdAt||new Date().toISOString()});
-    localStorage.setItem(STORE,JSON.stringify({version:1,salt:old.salt,...box}));
-    return cloudAutoSync();
+  const persistLocal=()=>{
+    const p=localChain.catch(()=>{}).then(async()=>{
+      const old=read();
+      if(!old?.salt)throw Error('Vault data missing');
+      if(!key)throw Error('Vault is locked');
+      const box=await seal(key,{notes,passwords,createdAt:createdAt||old.createdAt||new Date().toISOString()});
+      localStorage.setItem(STORE,JSON.stringify({version:1,salt:old.salt,...box}));
+    });
+    localChain=p;
+    return p;
   };
+  const persist=async()=>{await persistLocal();return cloudAutoSync()};
 
   /* ---------- auto lock ---------- */
   const touch=()=>{if(!key)return;lastActivity=Date.now();armAutoLock()};
@@ -242,6 +248,18 @@
     <div class="vt-auth-foot">${icon('lock')}<span>AES-256-GCM · PBKDF2-SHA256 · On-device encryption</span></div>
   </div>`;
 
+  const authSkeleton=()=>`
+      <span class="vt-skel vt-skel-glyph"></span>
+      <span class="vt-skel vt-skel-eyebrow"></span>
+      <span class="vt-skel vt-skel-title"></span>
+      <span class="vt-skel vt-skel-sub"></span>
+      <span class="vt-skel vt-skel-sub short"></span>
+      <span class="vt-skel vt-skel-label"></span>
+      <span class="vt-skel vt-skel-field"></span>
+      <span class="vt-skel vt-skel-err"></span>
+      <span class="vt-skel vt-skel-btn"></span>
+      <span class="vt-skel vt-skel-link"></span>
+      <div class="vt-skel-status" role="status"><span class="vt-spin" aria-hidden="true"></span> Checking cloud backup…</div>`;
   const bindAuthTheme=()=>{
     const b=body.querySelector('[data-auth-theme]');
     if(b)b.onclick=cycleTheme;
@@ -387,15 +405,30 @@
   const setHeading=()=>{
     const t=body.querySelector('#vtTitle'), s=body.querySelector('#vtSubtitle');
     if(!t||!s)return;
-    if(section==='home'){t.textContent='Vault';s.textContent='Private space · end-to-end encrypted on this device'}
+    if(section==='home'){t.textContent='Vault';s.textContent='Encrypted on this device'}
     else if(section==='notes'){t.textContent='Notes';s.textContent=notes.length?`${notes.length} encrypted note${notes.length===1?'':'s'}`:'Your private notes'}
     else if(section==='passwords'){t.textContent='Passwords';s.textContent=passwords.length?`${passwords.length} saved login${passwords.length===1?'':'s'}`:'Your secured logins'}
     else {t.textContent='Settings';s.textContent='Security, appearance & backup'}
   };
-  const goSection=next=>{
-    if(section==='passwords')clearReveals();
-    editing=null; section=next; renderSection();
-    const sc=body.querySelector('#vaultSection'); if(sc)sc.scrollTop=0;
+  const SECTION_ORDER={home:0,notes:1,passwords:2,settings:3};
+  const goSection=(next,opts={})=>{
+    const sc0=body.querySelector('#vaultSection');
+    if(section==='passwords'&&next!=='passwords')clearReveals();
+    if(next===section){
+      if(opts.editing){editing=opts.editing;renderSection();if(opts.focus)focusFirst(opts.focus)}
+      else if(sc0&&sc0.scrollTop>0){try{sc0.scrollTo({top:0,behavior:'smooth'})}catch(_){sc0.scrollTop=0}}
+      return;
+    }
+    const dir=SECTION_ORDER[next]>=SECTION_ORDER[section]?1:-1;
+    editing=opts.editing||null; section=next; renderSection();
+    const sc=body.querySelector('#vaultSection');
+    if(sc){
+      sc.scrollTop=0;
+      sc.classList.remove('vt-page-in','vt-fwd','vt-back');
+      void sc.offsetWidth;
+      sc.classList.add('vt-page-in',dir>0?'vt-fwd':'vt-back');
+    }
+    if(opts.focus)focusFirst(opts.focus);
   };
 
   const showVault=()=>{
@@ -482,28 +515,38 @@
       <div class="vt-group-label">Security check</div>
       ${auditBlock}
 
-      <div class="vt-group-label">Recent</div>
-      ${recent.length?`<div class="vt-list vt-recent">${recent.map(r=>`
-        <button type="button" class="vt-row recent" data-recent="${r.type}">
-          <span class="vt-row-ico soft">${I[r.ic]}</span>
-          <div class="vt-row-main"><span>${esc(r.title)}</span><small>${esc(String(r.sub).slice(0,60))}</small></div>
-          <small class="vt-row-date">${fmtDate(r.date)}</small>
-          <span class="vt-chev">${icon('chevron')}</span>
-        </button>`).join('')}</div>`
-      :`<div class="vt-empty"><span class="vt-empty-ico">${icon('shieldPlain')}</span><b>Nothing here yet</b><small>Your encrypted notes and logins will appear here.</small></div>`}
+      ${recent.length
+        ? `<div class="vt-group-label">Recent</div>
+          <div class="vt-list vt-recent">${recent.map(r=>`
+            <button type="button" class="vt-row recent" data-recent="${r.type}">
+              <span class="vt-row-ico soft">${I[r.ic]}</span>
+              <div class="vt-row-main"><span>${esc(r.title)}</span><small>${esc(String(r.sub).slice(0,60))}</small></div>
+              <small class="vt-row-date">${fmtDate(r.date)}</small>
+              <span class="vt-chev">${icon('chevron')}</span>
+            </button>`).join('')}</div>`
+        : `<div class="vt-group-label">Get started</div>
+          ${emptyState('shieldPlain','Your vault is ready','Add a private note or save a login. Everything is encrypted on this device before it is stored.','<button class="vt-btn primary small" id="hEmptyNote" type="button">'+icon('plus')+' New Note</button><button class="vt-btn ghost small" id="hEmptyLogin" type="button">Add Login</button>')}`}
 
       <div class="vt-privacy"><span class="vt-privacy-ico">${icon('lock')}</span><div><b>Private by design</b><small>Records are encrypted before they are stored. Only your master password can unlock them.</small></div></div>`;
 
-    host.querySelector('[data-quick="note"]').onclick=()=>{section='notes';editing={type:'note',id:null};renderSection();focusFirst('#nTitle')};
-    host.querySelector('[data-quick="login"]').onclick=()=>{section='passwords';editing={type:'pass',id:null};renderSection();focusFirst('#pSite')};
+    const openNewNote=()=>goSection('notes',{editing:{type:'note',id:null},focus:'#nTitle'});
+    const openNewLogin=()=>goSection('passwords',{editing:{type:'pass',id:null},focus:'#pSite'});
+    host.querySelector('[data-quick="note"]').onclick=openNewNote;
+    host.querySelector('[data-quick="login"]').onclick=openNewLogin;
+    const hNote=host.querySelector('#hEmptyNote'); if(hNote)hNote.onclick=openNewNote;
+    const hLogin=host.querySelector('#hEmptyLogin'); if(hLogin)hLogin.onclick=openNewLogin;
     host.querySelector('[data-quick="gen"]').onclick=async()=>{
       const p=generatePassword(20); const ok=await copyText(p);
       toast(ok?'Strong 20-character password copied':'Generated — open Add Login to use it');
     };
     host.querySelector('[data-quick="backup"]').onclick=async()=>{
-      if(!key)return;
-      await persist().catch(()=>{});
-      toast(cloudState==='synced'?'Encrypted backup is up to date':cloudState==='error'?'Cloud unavailable — saved on this device':'Backup saved');
+      const btn=host.querySelector('[data-quick="backup"]');
+      if(!key||!btn||btn.getAttribute('aria-busy')==='true')return;
+      btn.classList.add('busy'); btn.setAttribute('aria-busy','true');
+      setCloud(canCloud()?'syncing':'local');
+      try{await persist();toast(cloudState==='synced'?'Encrypted backup is up to date':cloudState==='error'?'Cloud unavailable — saved on this device':'Backup saved')}
+      catch(err){toast('Save failed: '+err.message)}
+      finally{btn.classList.remove('busy');btn.removeAttribute('aria-busy')}
     };
     const review=host.querySelector('#hReview');
     if(review)review.onclick=()=>{passFilter=audit.weak>0?'weak':'reused';passSearch='';goSection('passwords')};
@@ -514,12 +557,13 @@
   /* ---------- NOTES ---------- */
   const noteForm=()=>{
     const n=editing&&editing.id?notes.find(x=>x.id===editing.id):null;
+    const d=editing&&editing.draft?editing.draft:null;
     return `<div class="vt-form-card" id="noteForm">
       <div class="vt-form-head"><b>${n?'Edit note':'New private note'}</b><small>${n?'Update the encrypted record':'Encrypted before it is saved'}</small></div>
       <label class="vt-label" for="nTitle">Title</label>
-      <input class="vt-input" id="nTitle" maxlength="80" placeholder="Give your note a title" autocomplete="off" value="${esc(n?n.title:'')}">
+      <input class="vt-input" id="nTitle" maxlength="80" placeholder="Give your note a title" autocomplete="off" value="${esc(d?d.title:(n?n.title:''))}">
       <label class="vt-label" for="nText">Note</label>
-      <textarea class="vt-input vt-textarea" id="nText" maxlength="10000" rows="5" placeholder="Write something private…">${esc(n?n.text:'')}</textarea>
+      <textarea class="vt-input vt-textarea" id="nText" maxlength="10000" rows="5" placeholder="Write something private…">${esc(d?d.text:(n?n.text:''))}</textarea>
       <div class="vt-char" id="nCount">0 / 10,000</div>
       <p class="vt-error" id="nMsg"></p>
       <div class="vt-form-actions">
@@ -533,16 +577,22 @@
     return notes.filter(n=>(noteFilter!=='fav'||n.fav)&&(!q||n.title.toLowerCase().includes(q)||n.text.toLowerCase().includes(q)));
   };
   const noteListHTML=()=>{
-    const list=noteListItems();
+    const list=noteListItems(), q=noteSearch.trim();
     if(!list.length){
-      const filtered=noteSearch.trim()||noteFilter!=='all';
-      return `<div class="vt-empty"><span class="vt-empty-ico">${icon('notes')}</span><b>${filtered?'No matching notes':'Your space is empty'}</b><small>${filtered?'Try a different search or filter.':'Create your first private note — it is encrypted on this device.'}</small>${filtered?'':'<button class="vt-btn primary small" id="nEmptyNew" type="button">New Note</button>'}</div>`;
+      if(q){
+        const extra=noteFilter==='fav'?'<button class="vt-btn ghost small" id="nEmptyAll" type="button">Show all notes</button>':'';
+        return emptyState('search','No matching notes','Nothing matches “'+esc(q)+'”'+(noteFilter==='fav'?' in Favorites':'')+'. Try a different search or clear it.','<button class="vt-btn ghost small" id="nEmptyClear" type="button">Clear search</button>'+extra);
+      }
+      if(noteFilter==='fav'){
+        return emptyState('star','No favorites yet','Tap the star on any note and it will show up here.','<button class="vt-btn primary small" id="nEmptyAll" type="button">Show all notes</button>','star');
+      }
+      return emptyState('notes','Your private space is empty','Create your first private note — it is encrypted on this device before it is saved.','<button class="vt-btn primary small" id="nEmptyNew" type="button">'+icon('plus')+' New Note</button>');
     }
     return list.map(n=>{
       const isOpen=expanded.has(n.id);
       return `<article class="vt-card vt-note ${isOpen?'expanded':''}">
         <div class="vt-note-head">
-          <button type="button" class="vt-note-title" data-note-toggle="${esc(n.id)}"><b>${esc(n.title||'Untitled')}</b><small>${fmtTime(n.updatedAt||n.date)}${n.fav?' · Favorite':''}</small></button>
+          <button type="button" class="vt-note-title" data-note-toggle="${esc(n.id)}" aria-expanded="${isOpen?'true':'false'}"><b>${esc(n.title||'Untitled')}</b><small>${fmtTime(n.updatedAt||n.date)}${n.fav?' · Favorite':''}</small></button>
           <button type="button" class="vt-star ${n.fav?'on':''}" data-note-fav="${esc(n.id)}" aria-label="${n.fav?'Remove from favorites':'Add to favorites'}">${icon('star')}</button>
         </div>
         <p class="vt-note-text" data-note-toggle="${esc(n.id)}">${esc(n.text)}</p>
@@ -569,11 +619,20 @@
       <div class="vt-note-list" id="noteList">${noteListHTML()}</div>`;
 
     const listEl=host.querySelector('#noteList');
+    const syncChrome=()=>{
+      const all=host.querySelector('[data-nfilter="all"] i'); if(all)all.textContent=notes.length;
+      const fav=host.querySelector('[data-nfilter="fav"] i'); if(fav)fav.textContent=notes.filter(x=>x.fav).length;
+      updateBadges(); setHeading();
+    };
     const refreshList=()=>{if(listEl)listEl.innerHTML=noteListHTML();bindList()};
     const bindList=()=>{
       if(!listEl)return;
       const emptyBtn=listEl.querySelector('#nEmptyNew');
       if(emptyBtn)emptyBtn.onclick=()=>{editing={type:'note',id:null};renderSection();focusFirst('#nTitle')};
+      const clearBtn=listEl.querySelector('#nEmptyClear');
+      if(clearBtn)clearBtn.onclick=()=>{noteSearch='';const s=host.querySelector('#noteSearch');if(s)s.value='';refreshList();focusFirst('#noteSearch')};
+      const allBtn=listEl.querySelector('#nEmptyAll');
+      if(allBtn)allBtn.onclick=()=>{noteFilter='all';noteSearch='';renderSection()};
     };
     bindList();
     listEl.onclick=async e=>{
@@ -583,12 +642,22 @@
       const idx=notes.findIndex(n=>n.id===id); if(idx<0)return;
       const n=notes[idx];
       if(t.hasAttribute('data-note-toggle')){
-        if(expanded.has(id))expanded.delete(id); else expanded.add(id);
-        refreshList(); return;
+        const open=!expanded.has(id);
+        if(open)expanded.add(id); else expanded.delete(id);
+        const card=t.closest('.vt-note');
+        if(card){
+          card.classList.toggle('expanded',open);
+          card.querySelectorAll('button.vt-link[data-note-toggle]').forEach(b=>{b.innerHTML=icon('eye')+(open?' Less':' Read')});
+          const titleBtn=card.querySelector('.vt-note-title');
+          if(titleBtn)titleBtn.setAttribute('aria-expanded',open?'true':'false');
+        }
+        return;
       }
       if(t.hasAttribute('data-note-fav')){
         n.fav=!n.fav;
-        try{await persist();refreshList()}catch(err){n.fav=!n.fav;refreshList();alertMsg('Could not update favorite',err.message)}
+        refreshList(); syncChrome();
+        try{await persistLocal();cloudAutoSync()}
+        catch(err){n.fav=!n.fav;refreshList();syncChrome();alertMsg('Could not update favorite',err.message)}
         return;
       }
       if(t.hasAttribute('data-note-copy')){
@@ -601,14 +670,15 @@
       }
       if(t.hasAttribute('data-note-del')){
         if(!(await askConfirm('Permanently delete this note? This cannot be undone.','Delete Note','Delete',true)))return;
-        const snapshot=notes.slice(), prevUpdated=notes[idx].updatedAt;
+        const snapshot=notes.slice(), wasExpanded=expanded.has(id);
         notes.splice(idx,1); expanded.delete(id);
-        try{await persist();renderSection();toast('Note deleted')}
-        catch(err){notes=snapshot;renderSection();alertMsg('Delete Failed',err.message)}
+        refreshList(); syncChrome();
+        try{await persistLocal();cloudAutoSync();toast('Note deleted')}
+        catch(err){notes=snapshot;if(wasExpanded)expanded.add(id);refreshList();syncChrome();alertMsg('Delete Failed',err.message)}
       }
     };
     const searchEl=host.querySelector('#noteSearch');
-    searchEl.oninput=()=>{noteSearch=searchEl.value;if(listEl)listEl.innerHTML=noteListHTML();bindList()};
+    searchEl.oninput=()=>{noteSearch=searchEl.value;refreshList()};
     host.querySelector('#nNew').onclick=()=>{editing={type:'note',id:null};renderSection();focusFirst('#nTitle')};
     host.querySelectorAll('[data-nfilter]').forEach(b=>b.onclick=()=>{noteFilter=b.dataset.nfilter;renderSection()});
 
@@ -619,22 +689,27 @@
       syncCount(); textEl.oninput=syncCount;
       form.querySelector('#nCancel').onclick=()=>{editing=null;renderSection()};
       form.querySelector('#nSave').onclick=async()=>{
-        const title=titleEl.value.trim(), text=textEl.value.trim(), msg=form.querySelector('#nMsg'), btn=form.querySelector('#nSave');
+        const title=titleEl.value.trim(), text=textEl.value.trim(), msg=form.querySelector('#nMsg');
         if(!title||!text){showError(msg,'Add both a title and note before saving.');return}
-        msg.textContent='';msg.classList.remove('on');
-        btn.disabled=true; const label=btn.textContent; btn.innerHTML='<span class="vt-spin"></span> Encrypting…';
-        const now=new Date().toISOString();
-        const target=editing.id?notes.find(n=>n.id===editing.id):null;
+        const editId=editing.id||null, now=new Date().toISOString();
+        const target=editId?notes.find(n=>n.id===editId):null;
         const backup=target?{...target}:null;
         let inserted=null;
+        if(target){target.title=title;target.text=text;target.updatedAt=now}
+        else{inserted={id:uid(),title,text,date:now,updatedAt:now,fav:false};notes.unshift(inserted)}
+        editing=null; renderSection();
         try{
-          if(target){target.title=title;target.text=text;target.updatedAt=now}
-          else{inserted={id:uid(),title,text,date:now,updatedAt:now,fav:false};notes.unshift(inserted)}
-          await persist();
-          editing=null; renderSection(); toast(target?'Note updated & encrypted':'Note encrypted & saved');
+          await persistLocal(); cloudAutoSync();
+          toast(target?'Note updated & encrypted':'Note encrypted & saved');
         }catch(err){
           if(target&&backup)Object.assign(target,backup); else if(inserted)notes=notes.filter(n=>n!==inserted);
-          btn.disabled=false;btn.textContent=label;showError(msg,'Save failed: '+err.message);
+          if(section==='notes'&&!editing){
+            editing={type:'note',id:editId,draft:{title,text}}; renderSection();
+            showError(body.querySelector('#nMsg'),'Save failed: '+err.message);
+          }else{
+            if(section==='notes')renderSection();
+            alertMsg('Save Failed',err.message);
+          }
         }
       };
     }
@@ -643,15 +718,16 @@
   /* ---------- PASSWORDS ---------- */
   const passForm=()=>{
     const p=editing&&editing.id?passwords.find(x=>x.id===editing.id):null;
+    const d=editing&&editing.draft?editing.draft:null;
     return `<div class="vt-form-card" id="passForm">
       <div class="vt-form-head"><b>${p?'Edit login':'New login'}</b><small>${p?'Update the encrypted credentials':'Encrypted before it is saved'}</small></div>
       <label class="vt-label" for="pSite">Service / Website</label>
-      <input class="vt-input" id="pSite" maxlength="100" placeholder="e.g. Example.com" autocomplete="off" autocapitalize="words" value="${esc(p?p.site:'')}">
+      <input class="vt-input" id="pSite" maxlength="100" placeholder="e.g. Example.com" autocomplete="off" autocapitalize="words" value="${esc(d?d.site:(p?p.site:''))}">
       <label class="vt-label" for="pUser">Username / Email</label>
-      <input class="vt-input" id="pUser" maxlength="160" placeholder="Username or email" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(p?p.username:'')}">
+      <input class="vt-input" id="pUser" maxlength="160" placeholder="Username or email" autocomplete="off" autocapitalize="none" spellcheck="false" value="${esc(d?d.username:(p?p.username:''))}">
       <label class="vt-label" for="pSecret">Password</label>
       <div class="vt-secret-field">
-        <input class="vt-input" id="pSecret" type="password" maxlength="500" placeholder="Account password" autocomplete="new-password" spellcheck="false" value="${esc(p?p.secret:'')}">
+        <input class="vt-input" id="pSecret" type="password" maxlength="500" placeholder="Account password" autocomplete="new-password" spellcheck="false" value="${esc(d?d.secret:(p?p.secret:''))}">
         <button class="vt-inline-btn" id="pSecretEye" type="button" aria-label="Show password">${icon('eye')}</button>
       </div>
       <div class="vt-strength" id="pStrength" data-idle="Password strength"><div class="vt-bars"><i></i><i></i><i></i><i></i></div><span>Password strength</span></div>
@@ -675,10 +751,22 @@
     });
   };
   const passListHTML=()=>{
-    const list=passwordList();
+    const list=passwordList(), q=passSearch.trim();
     if(!list.length){
-      const filtered=passSearch.trim()||passFilter!=='all';
-      return `<div class="vt-empty"><span class="vt-empty-ico">${icon('key')}</span><b>${filtered?'No matching logins':'No logins saved yet'}</b><small>${filtered?'Try a different search or filter.':'Add your first login — it is encrypted on this device.'}</small>${filtered?'':'<button class="vt-btn primary small" id="pEmptyNew" type="button">Add Login</button>'}</div>`;
+      if(q){
+        const extra=passFilter!=='all'?'<button class="vt-btn ghost small" id="pEmptyAll" type="button">Show all logins</button>':'';
+        return emptyState('search','No matching logins','Nothing matches “'+esc(q)+'”'+(passFilter!=='all'?' in this filter':'')+'. Try a different search or clear it.','<button class="vt-btn ghost small" id="pEmptyClear" type="button">Clear search</button>'+extra);
+      }
+      if(passFilter==='fav'){
+        return emptyState('star','No favorite logins','Tap the star on any login and it will show up here.','<button class="vt-btn primary small" id="pEmptyAll" type="button">Show all logins</button>','star');
+      }
+      if(passFilter==='weak'){
+        return emptyState('shield','No weak passwords','Every login you have saved uses a strong password. Nice work.','<button class="vt-btn primary small" id="pEmptyAll" type="button">Show all logins</button>','good');
+      }
+      if(passFilter==='reused'){
+        return emptyState('shield','No reused passwords','Each saved login has its own unique password. Nice work.','<button class="vt-btn primary small" id="pEmptyAll" type="button">Show all logins</button>','good');
+      }
+      return emptyState('key','No logins saved yet','Add your first login — it is encrypted on this device before it is saved.','<button class="vt-btn primary small" id="pEmptyNew" type="button">'+icon('plus')+' Add Login</button>');
     }
     const dup=duplicateMap();
     return list.map(p=>{
@@ -725,11 +813,21 @@
       <div class="vt-pass-list" id="passList">${passListHTML()}</div>`;
 
     const listEl=host.querySelector('#passList');
+    const syncChrome=()=>{
+      const a=auditSummary();
+      const set=(f,v)=>{const el=host.querySelector(`[data-pfilter="${f}"] i`); if(el)el.textContent=v};
+      set('all',passwords.length); set('fav',passwords.filter(x=>x.fav).length); set('weak',a.weak); set('reused',a.reused);
+      updateBadges(); setHeading();
+    };
     const refreshList=()=>{if(listEl)listEl.innerHTML=passListHTML();bindList()};
     const bindList=()=>{
       if(!listEl)return;
       const emptyBtn=listEl.querySelector('#pEmptyNew');
       if(emptyBtn)emptyBtn.onclick=()=>{editing={type:'pass',id:null};renderSection();focusFirst('#pSite')};
+      const clearBtn=listEl.querySelector('#pEmptyClear');
+      if(clearBtn)clearBtn.onclick=()=>{passSearch='';const s=host.querySelector('#passSearch');if(s)s.value='';refreshList();focusFirst('#passSearch')};
+      const allBtn=listEl.querySelector('#pEmptyAll');
+      if(allBtn)allBtn.onclick=()=>{passFilter='all';passSearch='';const s=host.querySelector('#passSearch');if(s)s.value='';renderSection()};
     };
     bindList();
 
@@ -768,7 +866,9 @@
       }
       if(t.hasAttribute('data-pass-fav')){
         p.fav=!p.fav;
-        try{await persist();refreshList()}catch(err){p.fav=!p.fav;refreshList();alertMsg('Could not update favorite',err.message)}
+        refreshList(); syncChrome();
+        try{await persistLocal();cloudAutoSync()}
+        catch(err){p.fav=!p.fav;refreshList();syncChrome();alertMsg('Could not update favorite',err.message)}
         return;
       }
       if(t.hasAttribute('data-pass-edit')){
@@ -778,13 +878,14 @@
         if(!(await askConfirm(`Permanently delete the login for ${p.site||'this account'}? This cannot be undone.`,'Delete Login','Delete',true)))return;
         const snapshot=passwords.slice();
         passwords.splice(idx,1); hideReveal(id);
-        try{await persist();renderSection();toast('Login deleted')}
-        catch(err){passwords=snapshot;renderSection();alertMsg('Delete Failed',err.message)}
+        refreshList(); syncChrome();
+        try{await persistLocal();cloudAutoSync();toast('Login deleted')}
+        catch(err){passwords=snapshot;refreshList();syncChrome();alertMsg('Delete Failed',err.message)}
       }
     });
 
     const searchEl=host.querySelector('#passSearch');
-    searchEl.oninput=()=>{passSearch=searchEl.value;if(listEl)listEl.innerHTML=passListHTML();bindList()};
+    searchEl.oninput=()=>{passSearch=searchEl.value;refreshList()};
     host.querySelector('#pNew').onclick=()=>{editing={type:'pass',id:null};renderSection();focusFirst('#pSite')};
     host.querySelectorAll('[data-pfilter]').forEach(b=>b.onclick=()=>{passFilter=b.dataset.pfilter;renderSection()});
 
@@ -799,26 +900,33 @@
       form.querySelector('#pGen').onclick=()=>{
         secretEl.value=generatePassword(18); secretEl.type='text';
         eyeBtn.innerHTML=icon('eyeOff'); eyeBtn.setAttribute('aria-label','Hide password');
-        syncStrength(); form.querySelector('#pMsg').textContent=''; syncStrength(); toast('Strong password generated');
+        const pm=form.querySelector('#pMsg'); pm.textContent=''; pm.classList.remove('on');
+        syncStrength(); toast('Strong password generated');
       };
       form.querySelector('#pCancel').onclick=()=>{editing=null;renderSection()};
       form.querySelector('#pSave').onclick=async()=>{
-        const site=siteEl.value.trim(), username=userEl.value.trim(), secret=secretEl.value, msg=form.querySelector('#pMsg'), btn=form.querySelector('#pSave');
+        const site=siteEl.value.trim(), username=userEl.value.trim(), secret=secretEl.value, msg=form.querySelector('#pMsg');
         if(!site){showError(msg,'Enter the service or website name.');siteEl.focus();return}
         if(!secret){showError(msg,'Enter or generate a password.');secretEl.focus();return}
-        msg.textContent='';msg.classList.remove('on');
-        btn.disabled=true; const label=btn.textContent; btn.innerHTML='<span class="vt-spin"></span> Encrypting…';
-        const now=new Date().toISOString();
-        const target=editing.id?passwords.find(p=>p.id===editing.id):null;
+        const editId=editing.id||null, now=new Date().toISOString();
+        const target=editId?passwords.find(p=>p.id===editId):null;
         const backup=target?{...target}:null;
+        let inserted=null;
+        if(target){target.site=site;target.username=username;target.secret=secret;target.updatedAt=now}
+        else{inserted={id:uid(),site,username,secret,date:now,updatedAt:now,fav:false};passwords.unshift(inserted)}
+        editing=null; renderSection();
         try{
-          if(target){target.site=site;target.username=username;target.secret=secret;target.updatedAt=now}
-          else passwords.unshift({id:uid(),site,username,secret,date:now,updatedAt:now,fav:false});
-          await persist();
-          editing=null; renderSection(); toast(target?'Login updated & encrypted':'Login encrypted & saved');
+          await persistLocal(); cloudAutoSync();
+          toast(target?'Login updated & encrypted':'Login encrypted & saved');
         }catch(err){
-          if(target&&backup)Object.assign(target,backup); else passwords.shift();
-          btn.disabled=false;btn.textContent=label;showError(msg,'Save failed: '+err.message);
+          if(target&&backup)Object.assign(target,backup); else if(inserted)passwords=passwords.filter(x=>x!==inserted);
+          if(section==='passwords'&&!editing){
+            editing={type:'pass',id:editId,draft:{site,username,secret}}; renderSection();
+            showError(body.querySelector('#pMsg'),'Save failed: '+err.message);
+          }else{
+            if(section==='passwords')renderSection();
+            alertMsg('Save Failed',err.message);
+          }
         }
       };
     }
@@ -975,10 +1083,12 @@
     };
 
     host.querySelector('#stSync').onclick=async()=>{
-      const btn=host.querySelector('#stSync'); if(btn.disabled)return; btn.disabled=true;
+      const btn=host.querySelector('#stSync'); if(btn.disabled)return;
+      btn.disabled=true; btn.setAttribute('aria-busy','true');
+      setCloud(canCloud()?'syncing':'local');
       try{await persist(); toast(cloudState==='synced'?'Cloud backup is up to date':cloudState==='error'?'Cloud sync failed — saved locally':'Saved locally')}
       catch(err){toast('Save failed: '+err.message)}
-      finally{btn.disabled=false}
+      finally{btn.disabled=false;btn.removeAttribute('aria-busy')}
     };
     host.querySelector('#stExport').onclick=exportBackup;
     const impInput=host.querySelector('#stImportFile');
@@ -989,6 +1099,7 @@
 
   /* ---------- OPEN / CLOSE ---------- */
   async function openVault(){
+    const seq=++openSeq;
     modal.hidden=false; document.body.style.overflow='hidden';
     applyTheme(); updateThemeButtons();
     if(!window.crypto?.subtle||!window.crypto?.getRandomValues){
@@ -996,17 +1107,26 @@
       return;
     }
     if(read()){cloudState=canCloud()?'idle':'local';showUnlock();return}
-    body.innerHTML=`<div class="vt-auth"><div class="vt-auth-card vt-center"><span class="vt-spin big"></span><h2>Checking cloud backup…</h2><p>Looking for an encrypted vault linked to your account.</p></div></div>`;
+    if(!canCloud()){cloudState='local';showSetup();return}
+    body.innerHTML=authShell(authSkeleton(),'vt-auth-skel');
+    bindAuthTheme();
+    const card=body.querySelector('.vt-auth-card'); if(card)card.setAttribute('aria-busy','true');
     try{
-      const backup=await cloudLoad();
+      const backup=await new Promise((resolve,reject)=>{
+        const timer=setTimeout(()=>reject(new Error('Cloud request timed out')),7000);
+        cloudLoad().then(v=>{clearTimeout(timer);resolve(v)},e=>{clearTimeout(timer);reject(e)});
+      });
+      if(seq!==openSeq||modal.hidden)return;
       if(backup){cloudState='synced';showUnlock(backup)}
-      else{cloudState=canCloud()?'idle':'local';showSetup()}
+      else{cloudState='idle';showSetup()}
     }catch(_){
+      if(seq!==openSeq||modal.hidden)return;
       cloudState='local'; showSetup();
-      if(canCloud())setTimeout(()=>toast('Cloud backup unavailable — you can still create a local vault'),120);
+      setTimeout(()=>toast('Cloud backup unavailable — you can still create a local vault'),120);
     }
   }
   function closeVaultFull(){
+    ++openSeq;
     clearTimeout(idleTimer); clearReveals();
     key=null; notes=[]; passwords=[]; createdAt=null; section='home'; editing=null; cloudState='idle';
     noteSearch=''; passSearch=''; noteFilter='all'; passFilter='all'; expanded.clear();
@@ -1052,11 +1172,8 @@
     const t=e.changedTouches[0], dx=t.clientX-start.x, dy=t.clientY-start.y;
     if(start.x>28||dx<85||Math.abs(dy)>=75)return;
     if(!key){closeVaultFull();return}
-    if(section!=='home'){
-      goSection('home');
-      const host=body.querySelector('#vaultSection');
-      if(host){host.classList.remove('vt-edge-back');void host.offsetWidth;host.classList.add('vt-edge-back')}
-    }else{lock();closeVaultFull()}
+    if(section!=='home')goSection('home');
+    else{lock();closeVaultFull()}
   },{passive:true});
 
 })();
