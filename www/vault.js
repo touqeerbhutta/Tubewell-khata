@@ -168,6 +168,89 @@
   };
   const fmtTime=iso=>{const d=new Date(iso);if(isNaN(d.getTime()))return '';try{return d.toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch(_){return d.toLocaleString()}};
 
+  /* ---------- brand logos for saved logins ---------- */
+  const btxt=(t,size=10,weight=800,y=0,extra='')=>`<text x="12" y="${y||(12+size*0.35)}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="${weight}" font-size="${size}" fill="currentColor" letter-spacing="-.3"${extra}>${t}</text>`;
+  const mkBrand=(id,name,match,bg,glyph,o={})=>({id,name,match,bg,glyph,fg:o.fg||'#fff',lt:!!o.lt,dk:!!o.dk});
+  const BRANDS=[
+    mkBrand('gmail','Gmail',['gmail','googlemail','mail.google'],'#ffffff','<g fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 18.6V7.2" stroke="#4285F4"/><path d="M4.6 7.2 12 13" stroke="#EA4335"/><path d="M19.4 7.2 12 13" stroke="#FBBC04"/><path d="M19.4 18.6V7.2" stroke="#34A853"/></g>',{lt:true}),
+    mkBrand('youtube','YouTube',['youtube','youtu.be'],'#FF0000','<path d="M9.8 8.1 16.6 12l-6.8 3.9Z" fill="#fff"/>'),
+    mkBrand('gemini','Gemini',['gemini'],'linear-gradient(135deg,#4285F4,#9B72CB 55%,#D96570)','<path d="M12 4c.6 4.3 2.7 6.4 7 7-4.3.6-6.4 2.7-7 7-.6-4.3-2.7-6.4-7-7 4.3-.6 6.4-2.7 7-7Z" fill="#fff"/>'),
+    mkBrand('google','Google',['google','google workspace','g suite','gsuite','google drive','google docs'],'#ffffff','<g fill="none" stroke-width="3.1"><path d="M16 5.07A8 8 0 0 1 20 12h-7.7" stroke="#4285F4"/><path d="M5.87 6.86A8 8 0 0 1 16 5.07" stroke="#EA4335"/><path d="M6.34 17.66A8 8 0 0 1 5.87 6.86" stroke="#FBBC05"/><path d="M17.66 17.66A8 8 0 0 1 6.34 17.66" stroke="#34A853"/></g>',{lt:true}),
+    mkBrand('outlook','Outlook',['outlook','hotmail','live.com','msn'],'#0F6CBD','<path d="M4.5 8.2 12 13.1l7.5-4.9v7.7h-15V8.2Z" fill="#fff"/><path d="M4.5 8.2 12 13.1l7.5-4.9" fill="none" stroke="#0F6CBD" stroke-width="1.4" stroke-linejoin="round"/>'),
+    mkBrand('microsoft','Microsoft',['microsoft','office 365','office.com','onedrive','skype'],'#ffffff','<rect x="5.6" y="5.6" width="6" height="6" fill="#F25022"/><rect x="12.4" y="5.6" width="6" height="6" fill="#7FBA00"/><rect x="5.6" y="12.4" width="6" height="6" fill="#00A4EF"/><rect x="12.4" y="12.4" width="6" height="6" fill="#FFB900"/>',{lt:true}),
+    mkBrand('facebook','Facebook',['facebook','fb.com','fb'],'#1877F2','<path d="M13.6 20v-6.1h2.1l.3-2.5h-2.4V9.8c0-.7.2-1.2 1.2-1.2h1.3V6.4c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.9v2.5H11V20h2.6Z" fill="#fff"/>'),
+    mkBrand('instagram','Instagram',['instagram','insta','ig'],'radial-gradient(circle at 28% 106%,#fdf497 0%,#fdf497 5%,#fd5949 45%,#d6249f 60%,#285AEB 90%)','<g fill="none" stroke="#fff" stroke-width="1.9"><rect x="5.4" y="5.4" width="13.2" height="13.2" rx="4"/><circle cx="12" cy="12" r="3.2"/></g><circle cx="16.5" cy="7.5" r="1" fill="#fff"/>'),
+    mkBrand('whatsapp','WhatsApp',['whatsapp','wa.me'],'#25D366','<path d="M12 4.2a7.7 7.7 0 0 0-6.5 11.8l-1 3.6 3.7-.9A7.7 7.7 0 1 0 12 4.2Z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8.5c-.3.6-.5 1.3-.2 2.2.5 1.6 1.8 3.2 3.5 4.1 1 .5 2 .6 2.6.3.4-.2.9-.7 1.1-1.1l-2-1.2c-.3.3-.6.5-1 .4-1-.3-2-1.1-2.6-2.1-.2-.4-.1-.8.1-1.2L9 8.5Z" fill="#fff"/>'),
+    mkBrand('telegram','Telegram',['telegram','t.me','telegram web'],'#229ED9','<path d="M20.2 4.6 3.8 10.9c-.9.3-.9 1.5 0 1.8l4.1 1.3 1.5 4.9c.2.7 1.1.9 1.6.4l2.2-2.1 4 2.9c.6.5 1.5.1 1.7-.7l2.1-13c.2-.9-.7-1.6-1.5-1.2Z" fill="#fff"/><path d="m8.3 14 9.1-6.7-7.1 7.2-.3 3.1-1.7-3.6Z" fill="#229ED9"/>'),
+    mkBrand('x','X',['twitter','x.com','x'],'#000000','<path d="M5.2 5h3.5l3.7 4.9L16.6 5h2.1l-5.4 6.2L19.2 19h-3.5l-4-5.4L7.1 19H5l5.9-6.8L5.2 5Z" fill="#fff"/>',{dk:true}),
+    mkBrand('tiktok','TikTok',['tiktok','tik tok'],'#000000','<g><path d="M14.5 4.5c.4 2.3 1.9 3.7 4.1 3.9v2.7c-1.5.1-2.9-.4-4.1-1.3v5.3a4.9 4.9 0 1 1-4.2-4.9v2.8a2.2 2.2 0 1 0 1.5 2.1V4.5h2.7Z" fill="#25F4EE" transform="translate(-.55 -.25)"/><path d="M14.5 4.5c.4 2.3 1.9 3.7 4.1 3.9v2.7c-1.5.1-2.9-.4-4.1-1.3v5.3a4.9 4.9 0 1 1-4.2-4.9v2.8a2.2 2.2 0 1 0 1.5 2.1V4.5h2.7Z" fill="#FE2C55" transform="translate(.55 .25)"/><path d="M14.5 4.5c.4 2.3 1.9 3.7 4.1 3.9v2.7c-1.5.1-2.9-.4-4.1-1.3v5.3a4.9 4.9 0 1 1-4.2-4.9v2.8a2.2 2.2 0 1 0 1.5 2.1V4.5h2.7Z" fill="#fff"/></g>',{dk:true}),
+    mkBrand('snapchat','Snapchat',['snapchat','snap'],'#FFFC00','<path d="M12 5.3c-2.5 0-3.7 1.7-3.7 3.9 0 .9.2 1.6.2 1.9-.1.2-.6.6-1.6.8-.3.1-.5.4-.3.8.2.4 1.1.7 1.8.9.2.1.2.4.1.8-.3.9-.9 1.7-1.9 2.2-.3.1-.3.5 0 .6.6.2 1.3.2 1.9.1.2 0 .4.3.5.6.2.6.6.9 1.3.9.5 0 .9-.2 1.6-.2s1.1.2 1.6.2c.7 0 1.1-.3 1.3-.9.1-.3.3-.6.5-.6.6.1 1.3.1 1.9-.1.3-.1.3-.5 0-.6-1-.5-1.6-1.3-1.9-2.2-.1-.4-.1-.7.1-.8.7-.2 1.6-.5 1.8-.9.2-.4 0-.7-.3-.8-1-.2-1.5-.6-1.6-.8 0-.3.2-1 .2-1.9 0-2.2-1.2-3.9-3.7-3.9Z" fill="#fff" stroke="#1a1a1a" stroke-width="1.1" stroke-linejoin="round"/>',{fg:'#1a1a1a'}),
+    mkBrand('linkedin','LinkedIn',['linkedin'],'#0A66C2',btxt('in',11,800,16.1)),
+    mkBrand('github','GitHub',['github'],'#24292f','<path d="M12 3.5a8.5 8.5 0 0 0-2.7 16.6c.4.1.6-.2.6-.4v-1.6c-2.4.5-2.9-1.1-2.9-1.1-.4-1-1-1.3-1-1.3-.8-.5.1-.5.1-.5.9.1 1.4.9 1.4.9.8 1.4 2.1 1 2.6.8.1-.6.3-1 .6-1.2-1.9-.2-3.9-1-3.9-4.3 0-.9.3-1.7.9-2.3-.1-.2-.4-1.1.1-2.3 0 0 .7-.2 2.4.9a8.3 8.3 0 0 1 4.3 0c1.6-1.1 2.4-.9 2.4-.9.5 1.2.2 2.1.1 2.3.5.6.9 1.4.9 2.3 0 3.3-2 4.1-3.9 4.3.3.3.6.8.6 1.6v2.3c0 .2.2.5.6.4A8.5 8.5 0 0 0 12 3.5Z" fill="#fff"/>',{dk:true}),
+    mkBrand('discord','Discord',['discord'],'#5865F2','<path d="M8.3 7.2c1.1-.6 2.4-.9 3.7-.9s2.6.3 3.7.9l1.8 1c1 1.5 1.6 3.4 1.7 5.6-.9 1.2-2.2 2.1-3.8 2.8l-.8-1.4c.5-.2 1-.5 1.4-.9-2.4 1-5 1-7.4 0 .4.4.9.7 1.4.9l-.8 1.4c-1.6-.7-2.9-1.6-3.8-2.8.1-2.2.7-4.1 1.7-5.6l1-.7Z" fill="#fff"/><circle cx="9.6" cy="12.3" r="1.2" fill="#5865F2"/><circle cx="14.4" cy="12.3" r="1.2" fill="#5865F2"/>'),
+    mkBrand('apple','Apple',['apple','icloud','apple id','app store'],'#111111','<path d="M16.4 12.7c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-1.1 2.8-2.2.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.7-3.9ZM14.3 5.9c.6-.8 1-1.8.9-2.9-.9 0-2 .6-2.6 1.4-.6.7-1.1 1.8-.9 2.8 1 .1 1.9-.5 2.6-1.3Z" fill="#fff"/>',{dk:true}),
+    mkBrand('amazon','Amazon',['amazon','amazon web services','aws','prime video','audible'],'#232F3E',btxt('a',15,800,16.2)+'<path d="M7.2 17.6c2.9 1.7 6.4 1.9 9.2.5" fill="none" stroke="#FF9900" stroke-width="1.7" stroke-linecap="round"/>'),
+    mkBrand('netflix','Netflix',['netflix'],'#141414','<path d="M7.8 4.5H10.6V19.5H7.8zM13.4 4.5H16.2V19.5H13.4z" fill="#B1060F"/><path d="M7.8 4.5H10.6L16.2 19.5H13.4z" fill="#E50914"/>',{dk:true}),
+    mkBrand('spotify','Spotify',['spotify'],'#1DB954','<g fill="none" stroke="#121212" stroke-linecap="round"><path d="M7.2 9.6c3.3-1 6.9-.6 9.7 1.1" stroke-width="1.9"/><path d="M7.8 12.4c2.7-.7 5.5-.3 7.7 1" stroke-width="1.6"/><path d="M8.4 15c2-.5 4.1-.2 5.7.7" stroke-width="1.3"/></g>'),
+    mkBrand('paypal','PayPal',['paypal'],'#003087','<path d="M7.6 19 10 5.4h4.5c2.7 0 4.2 1.5 3.6 4-.6 2.8-2.7 4.4-5.6 4.4h-1.8L10 19H7.6Z" fill="#fff"/><path d="M11.4 19 12 15.2h1.8c2.5 0 4.3-1.3 4.9-3.6.2.8.1 1.7-.3 2.5-.8 1.8-2.6 2.8-4.9 2.8h-1.2L12 19h-.6Z" fill="#009CDE"/>'),
+    mkBrand('steam','Steam',['steam','steamcommunity'],'linear-gradient(135deg,#1b2838,#2a475e)','<circle cx="14.6" cy="8.7" r="3.2" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="14.6" cy="8.7" r="1" fill="#fff"/><path d="M11.8 10.2 6 13.2" stroke="#fff" stroke-width="1.8"/><circle cx="5.1" cy="13.7" r="1.9" fill="#fff"/>'),
+    mkBrand('reddit','Reddit',['reddit'],'#FF4500','<circle cx="12" cy="13.1" r="5.8" fill="#fff"/><circle cx="9.8" cy="12.5" r="1.1" fill="#FF4500"/><circle cx="14.2" cy="12.5" r="1.1" fill="#FF4500"/><path d="M9.6 15c1.5 1 3.3 1 4.8 0" fill="none" stroke="#FF4500" stroke-width="1.1" stroke-linecap="round"/><path d="m12 7.4 1-3 2.2.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/><circle cx="15.6" cy="4.9" r="1" fill="#fff"/>'),
+    mkBrand('pinterest','Pinterest',['pinterest'],'#E60023','<path d="M12 4.8c-3.7 0-5.8 2.5-5.8 5.2 0 1.3.5 2.4 1.5 2.8.2.1.4 0 .5-.2l.2-.8c.1-.2 0-.4-.1-.5-.4-.5-.7-1.1-.7-1.9 0-2 1.5-3.7 4-3.7 2.2 0 3.6 1.4 3.6 3.3 0 2.3-1 4.2-2.5 4.2-.8 0-1.4-.7-1.2-1.5.2-1 .7-2.1.7-2.8 0-.6-.3-1.1-1-1.1-.9 0-1.6.9-1.6 2.1 0 .8.3 1.3.3 1.3l-1.1 4.7c-.3 1.3 0 3 0 3.1 0 .1.2.2.3.1.1-.2 1.4-1.8 1.8-3.4l.7-2.5c.3.7 1.3 1.3 2.4 1.3 3.1 0 5.2-2.9 5.2-6.1 0-2.6-2.2-5.2-5.7-5.2Z" fill="#fff"/>'),
+    mkBrand('twitch','Twitch',['twitch'],'#9146FF','<path d="M6.2 4.4h12.6v9.4l-3.5 3.5h-2.6L10.4 19.6H8.7v-2.3H5.4V6.2l.8-1.8Zm1.7 2.1v9.9h2.7v1.8l1.8-1.8h3.1l1.6-1.7V6.5H7.9Z" fill="#fff"/><path d="M11.2 9.2v3.3M14.7 9.2v3.3" stroke="#9146FF" stroke-width="1.5" stroke-linecap="round"/>'),
+    mkBrand('zoom','Zoom',['zoom','zoom.us'],'#2D8CFF','<rect x="5" y="8.4" width="9.6" height="7.2" rx="1.8" fill="#fff"/><path d="m15.4 11 3.6-2.2v6.4l-3.6-2.2v-2Z" fill="#fff"/>'),
+    mkBrand('dropbox','Dropbox',['dropbox'],'#0061FF','<path d="M12 5 7 8.2l5 3.2 5-3.2L12 5ZM7 14.2l5 3.2v-3.1l-2.7-1.7L7 14.2ZM17 14.2l-2.3-1.6L12 14.3v3.1l5-3.2ZM12 13.2l2.9-1.9-2.9-1.8-2.9 1.8L12 13.2Z" fill="#fff"/>'),
+    mkBrand('chatgpt','ChatGPT',['chatgpt','chat gpt','openai'],'#10A37F','<g fill="none" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"><path d="M12 5.2c1.8 0 3.2 1.1 3.7 2.6 1.5.3 2.7 1.6 2.7 3.2 0 1.1-.5 2-1.4 2.6.2 1.7-.9 3.4-2.6 3.8-1 .3-2 .1-2.8-.5-1.2.9-2.9.9-4-.1-.8-.7-1.2-1.7-1.1-2.7-1.3-.6-2.1-1.9-2.1-3.3 0-1.5.9-2.8 2.3-3.3.2-1.6 1.5-2.9 3.1-3.1.8-.1 1.6.1 2.2.8Z"/><path d="M12 8.4v3.8m3.3-1.9L12 12.2m0 0-3.3-1.9m3.3 5.6v-3.7"/></g>'),
+    mkBrand('canva','Canva',['canva'],'linear-gradient(135deg,#00C4CC,#7D2AE8)',btxt('C',14,800,17,' font-style="italic"')),
+    mkBrand('uber','Uber',['uber','uber eats'],'#000000',btxt('U',13,800,16.5),{dk:true}),
+    mkBrand('playstation','PlayStation',['playstation','psn'],'#003791',btxt('PS',9.5,800,15.3)),
+    mkBrand('xbox','Xbox',['xbox','xbox live'],'#107C10','<circle cx="12" cy="12" r="7.8" fill="#fff"/><path d="M8.4 7.6c2.4 1.7 4.9 4.4 6 7.4M15.6 7.6c-2.4 1.7-4.9 4.4-6 7.4" fill="none" stroke="#107C10" stroke-width="1.9" stroke-linecap="round"/>'),
+    mkBrand('figma','Figma',['figma'],'#1E1E1E','<g><path d="M9.5 4.5h2.5v5H9.5a2.5 2.5 0 0 1 0-5Z" fill="#F24E1E"/><path d="M12 4.5h2.5a2.5 2.5 0 0 1 0 5H12v-5Z" fill="#FF7262"/><path d="M9.5 9.5H12v5H9.5a2.5 2.5 0 0 1 0-5Z" fill="#A259FF"/><circle cx="14.5" cy="12" r="2.5" fill="#1ABCFE"/><path d="M9.5 14.5H12v2.3a2.5 2.5 0 1 1-2.5-2.3Z" fill="#0ACF83"/></g>',{dk:true}),
+    mkBrand('yahoo','Yahoo',['yahoo','ymail'],'#5F01D1',btxt('y!',11.5,900,16.2)),
+    mkBrand('proton','Proton',['proton','protonmail','proton.me'],'#6D4AFF',btxt('P',13,800,16.8)),
+  ];
+  const escRe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  BRANDS.forEach(b=>{b.re=new RegExp('(?:^|[^a-z0-9])(?:'+b.match.map(escRe).join('|')+')(?:$|[^a-z0-9])')});
+  const foldBrand=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  const brandFor=p=>{
+    const site=foldBrand(p.site), email=foldBrand(p.username);
+    const at=email.indexOf('@'), userDomain=at>=0?email.slice(at+1):'';
+    const hit=text=>text?BRANDS.find(b=>b.re.test(text)):null;
+    const domainBrand=hit(userDomain);
+    if(domainBrand&&domainBrand.id==='gmail')return domainBrand;
+    return hit(site)||domainBrand;
+  };
+  const domainOf=p=>{
+    const extract=s=>{
+      let t=foldBrand(s).replace(/^[a-z][a-z0-9+.-]*:\/\//,'').replace(/^www\./,'');
+      const m=t.match(/^([a-z0-9-]+(?:\.[a-z0-9-]+)+)(?:[/?#:\s]|$)/);
+      return m?m[1]:'';
+    };
+    const em=foldBrand(p.username).match(/@([a-z0-9-]+(?:\.[a-z0-9-]+)+)/);
+    return extract(p.site)||(em?em[1]:'');
+  };
+  const hueFor=s=>{let h=0;const t=String(s||'?');for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return h};
+  const brandAvatar=(p,cls='')=>{
+    const brand=brandFor(p);
+    if(brand){
+      const k='vt-avatar vt-brand'+(brand.lt?' lt':'')+(brand.dk?' dk':'')+(cls?' '+cls:'');
+      return `<span class="${k}" data-brand="${brand.id}" style="background:${brand.bg};color:${brand.fg}" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true">${brand.glyph}</svg></span>`;
+    }
+    const raw=String(p.site||''), letter=esc((raw.trim().charAt(0)||'?').toUpperCase());
+    const hue=hueFor(raw||p.username);
+    const grad=`linear-gradient(145deg,hsl(${hue} 60% 48%),hsl(${(hue+42)%360} 58% 36%))`;
+    if(cls)cls=' '+cls;
+    const domain=domainOf(p);
+    if(domain){
+      const src='https://www.google.com/s2/favicons?domain='+encodeURIComponent(domain)+'&sz=128';
+      return `<span class="vt-avatar vt-brand vt-avatar-remote${cls}" data-brand="remote" style="background:${grad}" aria-hidden="true"><span class="vt-avatar-letter">${letter}</span><img src="${esc(src)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"></span>`;
+    }
+    return `<span class="vt-avatar vt-brand${cls}" data-brand="letter" style="background:${grad}" aria-hidden="true">${letter}</span>`;
+  };
+  const brandPreviewHTML=(site,username)=>{
+    if(!foldBrand(site)&&!foldBrand(username))return `<span class="vt-avatar vt-brand vt-avatar-empty" aria-hidden="true">${icon('key')}</span>`;
+    return brandAvatar({site,username});
+  };
+
   const normalizeData=data=>{
     const now=new Date().toISOString();
     const srcNotes=Array.isArray(data?.notes)?data.notes:[];
@@ -720,7 +803,7 @@
     const p=editing&&editing.id?passwords.find(x=>x.id===editing.id):null;
     const d=editing&&editing.draft?editing.draft:null;
     return `<div class="vt-form-card" id="passForm">
-      <div class="vt-form-head"><b>${p?'Edit login':'New login'}</b><small>${p?'Update the encrypted credentials':'Encrypted before it is saved'}</small></div>
+      <div class="vt-form-head vt-brand-head"><span class="vt-brand-preview" id="pBrandPreview">${brandPreviewHTML(d?d.site:(p?p.site:''),d?d.username:(p?p.username:''))}</span><div><b>${p?'Edit login':'New login'}</b><small>${p?'Update the encrypted credentials':'Encrypted before it is saved'}</small></div></div>
       <label class="vt-label" for="pSite">Service / Website</label>
       <input class="vt-input" id="pSite" maxlength="100" placeholder="e.g. Example.com" autocomplete="off" autocapitalize="words" value="${esc(d?d.site:(p?p.site:''))}">
       <label class="vt-label" for="pUser">Username / Email</label>
@@ -774,7 +857,7 @@
       const id=esc(p.id);
       return `<article class="vt-card vt-login">
         <div class="vt-login-head">
-          <span class="vt-avatar">${esc((p.site.trim().charAt(0)||'?').toUpperCase())}</span>
+          ${brandAvatar(p)}
           <div class="vt-login-title"><b>${esc(p.site||'Account')}</b><small>${esc(p.username||'No username saved')}</small></div>
           <button type="button" class="vt-star ${p.fav?'on':''}" data-pass-fav="${id}" aria-label="${p.fav?'Remove from favorites':'Add to favorites'}">${icon('star')}</button>
         </div>
@@ -895,6 +978,9 @@
       const eyeBtn=form.querySelector('#pSecretEye'), strengthEl=form.querySelector('#pStrength');
       const syncStrength=()=>updateBars(strengthEl,strength(secretEl.value));
       syncStrength();
+      const brandPrev=form.querySelector('#pBrandPreview');
+      const syncBrand=()=>{if(brandPrev)brandPrev.innerHTML=brandPreviewHTML(siteEl.value,userEl.value)};
+      siteEl.oninput=syncBrand; userEl.oninput=syncBrand;
       secretEl.oninput=syncStrength;
       eyeBtn.onclick=()=>{const show=secretEl.type==='password';secretEl.type=show?'text':'password';eyeBtn.innerHTML=icon(show?'eyeOff':'eye');eyeBtn.setAttribute('aria-label',show?'Hide password':'Show password')};
       form.querySelector('#pGen').onclick=()=>{
