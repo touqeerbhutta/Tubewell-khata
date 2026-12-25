@@ -1188,7 +1188,7 @@ function liveTick(){
       txt=k==='hero'?_nf.format(Math.round(base+add)):durShort(base+add);
     }else{
       const el=now-(+n.dataset.s), base=+n.dataset.base||0, mo=lvMoney(el,+n.dataset.r);
-      txt=k==='t'?durClock(el):k==='m'?rs(mo):k==='tp'?dur(base+Math.max(0,el))+' pani':k==='bq'?_nf.format(Math.round(base+mo)):k==='tm'||k==='hb'||k==='m'?rs(base+mo):k==='bt'?dur(base+Math.max(0,el))+' pani':k==='h'?'\u25CF Chal raha ha \u00b7 '+durShort(Math.max(0,el)):n.textContent;
+      txt=k==='t'?durClock(el):k==='m'?rs(mo):k==='tp'?dur(base+Math.max(0,el))+' pani':k==='bq'?_nf.format(Math.round(base+mo)):k==='tm'||k==='hb'||k==='m'?rs(base+mo):k==='bt'?dur(base+Math.max(0,el))+' pani baqi':k==='h'?'\u25CF Chal raha ha \u00b7 '+durShort(Math.max(0,el)):n.textContent;
     }
     if(n.textContent!==txt) n.textContent=txt;
   });
@@ -1936,6 +1936,7 @@ function pgChrome(){
   $('#ttl').textContent=view==='settings'?'Setting':'Tubewell Khata';
   const s=$('#sub'); if(s) s.classList.remove('off');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  if(typeof __faHead==='function') __faHead();
 }
 function pgReset(){
   pgTok++;
