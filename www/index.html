@@ -2879,10 +2879,20 @@ rSettings=function(){
   }
 };
 
+const _faPgReset=pgReset;
+pgReset=function(){
+  document.querySelectorAll('#app > .detail-bar').forEach(b=>b.remove());
+  _faPgReset();
+};
 const _faR=render;
 render=function(){
   _faR();
   __faHead();
+  const a=$('#app'); if(a){
+    const nb=a.querySelector('#pg2 .detail-bar');
+    a.querySelectorAll(':scope > .detail-bar').forEach(b=>b.remove());
+    if(nb) a.appendChild(nb);
+  }
 };
 </script>
 <script>
