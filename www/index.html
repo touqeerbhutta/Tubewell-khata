@@ -1790,12 +1790,14 @@ function otaRevealCard(){
   const v=otaInfo?String(otaInfo.version):'';
   if(!v||otaRevealedFor===v) return;
   otaRevealedFor=v;
-  const r=card.getBoundingClientRect();
-  const h=home.clientHeight||window.innerHeight||0;
-  if(r.bottom>h-8&&typeof card.scrollIntoView==='function'){
-    try{card.scrollIntoView({behavior:'smooth',block:'end'})}
-    catch(e){card.scrollIntoView(false)}
-  }
+  requestAnimationFrame(()=>{
+    const r=card.getBoundingClientRect();
+    const h=home.clientHeight||window.innerHeight||0;
+    if(r.bottom>h-8&&typeof card.scrollIntoView==='function'){
+      try{card.scrollIntoView({behavior:'smooth',block:'end'})}
+      catch(e){card.scrollIntoView(false)}
+    }
+  });
 }
 function otaSyncUi(){
   const card=document.getElementById('otaCard'); if(!card)return;
@@ -2084,9 +2086,15 @@ function otaOnHomeShown(){
   }
 }
 const otaInstallBtn=document.getElementById('otaInstall');
-if(otaInstallBtn) otaInstallBtn.onclick=otaInstallUpdate;
+if(otaInstallBtn) otaInstallBtn.onclick=e=>{e.stopPropagation();otaInstallUpdate()};
 const otaCheckBtn=document.getElementById('otaCheckBtn');
-if(otaCheckBtn) otaCheckBtn.onclick=()=>otaCheck(true);
+if(otaCheckBtn) otaCheckBtn.onclick=e=>{e.stopPropagation();otaCheck(true)};
+const otaCardEl=document.getElementById('otaCard');
+if(otaCardEl) otaCardEl.addEventListener('click',()=>{
+  const st=otaCardEl.dataset.state;
+  if(st==='ready') otaInstallUpdate();
+  else if(st==='error'||st==='offline') otaCheck(true);
+});
 
 setTimeout(()=>otaCheck(false),3500);
 setInterval(()=>{if(!document.hidden)otaCheck(false)},30*60000);

@@ -409,14 +409,17 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 #spaceHome button:focus-visible{outline:2px solid var(--cs-blue);outline-offset:2px}
 
 #spaceHome .cs-wrap{
+  flex:1 0 auto;
   width:100%;
   max-width:520px;
   min-height:100%;
+  height:auto;
   margin:0 auto;
   display:flex;
   flex-direction:column;
   gap:11px;
 }
+#spaceHome .cs-wrap > *{flex-shrink:0}
 
 /* Header */
 #spaceHome .cs-topbar{
@@ -745,6 +748,7 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
 /* Software Update Card */
 #spaceHome .ota-card{
   position:relative;
+  flex:none;
   overflow:hidden;
   padding:16px;
   border-radius:22px;
@@ -753,6 +757,10 @@ body.noblur .fab{background:linear-gradient(135deg,var(--a2),var(--a3h))!importa
     radial-gradient(ellipse 90% 120% at 100% 0%,var(--cs-blue-soft),transparent 64%),
     var(--cs-surf-1);
   box-shadow:var(--cs-shadow-card);
+}
+#spaceHome .ota-card[data-state="ready"]{
+  cursor:pointer;
+  border-color:rgba(48,209,88,.42);
 }
 #spaceHome .ota-card::before{
   content:"";
