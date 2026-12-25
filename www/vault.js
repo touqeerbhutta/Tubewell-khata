@@ -170,12 +170,12 @@
 
   /* ---------- brand logos for saved logins ---------- */
   const btxt=(t,size=10,weight=800,y=0,extra='')=>`<text x="12" y="${y||(12+size*0.35)}" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="${weight}" font-size="${size}" fill="currentColor" letter-spacing="-.3"${extra}>${t}</text>`;
-  const mkBrand=(id,name,match,bg,glyph,o={})=>({id,name,match,bg,glyph,fg:o.fg||'#fff',lt:!!o.lt,dk:!!o.dk});
+  const mkBrand=(id,name,match,bg,glyph,o={})=>({id,name,match,bg,glyph,fg:o.fg||'#fff',lt:!!o.lt,dk:!!o.dk,vb:o.vb||'0 0 24 24'});
   const BRANDS=[
-    mkBrand('gmail','Gmail',['gmail','googlemail','mail.google'],'#ffffff','<g fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 18.6V7.2" stroke="#4285F4"/><path d="M4.6 7.2 12 13" stroke="#EA4335"/><path d="M19.4 7.2 12 13" stroke="#FBBC04"/><path d="M19.4 18.6V7.2" stroke="#34A853"/></g>',{lt:true}),
+    mkBrand('gmail','Gmail',['gmail','googlemail','mail.google'],'#ffffff','<path fill="#4285F4" d="M58.18 192.05V93.14L27.51 65.08 0 49.5v125.1c0 9.65 7.82 17.45 17.45 17.45h40.73Z"/><path fill="#34A853" d="M197.82 192.05h40.73c9.65 0 17.45-7.83 17.45-17.46V49.5l-31.15 17.84-27.03 25.8v98.91Z"/><path fill="#EA4335" d="m58.18 93.14-4.17-38.65 4.17-36.99L128 69.87l69.82-52.37 4.67 35-4.67 40.64L128 145.5z"/><path fill="#FBBC04" d="M197.82 17.5v75.64L256 49.5V26.23c0-21.58-24.64-33.89-41.89-20.94l-16.29 12.21Z"/><path fill="#C5221F" d="m0 49.5 26.76 20.07 31.42 23.57V17.5L41.89 5.29C24.61-7.66 0 4.65 0 26.23V49.5Z"/>',{lt:true,vb:'0 0 256 193'}),
     mkBrand('youtube','YouTube',['youtube','youtu.be'],'#FF0000','<path d="M9.8 8.1 16.6 12l-6.8 3.9Z" fill="#fff"/>'),
     mkBrand('gemini','Gemini',['gemini'],'linear-gradient(135deg,#4285F4,#9B72CB 55%,#D96570)','<path d="M12 4c.6 4.3 2.7 6.4 7 7-4.3.6-6.4 2.7-7 7-.6-4.3-2.7-6.4-7-7 4.3-.6 6.4-2.7 7-7Z" fill="#fff"/>'),
-    mkBrand('google','Google',['google','google workspace','g suite','gsuite','google drive','google docs'],'#ffffff','<g fill="none" stroke-width="3.1"><path d="M16 5.07A8 8 0 0 1 20 12h-7.7" stroke="#4285F4"/><path d="M5.87 6.86A8 8 0 0 1 16 5.07" stroke="#EA4335"/><path d="M6.34 17.66A8 8 0 0 1 5.87 6.86" stroke="#FBBC05"/><path d="M17.66 17.66A8 8 0 0 1 6.34 17.66" stroke="#34A853"/></g>',{lt:true}),
+    mkBrand('google','Google',['google','google workspace','g suite','gsuite','google drive','google docs','google play'],'#ffffff','<path fill="#4285F4" d="M21.35 11.1H12v3.8h5.35c-.23 1.2-.93 2.26-1.98 2.95v2.45h3.2c1.88-1.73 2.96-4.28 2.96-7.3 0-.65-.06-1.3-.18-1.9z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.2-2.45c-.9.6-2.04.95-3.42.95-2.6 0-4.8-1.76-5.6-4.12H3.1v2.52C4.75 19.9 8.1 22 12 22z"/><path fill="#FBBC05" d="M6.4 13.96c-.2-.6-.32-1.25-.32-1.96s.12-1.36.32-1.96V7.52H3.1C2.4 8.9 2 10.4 2 12s.4 3.1 1.1 4.48l3.3-2.52z"/><path fill="#EA4335" d="M12 5.9c1.47 0 2.8.5 3.83 1.5l2.87-2.87C16.95 2.9 14.7 2 12 2 8.1 2 4.75 4.1 3.1 7.52l3.3 2.52C7.2 7.66 9.4 5.9 12 5.9z"/>',{lt:true}),
     mkBrand('outlook','Outlook',['outlook','hotmail','live.com','msn'],'#0F6CBD','<path d="M4.5 8.2 12 13.1l7.5-4.9v7.7h-15V8.2Z" fill="#fff"/><path d="M4.5 8.2 12 13.1l7.5-4.9" fill="none" stroke="#0F6CBD" stroke-width="1.4" stroke-linejoin="round"/>'),
     mkBrand('microsoft','Microsoft',['microsoft','office 365','office.com','onedrive','skype'],'#ffffff','<rect x="5.6" y="5.6" width="6" height="6" fill="#F25022"/><rect x="12.4" y="5.6" width="6" height="6" fill="#7FBA00"/><rect x="5.6" y="12.4" width="6" height="6" fill="#00A4EF"/><rect x="12.4" y="12.4" width="6" height="6" fill="#FFB900"/>',{lt:true}),
     mkBrand('facebook','Facebook',['facebook','fb.com','fb'],'#1877F2','<path d="M13.6 20v-6.1h2.1l.3-2.5h-2.4V9.8c0-.7.2-1.2 1.2-1.2h1.3V6.4c-.2 0-1-.1-1.9-.1-1.9 0-3.2 1.2-3.2 3.3v1.8H8.9v2.5H11V20h2.6Z" fill="#fff"/>'),
@@ -233,7 +233,7 @@
     const brand=brandFor(p);
     if(brand){
       const k='vt-avatar vt-brand'+(brand.lt?' lt':'')+(brand.dk?' dk':'')+(cls?' '+cls:'');
-      return `<span class="${k}" data-brand="${brand.id}" style="background:${brand.bg};color:${brand.fg}" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true">${brand.glyph}</svg></span>`;
+      return `<span class="${k}" data-brand="${brand.id}" style="background:${brand.bg};color:${brand.fg}" aria-hidden="true"><svg viewBox="${brand.vb}" aria-hidden="true">${brand.glyph}</svg></span>`;
     }
     const raw=String(p.site||''), letter=esc((raw.trim().charAt(0)||'?').toUpperCase());
     const hue=hueFor(raw||p.username);
@@ -562,7 +562,7 @@
     const audit=auditSummary();
     const recent=[
       ...notes.map(n=>({type:'notes',id:n.id,title:n.title||'Untitled',sub:n.text||'',date:n.updatedAt||n.date,ic:'notes'})),
-      ...passwords.map(p=>({type:'passwords',id:p.id,title:p.site||'Account',sub:p.username||'Saved login',date:p.updatedAt||p.date,ic:'key'}))
+      ...passwords.map(p=>({type:'passwords',id:p.id,title:p.site||'Account',sub:p.username||'Saved login',date:p.updatedAt||p.date,login:p}))
     ].sort((a,b)=>new Date(b.date||0)-new Date(a.date||0)).slice(0,4);
 
     const auditBlock=audit.total===0
@@ -602,7 +602,7 @@
         ? `<div class="vt-group-label">Recent</div>
           <div class="vt-list vt-recent">${recent.map(r=>`
             <button type="button" class="vt-row recent" data-recent="${r.type}">
-              <span class="vt-row-ico soft">${I[r.ic]}</span>
+              ${r.login?brandAvatar(r.login,'vt-avatar-row'):`<span class="vt-row-ico accent">${icon('notes')}</span>`}
               <div class="vt-row-main"><span>${esc(r.title)}</span><small>${esc(String(r.sub).slice(0,60))}</small></div>
               <small class="vt-row-date">${fmtDate(r.date)}</small>
               <span class="vt-chev">${icon('chevron')}</span>
