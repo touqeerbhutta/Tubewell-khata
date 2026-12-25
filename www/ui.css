@@ -1502,3 +1502,373 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
 @media(prefers-reduced-motion:reduce){
   #app .live-pill i,#app .run-info .live-dot,#app .hs-ic.live-dot::before{animation:none!important}
 }
+
+/* ==========================================================================
+   GLASSY LOGIN V1 — Blush Rose Frosted Glass + Floating Labels + Morph Button
+   Scoped strictly to #auth so Cloud Space, Tubewell Khata & Vaults stay untouched.
+   ========================================================================== */
+#auth[hidden]{display:none!important}
+#auth{
+  position:fixed!important;
+  inset:0!important;
+  z-index:950!important;
+  min-height:100vh!important;
+  min-height:100dvh!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  padding:calc(20px + env(safe-area-inset-top)) 20px calc(20px + env(safe-area-inset-bottom))!important;
+  overflow:hidden!important;
+  background:linear-gradient(145deg,#fceef2 0%,#f5cdd9 46%,#e8a2b9 100%)!important;
+  color:#241118!important;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Inter",system-ui,sans-serif!important;
+  color-scheme:light;
+}
+#auth::before,#auth::after{display:none!important}
+
+/* Ambient 3D glossy floating spheres */
+#auth .gl-bg{
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  z-index:0;
+}
+#auth .gl-orb{
+  position:absolute;
+  border-radius:50%;
+  background:
+    radial-gradient(circle at 30% 24%,rgba(255,255,255,.92) 0%,rgba(255,255,255,.28) 22%,rgba(218,122,155,.55) 62%,rgba(130,30,68,.55) 100%);
+  box-shadow:
+    0 24px 55px rgba(122,25,62,.28),
+    inset 0 -10px 24px rgba(120,24,60,.25),
+    inset 0 6px 14px rgba(255,255,255,.65);
+  animation:glFloat 9s ease-in-out infinite alternate;
+}
+#auth .gl-orb-1{width:170px;height:170px;top:-28px;left:-42px;animation-duration:10s}
+#auth .gl-orb-2{width:118px;height:118px;top:9%;right:-26px;animation-delay:-2s;animation-duration:8.5s}
+#auth .gl-orb-3{width:146px;height:146px;bottom:-32px;right:-34px;animation-delay:-4s;animation-duration:11s}
+#auth .gl-orb-4{width:76px;height:76px;bottom:14%;left:-16px;opacity:.92;animation-delay:-1s;animation-duration:7.5s}
+#auth .gl-orb-5{
+  width:240px;height:240px;top:24%;left:50%;transform:translateX(-50%);
+  background:radial-gradient(circle,rgba(255,255,255,.65),rgba(232,126,162,.24) 60%,transparent 75%);
+  box-shadow:none;filter:blur(26px);opacity:.72;animation:none;
+}
+@keyframes glFloat{
+  from{transform:translate3d(0,0,0) scale(1)}
+  to{transform:translate3d(8px,-14px,0) scale(1.035)}
+}
+
+/* Frosted glass card */
+#auth .card.gl-card{
+  position:relative!important;
+  z-index:2!important;
+  width:100%!important;
+  max-width:356px!important;
+  margin:auto!important;
+  padding:28px 24px 24px!important;
+  border-radius:30px!important;
+  border:1.5px solid rgba(255,255,255,.68)!important;
+  background:linear-gradient(155deg,rgba(255,255,255,.58) 0%,rgba(255,255,255,.32) 100%)!important;
+  backdrop-filter:blur(26px) saturate(165%)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(165%)!important;
+  box-shadow:
+    0 24px 60px rgba(105,22,56,.22),
+    0 2px 10px rgba(255,255,255,.35),
+    inset 0 1px 0 rgba(255,255,255,.85)!important;
+  color:#241118!important;
+  overflow:hidden!important;
+  text-align:left!important;
+  animation:glCardIn .48s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes glCardIn{
+  from{opacity:0;transform:translateY(18px) scale(.96)}
+  to{opacity:1;transform:none}
+}
+#auth .card.gl-card.gl-shake{animation:glShake .36s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes glShake{
+  10%,90%{transform:translateX(-2px)}
+  20%,80%{transform:translateX(4px)}
+  30%,50%,70%{transform:translateX(-6px)}
+  40%,60%{transform:translateX(6px)}
+}
+
+#auth .gl-badge{
+  width:46px;
+  height:46px;
+  margin:0 0 18px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  color:#fff;
+  background:linear-gradient(145deg,#a31d4e,#640e2d);
+  box-shadow:0 10px 22px rgba(122,18,56,.34),inset 0 1px 0 rgba(255,255,255,.35);
+}
+#auth .gl-badge svg{width:23px;height:23px}
+
+#auth .gl-title{
+  margin:0!important;
+  font-size:27px!important;
+  font-weight:750!important;
+  letter-spacing:-.035em!important;
+  line-height:1.12!important;
+  color:#241118!important;
+}
+#auth .gl-sub{
+  margin:5px 0 22px;
+  font-size:13.5px;
+  font-weight:500;
+  color:#6c4c57;
+}
+
+/* Floating label fields */
+#auth .gl-field{
+  position:relative;
+  margin-bottom:13px;
+}
+#auth .gl-field input{
+  width:100%!important;
+  height:54px!important;
+  padding:20px 44px 6px 15px!important;
+  border-radius:14px!important;
+  border:1.5px solid rgba(255,255,255,.78)!important;
+  background:rgba(255,255,255,.68)!important;
+  color:#241118!important;
+  font-size:15px!important;
+  font-weight:550!important;
+  box-shadow:0 2px 10px rgba(110,28,58,.06),inset 0 1px 0 rgba(255,255,255,.9)!important;
+  outline:none!important;
+  transition:border-color .22s ease,background-color .22s ease,box-shadow .22s ease!important;
+}
+#auth .gl-field input:focus{
+  border-color:#9e1c4b!important;
+  background:rgba(255,255,255,.92)!important;
+  box-shadow:0 0 0 4px rgba(158,28,75,.14),0 6px 16px rgba(110,28,58,.1)!important;
+}
+#auth .gl-field label{
+  position:absolute!important;
+  left:15px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  margin:0!important;
+  padding:0!important;
+  font-size:14.5px!important;
+  font-weight:500!important;
+  letter-spacing:0!important;
+  text-transform:none!important;
+  color:#7e5d69!important;
+  pointer-events:none!important;
+  transform-origin:left center!important;
+  transition:top .2s cubic-bezier(.32,.72,0,1),font-size .2s cubic-bezier(.32,.72,0,1),color .2s ease,transform .2s cubic-bezier(.32,.72,0,1)!important;
+}
+#auth .gl-field input:focus + label,
+#auth .gl-field input:not(:placeholder-shown) + label,
+#auth .gl-field.filled label{
+  top:9px!important;
+  transform:translateY(0)!important;
+  font-size:10.5px!important;
+  font-weight:650!important;
+  color:#8f1b45!important;
+}
+
+#auth .gl-field-ic,
+#auth .gl-eye{
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%);
+  width:32px;
+  height:32px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:10px;
+  display:grid;
+  place-items:center;
+  background:transparent;
+  color:#7b5865;
+}
+#auth .gl-eye{cursor:pointer}
+#auth .gl-eye:active{transform:translateY(-50%) scale(.9)}
+#auth .gl-field-ic svg,
+#auth .gl-eye svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#auth .gl-eye .ic-shut{display:none}
+#auth .gl-eye.open .ic-open{display:none}
+#auth .gl-eye.open .ic-shut{display:block;color:#8f1b45}
+
+/* Password strength bar (3 crisp segments) */
+#auth .gl-meter{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:2px 2px 10px;
+}
+#auth .gl-meter i{
+  height:4px;
+  border-radius:99px;
+  background:rgba(120,40,70,.14);
+  overflow:hidden;
+  transition:background-color .28s ease,transform .28s cubic-bezier(.32,.72,0,1);
+}
+#auth .gl-meter[data-lvl="1"] i.on{background:#e5395a}
+#auth .gl-meter[data-lvl="2"] i.on{background:#f59e0b}
+#auth .gl-meter[data-lvl="3"] i.on{background:#22a046}
+
+#auth .gl-err{
+  min-height:0;
+  max-height:0;
+  overflow:hidden;
+  font-size:12.5px;
+  font-weight:600;
+  color:#b41638;
+  text-align:center;
+  opacity:0;
+  transition:opacity .2s ease,max-height .2s ease,margin .2s ease;
+}
+#auth .gl-err.on{max-height:48px;opacity:1;margin:0 0 10px}
+
+/* Morphing Sign-in button */
+#auth .gl-btn-wrap{display:flex;justify-content:center;margin-top:8px}
+#auth #bLogin.gl-submit{
+  position:relative!important;
+  width:100%!important;
+  height:50px!important;
+  margin:0!important;
+  padding:0 20px!important;
+  border:0!important;
+  border-radius:14px!important;
+  display:grid!important;
+  place-items:center!important;
+  background:linear-gradient(145deg,#a11b4b,#690f30)!important;
+  color:#fff!important;
+  font-size:15.5px!important;
+  font-weight:700!important;
+  letter-spacing:-.01em!important;
+  box-shadow:0 12px 26px rgba(122,18,56,.34),inset 0 1px 0 rgba(255,255,255,.28)!important;
+  transition:width .36s cubic-bezier(.32,.72,0,1),border-radius .36s cubic-bezier(.32,.72,0,1),background .28s ease,box-shadow .28s ease,transform .16s ease!important;
+}
+#auth #bLogin.gl-submit:active:not(:disabled){transform:scale(.97)}
+#auth #bLogin.gl-submit .gl-btn-spin,
+#auth #bLogin.gl-submit .gl-btn-ok{position:absolute;opacity:0;transform:scale(.6);transition:opacity .22s ease,transform .28s cubic-bezier(.32,.72,0,1)}
+#auth #bLogin.gl-submit .gl-btn-spin{
+  width:22px;height:22px;border-radius:50%;
+  border:2.6px solid rgba(255,255,255,.35);border-top-color:#fff;
+  animation:glSpin .7s linear infinite;
+}
+@keyframes glSpin{to{transform:rotate(360deg)}}
+#auth #bLogin.gl-submit .gl-btn-ok{
+  width:25px;height:25px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
+}
+#auth #bLogin.gl-submit.is-loading,
+#auth #bLogin.gl-submit.is-success{
+  width:50px!important;
+  padding:0!important;
+  border-radius:50%!important;
+}
+#auth #bLogin.gl-submit.is-loading .gl-btn-txt,
+#auth #bLogin.gl-submit.is-success .gl-btn-txt{opacity:0;transform:scale(.7)}
+#auth #bLogin.gl-submit .gl-btn-txt{transition:opacity .18s ease,transform .2s ease}
+#auth #bLogin.gl-submit.is-loading .gl-btn-spin{opacity:1;transform:scale(1)}
+#auth #bLogin.gl-submit.is-success{
+  background:linear-gradient(145deg,#34c759,#1e9e43)!important;
+  box-shadow:0 12px 26px rgba(40,180,80,.36)!important;
+}
+#auth #bLogin.gl-submit.is-success .gl-btn-ok{opacity:1;transform:scale(1)}
+
+#auth .gl-foot{
+  margin-top:18px;
+  text-align:center;
+  font-size:11px;
+  font-weight:500;
+  color:#7a5a66;
+}
+
+/* Welcome celebration view */
+#auth .gl-welcome-view{
+  display:none;
+  position:relative;
+  padding:22px 6px 14px;
+  text-align:center;
+  animation:glWelcomeIn .42s cubic-bezier(.22,1,.36,1) both;
+}
+#auth .gl-card[data-mode="welcome"] .gl-form-view{display:none}
+#auth .gl-card[data-mode="welcome"] .gl-welcome-view{display:block}
+@keyframes glWelcomeIn{
+  from{opacity:0;transform:scale(.92) translateY(8px)}
+  to{opacity:1;transform:none}
+}
+#auth .gl-avatar{
+  position:relative;
+  z-index:2;
+  width:82px;
+  height:82px;
+  margin:0 auto 16px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  font-size:32px;
+  font-weight:800;
+  color:#fff;
+  background:linear-gradient(145deg,#a31d4e,#d46c8f);
+  border:3px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 34px rgba(122,18,56,.28);
+}
+#auth .gl-av-check{
+  position:absolute;
+  right:-2px;
+  bottom:-2px;
+  width:28px;
+  height:28px;
+  border-radius:50%;
+  display:grid;
+  place-items:center;
+  background:#28b852;
+  border:2.5px solid #fff;
+  color:#fff;
+  box-shadow:0 4px 12px rgba(40,184,82,.4);
+}
+#auth .gl-av-check svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#auth .gl-hi{
+  margin:0!important;
+  font-size:26px!important;
+  font-weight:800!important;
+  letter-spacing:-.03em!important;
+  color:#241118!important;
+}
+#auth .gl-welcome-view .gl-sub{margin:6px 0 18px}
+#auth .gl-chip-row{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+#auth .gl-chip{
+  padding:7px 13px;
+  border-radius:999px;
+  border:1px solid rgba(255,255,255,.78);
+  background:rgba(255,255,255,.68);
+  font-size:12px;
+  font-weight:650;
+  color:#5b2437;
+}
+#auth .gl-confetti{
+  position:absolute;
+  left:50%;
+  top:56px;
+  width:0;
+  height:0;
+  pointer-events:none;
+  z-index:1;
+}
+#auth .gl-confetti i{
+  position:absolute;
+  width:8px;
+  height:8px;
+  left:-4px;
+  top:-4px;
+  opacity:0;
+  animation:glPop .95s cubic-bezier(.16,1,.3,1) forwards;
+}
+@keyframes glPop{
+  0%{opacity:1;transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  75%{opacity:1}
+  100%{opacity:0;transform:translate3d(var(--tx),var(--ty),0) rotate(var(--rot)) scale(.5)}
+}
+@media(prefers-reduced-motion:reduce){
+  #auth .gl-orb,#auth .gl-card,#auth .gl-confetti i,#auth #bLogin.gl-submit .gl-btn-spin{animation:none!important}
+}
