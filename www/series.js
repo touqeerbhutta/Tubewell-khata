@@ -102,7 +102,7 @@ let deletedIds={};
 try{deletedIds=JSON.parse(localStorage.getItem(DELETED_KEY)||'{}')}catch(e){deletedIds={}}
 if(!deletedIds||typeof deletedIds!=='object'||Array.isArray(deletedIds))deletedIds={};
 
-let syncUser=null,syncReady=false,syncBusy=false,syncAgain=false,syncTimer=null;
+let syncUser=null,syncReady=false,syncBusy=false,syncAgain=false,syncTimer=null,svGen=0;
 let lastSnapshot=JSON.stringify(items);
 
 function queueSync(){
@@ -115,12 +115,12 @@ async function syncNow(){
  if(!syncReady||!syncUser||!navigator.onLine)return;
  if(syncBusy){syncAgain=true;return}
  syncBusy=true;
- const uid=syncUser.id;
+ const uid=syncUser.id,gen=svGen;
  try{
   const {data:row,error}=await sb.from('series_vault_sync')
    .select('items,deleted_ids').eq('user_id',uid).maybeSingle();
   if(error)throw error;
-  if(!syncUser||syncUser.id!==uid)return;
+  if(gen!==svGen||!syncUser||syncUser.id!==uid)return;
 
   const remote=Array.isArray(row?.items)?row.items:[];
   const remoteDeleted=row?.deleted_ids&&typeof row.deleted_ids==='object'?row.deleted_ids:{};
@@ -143,7 +143,7 @@ async function syncNow(){
    (Number(tombstones[x.id])||0)<=(Number(x.updated||x.created)||0)
   );
 
-  if(!syncUser||syncUser.id!==uid)return;
+  if(gen!==svGen||!syncUser||syncUser.id!==uid)return;
   items=result;
   deletedIds=tombstones;
   localStorage.setItem(KEY,JSON.stringify(items));
@@ -159,19 +159,23 @@ async function syncNow(){
   },{onConflict:'user_id'});
   if(upError)throw upError;
  }catch(e){
+  if(gen!==svGen)return;
   console.warn('Series Vault cloud sync:',e.message||e);
  }finally{
-  syncBusy=false;
-  if(syncAgain){
-   syncAgain=false;
-   setTimeout(()=>syncNow(),300);
+  if(gen===svGen){
+   syncBusy=false;
+   if(syncAgain){
+    syncAgain=false;
+    setTimeout(()=>{if(gen===svGen)syncNow()},300);
+   }
   }
  }
 }
 
 async function activateSeriesSync(user){
- if(!user){syncUser=null;syncReady=false;clearTimeout(syncTimer);return}
+ if(!user){svGen++;syncUser=null;syncReady=false;syncBusy=false;syncAgain=false;clearTimeout(syncTimer);syncTimer=null;return}
  if(syncUser?.id===user.id&&syncReady)return;
+ svGen++;syncBusy=false;syncAgain=false;clearTimeout(syncTimer);syncTimer=null;
  syncUser=user;
  syncReady=true;
  await syncNow();
@@ -1871,5 +1875,21 @@ if(svMediaLight){
  else if(svMediaLight.addListener)svMediaLight.addListener(onSysTheme);
 }
 svApplyTheme(svThemeMode);
+
+function svResetState(){
+ try{activateSeriesSync(null)}catch(e){}
+ svGen++;
+ syncUser=null;syncReady=false;syncBusy=false;syncAgain=false;clearTimeout(syncTimer);syncTimer=null;
+ items=[];deletedIds={};lastSnapshot='[]';tab='all';query='';editing=null;detail=null;season=0;
+ rewardData={xp:0,claimed:{},history:[],daily:{},streak:0,owned:{},equippedBadge:''};
+ svProfileData={name:'Player',avatar:''};
+ try{editor.hidden=true;detailBox.hidden=true}catch(e){}
+ modal.classList.remove('open','closing'); modal.style.display='none';
+ svThemeMode='dark'; modal.setAttribute('data-sv-theme','dark');
+ [KEY,DELETED_KEY,REWARDS_KEY,SV_PROFILE_KEY,SV_THEME_KEY].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+ try{render()}catch(e){}
+}
+modal._svReset=svResetState;
+window.__tkSeriesReset=svResetState;
 
 })();

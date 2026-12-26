@@ -8,7 +8,7 @@
   let editing=null, expanded=new Set(), revealed=new Set(), revealTimers={};
   let settings={theme:'system',autoLock:5};
   let cloudState='idle', lastActivity=Date.now(), idleTimer=null, toastTimer=null, syncChain=Promise.resolve(), localChain=Promise.resolve();
-  let openSeq=0;
+  let openSeq=0, storeGen=0;
 
   try{
     const s=JSON.parse(localStorage.getItem(SET_KEY)||'null');
@@ -76,8 +76,11 @@
   const canCloud=()=>typeof sb!=='undefined'&&sb&&sb.auth&&sb.from;
   const cloudUser=async()=>{if(!canCloud())throw Error('Cloud unavailable');const {data,error}=await sb.auth.getUser();if(error)throw error;if(!data.user)throw Error('Login required');return data.user};
   const cloudSave=async()=>{
-    const u=await cloudUser(), payload=read();
+    const g=storeGen;
+    const u=await cloudUser(); if(g!==storeGen)return;
+    const payload=read();
     if(!payload)throw Error('Nothing to back up');
+    if(g!==storeGen)return;
     const {error}=await sb.from('vault_backup').upsert({user_id:u.id,encrypted_payload:payload,format_version:1,updated_at:new Date().toISOString()},{onConflict:'user_id'});
     if(error)throw error;
   };
@@ -277,7 +280,8 @@
   };
   const setCloud=state=>{cloudState=state;refreshCloudUI()};
   const startCloudSync=()=>{
-    const p=syncChain.catch(()=>{}).then(()=>cloudSave()).then(()=>{setCloud('synced')}).catch(e=>{console.warn('Vault cloud sync:',e);setCloud(canCloud()?'error':'local')});
+    const g=storeGen;
+    const p=syncChain.catch(()=>{}).then(()=>{if(g!==storeGen)return;return cloudSave()}).then(()=>{if(g===storeGen)setCloud('synced')}).catch(e=>{if(g!==storeGen)return;console.warn('Vault cloud sync:',e);setCloud(canCloud()?'error':'local')});
     syncChain=p; return p;
   };
   const cloudAutoSync=()=>{
@@ -286,17 +290,20 @@
     return startCloudSync();
   };
   const persistLocal=()=>{
+    const g=storeGen;
     const p=localChain.catch(()=>{}).then(async()=>{
+      if(g!==storeGen)return;
       const old=read();
       if(!old?.salt)throw Error('Vault data missing');
       if(!key)throw Error('Vault is locked');
       const box=await seal(key,{notes,passwords,createdAt:createdAt||old.createdAt||new Date().toISOString()});
+      if(g!==storeGen)return;
       localStorage.setItem(STORE,JSON.stringify({version:1,salt:old.salt,...box}));
     });
     localChain=p;
     return p;
   };
-  const persist=async()=>{await persistLocal();return cloudAutoSync()};
+  const persist=async()=>{const g=storeGen;await persistLocal();if(g!==storeGen)return;return cloudAutoSync()};
 
   /* ---------- auto lock ---------- */
   const touch=()=>{if(!key)return;lastActivity=Date.now();armAutoLock()};
@@ -386,14 +393,16 @@
       if(p.length<8){showError(msg,'Password must be at least 8 characters.');return}
       if(p!==c){showError(msg,'Passwords do not match.');return}
       btn.disabled=true;btn.innerHTML='<span class="vt-spin"></span> Creating encrypted vault…';
+      const g=storeGen;
       try{
         const salt=random(16); key=await derive(p,salt); notes=[]; passwords=[]; createdAt=new Date().toISOString();
         const box=await seal(key,{notes,passwords,createdAt});
+        if(g!==storeGen)return;
         localStorage.setItem(STORE,JSON.stringify({version:1,salt:b64(salt),...box}));
         section='home'; showVault(); armAutoLock();
         toast('Vault created & encrypted');
         if(canCloud()){setCloud('syncing');startCloudSync()}else setCloud('local');
-      }catch(e){showError(msg,'Could not create vault: '+e.message);btn.disabled=false;btn.textContent='Create secure vault'}
+      }catch(e){if(g!==storeGen)return;showError(msg,'Could not create vault: '+e.message);btn.disabled=false;btn.textContent='Create secure vault'}
     };
     body.querySelector('#vRestore').onclick=()=>body.querySelector('#vImportFile').click();
     body.querySelector('#vImportFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(f)importBackupFile(f)};
@@ -555,12 +564,12 @@
       setState('checking','Authenticating…','Verifying your encryption key…','DECRYPTING');
       btn.innerHTML='<span class="vt-spin"></span> Opening vault…';
       let saved=null;
-      const hadLocal=!!read();
+      const hadLocal=!!read(), g=storeGen;
       try{
         saved=read()||cloudSaved; if(!saved)throw Error('Backup missing');
         const k=await derive(p,un64(saved.salt));
         const data=await openSeal(k,saved);
-        if(mySeq!==unlockAnimSeq||modal.hidden)return;
+        if(mySeq!==unlockAnimSeq||modal.hidden||g!==storeGen)return;
         key=k; normalizeData(data);
         if(!hadLocal)localStorage.setItem(STORE,JSON.stringify(saved));
         // Unlock celebration: green LED ring, open padlock, spinning wheel, 3D double-door split!
@@ -574,7 +583,7 @@
           if(!canCloud())setCloud('local'); else if(cloudSaved&&!hadLocal)startCloudSync();
         },1250);
       }catch(_){
-        if(mySeq!==unlockAnimSeq||modal.hidden)return;
+        if(mySeq!==unlockAnimSeq||modal.hidden||g!==storeGen)return;
         key=null;notes=[];passwords=[];
         setState('error','Access denied','Password didn’t match. Try again.','ACCESS DENIED');
         showError(msg,'Incorrect password or damaged vault data.');
@@ -613,10 +622,13 @@
     fr.readAsText(file);
   });
   const importBackupFile=async file=>{
+    const g=storeGen;
     try{
       const rec=await readBackupFile(file);
+      if(g!==storeGen)return;
       const ok=await askConfirm('Import this encrypted backup? It will replace the vault stored on this device. You will need the backup\u2019s master password to unlock it.','Import Backup','Import');
       if(!ok)return;
+      if(g!==storeGen)return;
       localStorage.setItem(STORE,JSON.stringify(rec));
       clearTimeout(idleTimer); clearReveals(); key=null; notes=[]; passwords=[]; section='home'; editing=null; cloudState='idle';
       showUnlock(); toast('Backup imported — unlock with its master password');
@@ -1366,6 +1378,21 @@
     if(key&&section!=='home'){goSection('home');return}
     closeVaultFull();
   };
+  function resetVaultState(){
+    storeGen++;
+    ++openSeq;
+    clearTimeout(idleTimer); clearTimeout(toastTimer); clearReveals();
+    key=null; notes=[]; passwords=[]; createdAt=null; section='home'; editing=null; cloudState='idle';
+    noteSearch=''; passSearch=''; noteFilter='all'; passFilter='all'; expanded.clear();
+    settings={theme:'system',autoLock:5};
+    try{localStorage.removeItem(STORE);localStorage.removeItem(SET_KEY)}catch(_){}
+    modal.hidden=true; modal.classList.remove('vt-private');
+    document.body.style.overflow='';
+    try{body.innerHTML=''}catch(_){}
+    try{applyTheme();updateThemeButtons()}catch(_){}
+  }
+  modal._vaultReset=resetVaultState;
+  window.__tkVaultReset=resetVaultState;
 
   /* ---------- EVENTS ---------- */
   modal.addEventListener('click',e=>e.stopPropagation());
