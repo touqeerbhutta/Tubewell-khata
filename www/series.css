@@ -342,25 +342,6 @@
  box-shadow:0 6px 18px rgba(10,132,255,.28);
 }
 #svModal .sv-add svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}
-#svModal .sv-share{
- flex:none;
- height:42px;
- padding:0 12px;
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:6px;
- border:1px solid rgba(10,132,255,.34);
- border-radius:var(--r-sm);
- background:var(--blue-soft);
- color:var(--blue-text);
- font-size:13px;
- font-weight:600;
- letter-spacing:-.01em;
- white-space:nowrap;
- box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
-}
-#svModal .sv-share svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 
 /* Compact Watched List Share Preview */
 #svModal .sv-share-backdrop{
@@ -484,11 +465,6 @@
  #svModal .sv-share-backdrop{align-items:center;padding:24px}
  #svModal .sv-share-sheet{border-bottom:1px solid var(--glass-rim);border-radius:var(--r-sheet);padding-bottom:22px}
 }
-@media(max-width:340px){
- #svModal .sv-share{padding:0 10px}
- #svModal .sv-add{padding:0 11px}
-}
-
 /* iOS Inline Segmented Filter Control (no overlapping second bottom bar) */
 #svModal nav.sv-tabs{
  position:static!important;

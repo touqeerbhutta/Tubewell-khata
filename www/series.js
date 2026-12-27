@@ -217,7 +217,7 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
  <div><small>YOUR PERSONAL LIBRARY</small><h1>Series <span>Vault</span></h1></div>
  <div class="sv-head-actions">
   <button class="sv-theme-btn" id="svThemeToggle" type="button" aria-label="Toggle theme"></button>
-  <button class="sv-export" id="svExport" aria-label="Export backup"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
+  <button class="sv-export" id="svShareWatched" type="button" aria-label="Share watched list" title="Share watched list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
  </div>
 </header>
 <div class="sv-hero">
@@ -232,7 +232,6 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 </div>
 <div class="sv-toolbar">
  <div class="sv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="svSearch" placeholder="Search library"></div>
- <button id="svShareWatched" class="sv-share" type="button" aria-label="Share watched list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg><span>Share</span></button>
  <button id="svAdd" class="sv-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
 </div>
 <nav class="sv-tabs" id="svTabs"><button type="button" id="svTabToggle" class="sv-tab-toggle">Filters</button>
@@ -529,10 +528,6 @@ function showDetail(x){
  };
  draw();
 }
-$('#svExport').onclick=()=>{
- let blob=new Blob([JSON.stringify(items,null,2)],{type:'application/json'}),a=document.createElement('a');
- a.href=URL.createObjectURL(blob);a.download='series-vault-backup.json';a.click();URL.revokeObjectURL(a.href);
-};
 document.getElementById('csMore').onclick=open;
 let swipeStart=null;
 modal.addEventListener('touchstart',e=>{
