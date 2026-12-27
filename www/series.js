@@ -5,7 +5,7 @@ const KEY='series_vault_pro_v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-let items=[],tab='all',query='',editing=null,detail=null,season=0;
+let items=[],tab='all',query='',editing=null,detail=null,season=0,svShareState=null;
 
 try{items=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){items=[]}
 if(!Array.isArray(items))items=[];
@@ -232,6 +232,7 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 </div>
 <div class="sv-toolbar">
  <div class="sv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="svSearch" placeholder="Search library"></div>
+ <button id="svShareWatched" class="sv-share" type="button" aria-label="Share watched list"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5"/><path d="M5 11v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/></svg><span>Share</span></button>
  <button id="svAdd" class="sv-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
 </div>
 <nav class="sv-tabs" id="svTabs"><button type="button" id="svTabToggle" class="sv-tab-toggle">Filters</button>
@@ -273,6 +274,26 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
 </div>`;
 document.body.appendChild(modal);
 
+const svSharePreview=document.createElement('div');
+svSharePreview.id='svSharePreview';
+svSharePreview.className='sv-share-backdrop';
+svSharePreview.hidden=true;
+svSharePreview.innerHTML=`
+ <div class="sv-share-sheet" role="dialog" aria-modal="true" aria-labelledby="svShareTitle">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="sv-share-head">
+   <div><small>WATCHED LIST</small><h3 id="svShareTitle">Share your screenshot</h3></div>
+   <button id="svShareClose" type="button" aria-label="Close preview">✕</button>
+  </div>
+  <div class="sv-share-frame"><img id="svShareImage" alt="My watched list screenshot"></div>
+  <div class="sv-share-meta" id="svShareMeta"></div>
+  <div class="sv-share-actions">
+   <button id="svShareDownload" class="sv-share-dl" type="button">Save image</button>
+   <button id="svShareSend" class="sv-share-send" type="button">Share image</button>
+  </div>
+ </div>`;
+modal.appendChild(svSharePreview);
+
 const editor=$('#svEditor'),detailBox=$('#svDetail');
 modal.addEventListener('scroll',()=>{modal.classList.toggle('sv-scrolled',modal.scrollTop>10)},{passive:true});
 editor.addEventListener('click',e=>{if(e.target===editor)editor.hidden=true});
@@ -313,6 +334,7 @@ function open(){modal.style.display='block';modal.classList.remove('closing');mo
 function close(){
  const dlg=modal.querySelector('.sv-dialog-backdrop');
  if(dlg&&dlg._dismiss){dlg._dismiss();return}
+ if(svSharePreview&&!svSharePreview.hidden){svCloseSharePreview();return}
  if(!editor.hidden){editor.hidden=true;return}
  if(!detailBox.hidden){detailBox.hidden=true;return}
  modal.classList.add('closing');
@@ -1105,6 +1127,7 @@ function svAnalyticsRender(){
 }
 
 function svNavigate(page){
+ if(svSharePreview&&!svSharePreview.hidden)svCloseSharePreview();
  modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-recommend-mode','sv-scrolled');
  modal.scrollTop=0;
  svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
@@ -1244,6 +1267,456 @@ svBottom.addEventListener('pointercancel',e=>{
 window.addEventListener('resize',()=>{
  if(!svDrag)svUpdateLiquid();
 });
+
+/* SV_WATCHED_SHARE_V1 — compact watched-list card that fits one 1080x1920 image */
+const SV_SHARE_W=1080,SV_SHARE_H=1920,SV_SHARE_PAD=64;
+const SV_SHARE_GRID_TOP=396,SV_SHARE_GRID_BOTTOM=1800;
+const SV_SHARE_MIN_TILE_H=58,SV_SHARE_MIN_TILE_W=96,SV_SHARE_MAX_COLS=8;
+const SV_SHARE_FONT='-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Arial,sans-serif';
+const SV_SHARE_STATUS={
+ completed:{label:'Completed',color:'#30D158'},
+ watching:{label:'Watching',color:'#64B5FF'},
+ paused:{label:'Paused',color:'#FF9F0A'},
+ dropped:{label:'Dropped',color:'#98989F'},
+ planned:{label:'Watchlist',color:'#BF5AF2'}
+};
+const svShareProgress=x=>{
+ const seasons=Array.isArray(x?.seasons)?x.seasons:[];
+ let seen=0,total=0;
+ seasons.forEach(s=>{
+  const eps=Array.isArray(s?.episodes)?s.episodes:[];
+  total+=eps.length;
+  seen+=eps.filter(Boolean).length;
+ });
+ return {seen,total};
+};
+const svShareNum=n=>String(Math.max(0,Math.floor(Number(n)||0))).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const svShareYmd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function svShareEntries(){
+ const priority={completed:0,watching:1,paused:2,dropped:3,planned:4};
+ return items.map((x,i)=>{
+  const p=svShareProgress(x);
+  const status=(x.status==='completed'||(p.total>0&&p.seen===p.total))?'completed':(x.status||'watching');
+  return {x,i,p,status};
+ }).filter(e=>e.p.seen>0||e.status==='completed'||e.status==='watching')
+  .sort((a,b)=>((priority[a.status]??9)-(priority[b.status]??9))||(a.i-b.i));
+}
+const svShareItems=()=>svShareEntries().map(e=>e.x);
+
+function svShareLayout(count){
+ const total=Math.max(1,Math.floor(Number(count)||0));
+ const width=SV_SHARE_W-SV_SHARE_PAD*2;
+ const areaH=SV_SHARE_GRID_BOTTOM-SV_SHARE_GRID_TOP;
+ const pick=(cols,forCount)=>{
+  const gap=cols>=6?10:cols>=4?12:14;
+  const rows=Math.max(1,Math.ceil(forCount/cols));
+  const tileW=Math.floor((width-gap*(cols-1))/cols);
+  const tileH=Math.min(cols===1?150:126,Math.floor((areaH-gap*(rows-1))/rows));
+  return {cols,rows,gap,tileW,tileH};
+ };
+ let box=null;
+ if(total<=4)box=pick(1,total);
+ else{
+  for(let c=2;c<=SV_SHARE_MAX_COLS;c++){
+   const cand=pick(c,total);
+   if(cand.tileW>=SV_SHARE_MIN_TILE_W&&cand.tileH>=SV_SHARE_MIN_TILE_H){box=cand;break}
+  }
+  if(!box){
+   const gap=10;
+   const maxRows=Math.max(1,Math.floor((areaH+gap)/(SV_SHARE_MIN_TILE_H+gap)));
+   const visible=Math.min(total,SV_SHARE_MAX_COLS*maxRows);
+   box=pick(SV_SHARE_MAX_COLS,visible);
+  }
+ }
+ const capacity=box.cols*box.rows;
+ const visible=Math.min(total,capacity);
+ const hidden=Math.max(0,total-visible);
+ const usedH=box.rows*box.tileH+Math.max(0,box.rows-1)*box.gap;
+ const gridY=SV_SHARE_GRID_TOP+Math.max(0,Math.floor((areaH-usedH)/2));
+ return {
+  total,visible,hidden,
+  width:SV_SHARE_W,height:SV_SHARE_H,
+  x:SV_SHARE_PAD,y:gridY,gridTop:SV_SHARE_GRID_TOP,gridBottom:SV_SHARE_GRID_BOTTOM,
+  gridY,usedH,areaW:width,...box
+ };
+}
+
+function svShareRoundRect(ctx,x,y,w,h,r){
+ r=Math.max(0,Math.min(r,w/2,h/2));
+ ctx.beginPath();
+ ctx.moveTo(x+r,y);
+ ctx.lineTo(x+w-r,y);
+ ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+ ctx.lineTo(x+w,y+h-r);
+ ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+ ctx.lineTo(x+r,y+h);
+ ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+ ctx.lineTo(x,y+r);
+ ctx.quadraticCurveTo(x,y,x+r,y);
+ ctx.closePath();
+}
+function svShareText(ctx,text,x,y,font,color,align='left'){
+ ctx.font=font;
+ ctx.fillStyle=color;
+ ctx.textAlign=align;
+ ctx.textBaseline='middle';
+ ctx.fillText(String(text),x,y);
+}
+function svShareEllipsis(ctx,text,maxW){
+ text=String(text??'');
+ if(ctx.measureText(text).width<=maxW)return text;
+ const chars=Array.from(text);
+ let lo=0,hi=chars.length;
+ while(lo<hi){
+  const mid=Math.ceil((lo+hi)/2);
+  if(ctx.measureText(chars.slice(0,mid).join('')+'…').width<=maxW)lo=mid;
+  else hi=mid-1;
+ }
+ const out=chars.slice(0,lo).join('').replace(/\s+$/,'');
+ return (out||chars[0]||'')+'…';
+}
+function svShareWrap(ctx,text,maxW,maxLines){
+ text=String(text??'').trim()||'Untitled';
+ if(maxLines<=1||ctx.measureText(text).width<=maxW)return [svShareEllipsis(ctx,text,maxW)];
+ const words=text.split(/\s+/);
+ const lines=[];
+ let idx=0;
+ while(idx<words.length&&lines.length<maxLines-1){
+  let line=words[idx++];
+  if(ctx.measureText(line).width>maxW){lines.push(svShareEllipsis(ctx,line,maxW));continue}
+  while(idx<words.length){
+   const test=line+' '+words[idx];
+   if(ctx.measureText(test).width<=maxW){line=test;idx++}
+   else break;
+  }
+  lines.push(line);
+ }
+ if(idx<words.length&&lines.length<maxLines)lines.push(svShareEllipsis(ctx,words.slice(idx).join(' '),maxW));
+ return lines.slice(0,maxLines);
+}
+
+function svRenderWatchedShareCard(entries,opts={}){
+ const now=opts.now instanceof Date?opts.now:new Date();
+ const profile=opts.profile||svProfileData||{};
+ const profileName=(String(profile.name||'Player').trim()||'Player').slice(0,24);
+ const allItems=entries.map(e=>e.x);
+ const layout=svShareLayout(entries.length);
+ const visibleEntries=entries.slice(0,layout.visible);
+ const visibleItems=visibleEntries.map(e=>e.x);
+ const episodes=entries.reduce((n,e)=>n+e.p.seen,0);
+ const completed=entries.filter(e=>e.status==='completed').length;
+
+ const canvas=document.createElement('canvas');
+ canvas.width=SV_SHARE_W;
+ canvas.height=SV_SHARE_H;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('Image rendering is not available on this device.');
+
+ const bg=ctx.createLinearGradient?ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H):null;
+ if(bg){
+  bg.addColorStop(0,'#05070F');
+  bg.addColorStop(.52,'#0A1020');
+  bg.addColorStop(1,'#10172A');
+  ctx.fillStyle=bg;
+ }else ctx.fillStyle='#070B15';
+ ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+
+ const glow=(x,y,r,color)=>{
+  if(!ctx.createRadialGradient)return;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);
+  g.addColorStop(0,color);
+  g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;
+  ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+ };
+ glow(930,60,620,'rgba(10,132,255,.28)');
+ glow(80,1880,560,'rgba(191,90,242,.18)');
+
+ const badgeFont='700 19px '+SV_SHARE_FONT;
+ ctx.font=badgeFont;
+ const badgeText='SERIES VAULT';
+ const bw=Math.ceil(ctx.measureText(badgeText).width)+58;
+ ctx.fillStyle='rgba(10,132,255,.18)';
+ svShareRoundRect(ctx,64,64,bw,44,22);ctx.fill();
+ ctx.strokeStyle='rgba(100,181,255,.38)';ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦',83,86,'700 20px '+SV_SHARE_FONT,'#64B5FF','left');
+ svShareText(ctx,badgeText,106,86,badgeFont,'#8CC8FF','left');
+
+ const ax=SV_SHARE_W-SV_SHARE_PAD-36,ay=96;
+ ctx.beginPath();ctx.arc(ax,ay,36,0,Math.PI*2);
+ ctx.fillStyle='rgba(10,132,255,.22)';ctx.fill();
+ ctx.strokeStyle='rgba(100,181,255,.5)';ctx.lineWidth=2;ctx.stroke();
+ svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'700 32px '+SV_SHARE_FONT,'#FFFFFF','center');
+
+ svShareText(ctx,'My Watched List',64,152,'700 68px '+SV_SHARE_FONT,'#FFFFFF','left');
+ const dateText=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ const subFont='500 27px '+SV_SHARE_FONT;
+ ctx.font=subFont;
+ const subLine=svShareEllipsis(ctx,profileName+' · '+dateText,790);
+ svShareText(ctx,subLine,64,222,subFont,'rgba(235,235,245,.64)','left');
+
+ const stats=[
+  ['SHOWS',svShareNum(entries.length),'#FFFFFF'],
+  ['EPISODES',svShareNum(episodes),'#64B5FF'],
+  ['COMPLETED',svShareNum(completed),'#30D158']
+ ];
+ const statW=308,statH=108,statY=258;
+ stats.forEach((s,i)=>{
+  const sx=64+i*(statW+14);
+  ctx.fillStyle='rgba(255,255,255,.055)';
+  svShareRoundRect(ctx,sx,statY,statW,statH,22);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1.5;ctx.stroke();
+  svShareText(ctx,s[1],sx+22,statY+42,'700 42px '+SV_SHARE_FONT,s[2],'left');
+  svShareText(ctx,s[0],sx+22,statY+82,'600 20px '+SV_SHARE_FONT,'rgba(235,235,245,.52)','left');
+ });
+
+ visibleEntries.forEach((e,idx)=>{
+  const col=idx%layout.cols,row=Math.floor(idx/layout.cols);
+  const tx=layout.x+col*(layout.tileW+layout.gap);
+  const ty=layout.gridY+row*(layout.tileH+layout.gap);
+  const th=layout.tileH;
+  const isSmall=th<72;
+  const radius=isSmall?14:18;
+  const inner=isSmall?14:18;
+  const rightPad=isSmall?14:18;
+  const st=SV_SHARE_STATUS[e.status]||SV_SHARE_STATUS.watching;
+
+  ctx.fillStyle='rgba(255,255,255,.055)';
+  svShareRoundRect(ctx,tx,ty,layout.tileW,th,radius);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1.25;ctx.stroke();
+
+  ctx.fillStyle=st.color;
+  svShareRoundRect(ctx,tx,ty+inner,5,Math.max(8,th-inner*2),2.5);ctx.fill();
+
+  let nameFont,metaFont;
+  if(layout.cols===1){nameFont=42;metaFont=25}
+  else if(th>=110){nameFont=36;metaFont=23}
+  else if(th>=90){nameFont=33;metaFont=21}
+  else if(th>=74){nameFont=29;metaFont=19}
+  else if(th>=64){nameFont=26;metaFont=17}
+  else{nameFont=24;metaFont=16}
+
+  const padL=tx+inner+10;
+  const isDone=st===SV_SHARE_STATUS.completed;
+  const iconR=Math.max(11,Math.min(17,th*0.16));
+  const maxTextW=Math.max(40,layout.tileW-(inner+10)-rightPad-(isDone?iconR*2+10:0));
+  const name=String(e.x.name||'Untitled').trim()||'Untitled';
+  const meta=e.p.total>0
+   ? e.p.seen+'/'+e.p.total+' eps · '+Math.round(e.p.seen/e.p.total*100)+'%'
+   : (SV_SHARE_STATUS[e.status]?.label||'Watching');
+
+  if(layout.cols===1){
+   const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
+   const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
+   ctx.font=nameStyle;
+   const lines=svShareWrap(ctx,name,maxTextW,2);
+   if(lines.length>1){
+    svShareText(ctx,lines[0],padL,ty+40,nameStyle,'#FFFFFF','left');
+    svShareText(ctx,lines[1],padL,ty+40+nameFont*1.12,nameStyle,'#FFFFFF','left');
+   }else{
+    svShareText(ctx,lines[0],padL,ty+48,nameStyle,'#FFFFFF','left');
+   }
+   ctx.font=metaStyle;
+   svShareText(ctx,svShareEllipsis(ctx,meta,maxTextW),padL,ty+th-24,metaStyle,'rgba(235,235,245,.64)','left');
+  }else{
+   const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
+   const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
+   ctx.font=nameStyle;
+   const shownName=svShareEllipsis(ctx,name,maxTextW);
+   svShareText(ctx,shownName,padL,Math.round(ty+th*0.36),nameStyle,'#FFFFFF','left');
+   ctx.font=metaStyle;
+   const shownMeta=svShareEllipsis(ctx,meta,maxTextW);
+   svShareText(ctx,shownMeta,padL,Math.round(ty+th*0.72),metaStyle,'rgba(235,235,245,.64)','left');
+  }
+
+  if(isDone){
+   const cx=tx+layout.tileW-rightPad-iconR,cy=ty+th/2;
+   ctx.beginPath();ctx.arc(cx,cy,iconR,0,Math.PI*2);
+   ctx.fillStyle='rgba(48,209,88,.18)';ctx.fill();
+   ctx.strokeStyle='rgba(48,209,88,.55)';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.beginPath();
+   ctx.moveTo(cx-iconR*0.42,cy+1);
+   ctx.lineTo(cx-iconR*0.08,cy+iconR*0.35);
+   ctx.lineTo(cx+iconR*0.48,cy-iconR*0.32);
+   ctx.strokeStyle='#30D158';ctx.lineWidth=Math.max(2,iconR*0.2);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  }
+ });
+
+ svShareText(ctx,'Series Vault · Tubewell Khata',64,1852,'500 22px '+SV_SHARE_FONT,'rgba(235,235,245,.42)','left');
+ const note=layout.hidden>0
+  ? '+'+svShareNum(layout.hidden)+' more in Series Vault'
+  : svShareNum(entries.length)+' show'+(entries.length===1?'':'s');
+ svShareText(ctx,note,SV_SHARE_W-64,1852,'600 22px '+SV_SHARE_FONT,layout.hidden>0?'#8CC8FF':'rgba(235,235,245,.42)','right');
+
+ let dataUrl='';
+ try{dataUrl=canvas.toDataURL('image/png')}catch(e){throw new Error('Image export is not supported on this device.')}
+ if(!dataUrl||dataUrl==='data:,')throw new Error('Image could not be generated.');
+ return {
+  canvas,dataUrl,layout,items:visibleItems,allItems,episodes,completed,profileName,
+  fileName:'series-watched-'+svShareYmd(now)+'.png'
+ };
+}
+function svBuildWatchedShareCard(opts={}){
+ const entries=svShareEntries();
+ if(!entries.length)return null;
+ return svRenderWatchedShareCard(entries,opts);
+}
+
+function svShareSetBusy(busy){
+ ['#svShareSend','#svShareDownload','#svShareClose'].forEach(sel=>{
+  const el=$(sel);
+  if(el)el.disabled=!!busy;
+ });
+ const send=$('#svShareSend');
+ if(send)send.textContent=busy?'Opening…':'Share image';
+}
+function svCloseSharePreview(){
+ if(!svSharePreview)return;
+ svSharePreview.hidden=true;
+ const img=$('#svShareImage');
+ if(img)img.removeAttribute('src');
+ svShareState=null;
+ svShareSetBusy(false);
+}
+function svOpenWatchedShare(){
+ let card;
+ try{card=svBuildWatchedShareCard()}
+ catch(e){svAlert('Could not create image',String(e?.message||e));return}
+ if(!card){
+  svAlert('No watched shows yet','Mark episodes as watched or add a show to your list first.');
+  return;
+ }
+ svShareState=card;
+ const img=$('#svShareImage');
+ if(img)img.src=card.dataUrl;
+ const meta=$('#svShareMeta');
+ if(meta){
+  let line=card.items.length+' watched show'+(card.items.length===1?'':'s')+' · '+card.episodes+' episode'+(card.episodes===1?'':'s')+' watched';
+  if(card.layout.hidden>0)line+=' · '+card.layout.hidden+' more not shown';
+  meta.textContent=line;
+ }
+ svSharePreview.hidden=false;
+ svShareSetBusy(false);
+ try{$('#svShareClose').focus({preventScroll:true})}catch(e){}
+}
+
+const svShareIsCancel=e=>!!e&&(e.name==='AbortError'||/cancel|abort|dismiss/i.test(String(e.message||e)));
+function svShareDataUrlToBlob(dataUrl){
+ const parts=String(dataUrl||'').split(',');
+ if(parts.length<2)throw new Error('Image data is missing.');
+ const mime=(parts[0].match(/data:([^;]+)/)||[])[1]||'image/png';
+ const bin=atob(parts[1]);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return new Blob([bytes],{type:mime});
+}
+function svShareTriggerDownload(dataUrl,fileName){
+ let href=dataUrl,revoke=null;
+ try{
+  if(typeof URL!=='undefined'&&typeof URL.createObjectURL==='function'&&typeof Blob==='function'){
+   const u=URL.createObjectURL(svShareDataUrlToBlob(dataUrl));
+   if(u){href=u;revoke=u}
+  }
+ }catch(e){}
+ const a=document.createElement('a');
+ a.href=href;
+ a.download=fileName;
+ a.rel='noopener';
+ a.style.display='none';
+ document.body.appendChild(a);
+ try{a.click()}
+ finally{
+  a.remove();
+  if(revoke)setTimeout(()=>{try{URL.revokeObjectURL(revoke)}catch(e){}},1000);
+ }
+}
+function svShareGalleryPlugin(){
+ const C=window.Capacitor;
+ if(!C)return null;
+ const P=C.Plugins||{};
+ let gallery=P.GallerySaver;
+ if(!gallery&&typeof C.registerPlugin==='function'){
+  try{gallery=C.registerPlugin('GallerySaver')}catch(e){gallery=null}
+ }
+ return gallery&&typeof gallery.save==='function'?gallery:null;
+}
+async function svSaveWatchedImage(dataUrl,fileName){
+ const b64=String(dataUrl||'').split(',')[1]||'';
+ const gallery=svShareGalleryPlugin();
+ if(gallery){
+  try{
+   await gallery.save({base64:b64,name:fileName.replace(/\.png$/i,'')});
+   if(typeof toast==='function')toast('Saved to Gallery ✓');
+   return 'gallery';
+  }catch(e){}
+ }
+ svShareTriggerDownload(dataUrl,fileName);
+ if(typeof toast==='function')toast('Image downloaded — share it from your gallery.');
+ return 'downloaded';
+}
+async function svShareWatchedImage(dataUrl,fileName){
+ const P=(window.Capacitor&&window.Capacitor.Plugins)||{};
+ const F=P.Filesystem,S=P.Share;
+ if(F&&S&&typeof F.writeFile==='function'&&typeof S.share==='function'){
+  try{
+   const b64=String(dataUrl||'').split(',')[1]||'';
+   const r=await F.writeFile({path:fileName,data:b64,directory:'CACHE'});
+   if(!r||!r.uri)throw new Error('Could not prepare the image file.');
+   await S.share({title:'My Watched List',text:'My watched list from Series Vault',files:[r.uri]});
+   return 'native';
+  }catch(e){
+   if(svShareIsCancel(e))return 'cancelled';
+  }
+ }
+ try{
+  const blob=svShareDataUrlToBlob(dataUrl);
+  const file=typeof File==='function'?new File([blob],fileName,{type:'image/png'}):null;
+  const nav=typeof navigator!=='undefined'?navigator:null;
+  let canShareFiles=false;
+  if(file&&nav&&typeof nav.share==='function'){
+   try{canShareFiles=typeof nav.canShare!=='function'||!!nav.canShare({files:[file]})}
+   catch(e){canShareFiles=false}
+  }
+  if(file&&canShareFiles){
+   try{
+    await nav.share({title:'My Watched List',text:'My watched list from Series Vault',files:[file]});
+    return 'web';
+   }catch(e){
+    if(svShareIsCancel(e))return 'cancelled';
+   }
+  }
+ }catch(e){}
+ return await svSaveWatchedImage(dataUrl,fileName);
+}
+
+$('#svShareWatched').onclick=svOpenWatchedShare;
+$('#svShareClose').onclick=svCloseSharePreview;
+svSharePreview.addEventListener('click',e=>{if(e.target===svSharePreview)svCloseSharePreview()});
+$('#svShareSend').onclick=()=>{
+ if(!svShareState)return;
+ const state=svShareState;
+ svShareSetBusy(true);
+ svShareWatchedImage(state.dataUrl,state.fileName).catch(e=>{
+  if(!svShareIsCancel(e))svAlert('Share failed',String(e?.message||e));
+ }).finally(()=>{if(svShareState===state)svShareSetBusy(false)});
+};
+$('#svShareDownload').onclick=()=>{
+ if(!svShareState)return;
+ const state=svShareState;
+ svShareSetBusy(true);
+ svSaveWatchedImage(state.dataUrl,state.fileName).catch(e=>{
+  svAlert('Save failed',String(e?.message||e));
+ }).finally(()=>{if(svShareState===state)svShareSetBusy(false)});
+};
+window.__tkSeriesShare={
+ items:svShareItems,
+ layout:svShareLayout,
+ build:()=>svBuildWatchedShareCard(),
+ open:svOpenWatchedShare,
+ close:svCloseSharePreview,
+ share:svShareWatchedImage
+};
+
 $('#svaShare').onclick=()=>{
  const text='My Series Vault Stats\nShows: '+items.length+'\nEpisodes watched: '+items.reduce((n,x)=>n+watched(x),0)+'\nCompleted: '+items.filter(x=>x.status==='completed').length;
  if(navigator.share)navigator.share({title:'My Series Stats',text}).catch(()=>{});
@@ -1878,9 +2351,10 @@ svApplyTheme(svThemeMode);
 
 function svResetState(){
  try{activateSeriesSync(null)}catch(e){}
+ try{svCloseSharePreview()}catch(e){}
  svGen++;
  syncUser=null;syncReady=false;syncBusy=false;syncAgain=false;clearTimeout(syncTimer);syncTimer=null;
- items=[];deletedIds={};lastSnapshot='[]';tab='all';query='';editing=null;detail=null;season=0;
+ items=[];deletedIds={};lastSnapshot='[]';tab='all';query='';editing=null;detail=null;season=0;svShareState=null;
  rewardData={xp:0,claimed:{},history:[],daily:{},streak:0,owned:{},equippedBadge:''};
  svProfileData={name:'Player',avatar:''};
  try{editor.hidden=true;detailBox.hidden=true}catch(e){}
