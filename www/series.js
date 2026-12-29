@@ -486,7 +486,7 @@ function render(){
  $('#svRated').textContent=items.filter(x=>x.rating>0).length;
  $('#svPercent').textContent=all?Math.round(ep/all*100)+'%':'0%';
  $('#svRing').style.setProperty('--progress',all?ep/all*100:0);
- if(typeof svUpdateListRibbon==='function')svUpdateListRibbon();
+ svUpdateListRibbon();
  let list=items.filter(x=>(tab==='all'||x.status===tab)&&(!query||(x.name+' '+x.genre+' '+x.platform+' '+x.type).toLowerCase().includes(query)));
  $('#svCount').textContent=list.length+' titles';
  $('#svHeading').textContent=tab==='all'?'Your Library':tab[0].toUpperCase()+tab.slice(1);
@@ -2968,6 +2968,7 @@ const SV_COL_PRESETS=[
  {name:'Late Night Picks',desc:'Dark, moody & bingeable after midnight',emoji:'🌙',color:'blue'}
 ];
 
+var svListsReady=false;
 function svEmptyLists(){
  return {tiers:{S:[],A:[],B:[],C:[],D:[]},collections:[]};
 }
@@ -2995,6 +2996,7 @@ function svLoadLists(){
  }catch(_){return svEmptyLists()}
 }
 svListsData=svLoadLists();
+svListsReady=true;
 
 let svListsTab='tiers';
 let svActiveColId=null;
@@ -3080,6 +3082,7 @@ function svTotalRanked(){
  return SV_TIERS.reduce((n,t)=>n+(svListsData.tiers[t.key]||[]).filter(id=>valid.has(id)).length,0);
 }
 function svUpdateListRibbon(){
+ if(!svListsReady)return;
  const tm=$('#svTierMeta'),cm=$('#svColMeta');
  if(tm){
   const r=svTotalRanked();
@@ -3092,6 +3095,7 @@ function svUpdateListRibbon(){
 }
 
 function svDetailListHtml(sid){
+ if(!svListsReady)return '';
  const curTier=svGetShowTier(sid);
  const memberCols=svListsData.collections.filter(c=>c.showIds.includes(sid));
  return `<div class="svl-detail-card">
