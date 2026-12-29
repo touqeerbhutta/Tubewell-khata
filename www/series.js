@@ -285,6 +285,11 @@ svSharePreview.innerHTML=`
    <button id="svShareClose" type="button" aria-label="Close preview">✕</button>
   </div>
   <div class="sv-share-frame"><img id="svShareImage" alt="My watched list screenshot"></div>
+  <div class="sv-share-themes" id="svShareThemes" aria-label="Poster style">
+   <button type="button" data-wtheme="obsidian" class="active"><i style="background:linear-gradient(135deg,#1A1712,#E8C57B)"></i>Obsidian</button>
+   <button type="button" data-wtheme="cinema"><i style="background:linear-gradient(135deg,#071326,#38BDF8)"></i>Cinema</button>
+   <button type="button" data-wtheme="pearl"><i style="background:linear-gradient(135deg,#FFFFFF,#9A7026)"></i>Pearl</button>
+  </div>
   <div class="sv-share-meta" id="svShareMeta"></div>
   <div class="sv-share-actions">
    <button id="svShareDownload" class="sv-share-dl" type="button">Save image</button>
@@ -1391,19 +1396,119 @@ function svShareWrap(ctx,text,maxW,maxLines){
  return lines.slice(0,maxLines);
 }
 
-function svRenderWatchedShareCard(entries,opts={}){
+const SV_WATCHED_THEMES={
+ obsidian:{
+  bg1:'#060608',bg2:'#100F13',bg3:'#08080A',
+  glow1:'rgba(232,197,123,.22)',glow2:'rgba(96,130,255,.16)',glow3:'rgba(232,197,123,.10)',
+  frame:'rgba(255,244,218,.14)',spec:'rgba(232,197,123,.68)',
+  ink:'#FAF7F0',ink2:'rgba(245,238,224,.66)',ink3:'rgba(245,238,224,.44)',
+  accent:'#E8C57B',accentSoft:'rgba(232,197,123,.16)',accentLine:'rgba(232,197,123,.40)',
+  strip:'rgba(255,250,240,.06)',stripLine:'rgba(255,244,218,.14)',
+  div:'rgba(255,244,218,.14)',tileBorder:'rgba(255,248,232,.14)',
+  doneBg:'rgba(16,185,129,.88)',doneInk:'#FFFFFF',
+  barBg:'rgba(255,255,255,.26)',barFill:'#E8C57B'
+ },
+ cinema:{
+  bg1:'#04070F',bg2:'#0B1326',bg3:'#060B17',
+  glow1:'rgba(10,132,255,.32)',glow2:'rgba(191,90,242,.20)',glow3:'rgba(100,210,255,.14)',
+  frame:'rgba(255,255,255,.14)',spec:'rgba(100,210,255,.72)',
+  ink:'#FFFFFF',ink2:'rgba(226,236,255,.68)',ink3:'rgba(226,236,255,.46)',
+  accent:'#64D2FF',accentSoft:'rgba(10,132,255,.18)',accentLine:'rgba(100,210,255,.42)',
+  strip:'rgba(255,255,255,.06)',stripLine:'rgba(255,255,255,.14)',
+  div:'rgba(255,255,255,.14)',tileBorder:'rgba(255,255,255,.16)',
+  doneBg:'rgba(48,209,88,.90)',doneInk:'#FFFFFF',
+  barBg:'rgba(255,255,255,.24)',barFill:'#64D2FF'
+ },
+ pearl:{
+  bg1:'#F7F5F0',bg2:'#ECE8DF',bg3:'#F2EFE9',
+  glow1:'rgba(154,112,38,.12)',glow2:'rgba(0,122,255,.09)',glow3:'rgba(154,112,38,.08)',
+  frame:'rgba(20,20,24,.10)',spec:'rgba(154,112,38,.55)',
+  ink:'#141418',ink2:'rgba(20,20,24,.64)',ink3:'rgba(20,20,24,.46)',
+  accent:'#9A7026',accentSoft:'rgba(154,112,38,.11)',accentLine:'rgba(154,112,38,.32)',
+  strip:'rgba(255,255,255,.78)',stripLine:'rgba(20,20,24,.10)',
+  div:'rgba(20,20,24,.12)',tileBorder:'rgba(20,20,24,.10)',
+  doneBg:'rgba(36,161,72,.92)',doneInk:'#FFFFFF',
+  barBg:'rgba(255,255,255,.35)',barFill:'#E8C57B'
+ }
+};
+let svWatchedTheme='obsidian';
+let svWatchedRenderSeq=0;
+
+function svSharePosterLayout(count){
+ const total=Math.max(1,Math.floor(Number(count)||0));
+ const pad=50,top=376,bottom=1822;
+ const areaW=SV_SHARE_W-pad*2,areaH=bottom-top;
+ let cols;
+ if(total<=1)cols=1;
+ else if(total<=4)cols=2;
+ else if(total<=9)cols=3;
+ else if(total<=16)cols=4;
+ else if(total<=25)cols=5;
+ else if(total<=36)cols=6;
+ else if(total<=49)cols=7;
+ else cols=8;
+ const gap=cols>=7?9:cols===6?11:14;
+ const minTileH=cols>=7?125:cols===6?150:170;
+ const maxRows=Math.max(1,Math.floor((areaH+gap)/(minTileH+gap)));
+ const rowsNeeded=Math.ceil(total/cols);
+ const rows=Math.min(rowsNeeded,maxRows);
+ const capacity=cols*rows;
+ const visible=Math.min(total,capacity);
+ const hidden=Math.max(0,total-visible);
+ // Keep true portrait movie-poster ratio (~1:1.42 matching TVmaze native 210x295)
+ const ratio=1.42;
+ const maxTileW=Math.floor((areaW-gap*(cols-1))/cols);
+ const fitH=Math.floor((areaH-gap*(rows-1))/rows);
+ const tileW=Math.max(76,Math.min(maxTileW,Math.floor(fitH/ratio)));
+ const tileH=Math.max(110,Math.min(fitH,Math.floor(tileW*ratio)));
+ const usedW=cols*tileW+gap*(cols-1);
+ const usedH=rows*tileH+gap*(rows-1);
+ const startX=Math.floor((SV_SHARE_W-usedW)/2);
+ const startY=top+Math.max(0,Math.floor((areaH-usedH)/2));
+ return {total,visible,hidden,cols,rows,gap,tileW,tileH,x:startX,y:startY,width:SV_SHARE_W,height:SV_SHARE_H,gridTop:top,gridBottom:bottom,gridY:startY,usedH,areaW};
+}
+
+function svShareLoadImg(url,cors,timeoutMs=4200){
+ return new Promise(resolve=>{
+  if(!url)return resolve(null);
+  const img=new Image();
+  let settled=false;
+  const done=val=>{if(settled)return;settled=true;clearTimeout(tm);resolve(val)};
+  const tm=setTimeout(()=>done(null),timeoutMs);
+  if(cors)img.crossOrigin='anonymous';
+  img.onload=()=>done(img.naturalWidth>0?img:null);
+  img.onerror=()=>done(null);
+  img.src=url;
+ });
+}
+function svHueFromStr(s){
+ let h=0;
+ const t=String(s||'');
+ for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;
+ return h;
+}
+function svDrawCover(ctx,img,x,y,w,h){
+ const ir=img.naturalWidth/img.naturalHeight,br=w/h;
+ let sx=0,sy=0,sw=img.naturalWidth,sh=img.naturalHeight;
+ if(ir>br){sw=img.naturalHeight*br;sx=(img.naturalWidth-sw)/2}
+ else{sh=img.naturalWidth/br;sy=(img.naturalHeight-sh)*0.22}
+ ctx.drawImage(img,sx,sy,sw,sh,x,y,w,h);
+}
+
+function svPaintWatchedCard(entries,imgMap,avImg,opts={}){
+ const themeKey=opts.theme||svWatchedTheme||'obsidian';
+ const t=SV_WATCHED_THEMES[themeKey]||SV_WATCHED_THEMES.obsidian;
  const now=opts.now instanceof Date?opts.now:new Date();
  const profile=opts.profile||svProfileData||{};
  const profileName=(String(profile.name||'Player').trim()||'Player').slice(0,24);
  const allItems=entries.map(e=>e.x);
- const layout=svShareLayout(entries.length);
+ const layout=svSharePosterLayout(entries.length);
  const visibleEntries=entries.slice(0,layout.visible);
  const visibleItems=visibleEntries.map(e=>e.x);
  const episodes=entries.reduce((n,e)=>n+e.p.seen,0);
  const totalEpisodes=entries.reduce((n,e)=>n+e.p.total,0);
  const overallPct=totalEpisodes>0?Math.round(episodes/totalEpisodes*100):0;
  const completed=entries.filter(e=>e.status==='completed').length;
- const watchingCount=entries.filter(e=>e.status==='watching').length;
  const ratedList=entries.map(e=>Number(e.x.rating)||0).filter(r=>r>0);
  const avgRating=ratedList.length?(ratedList.reduce((a,b)=>a+b,0)/ratedList.length).toFixed(1):'';
 
@@ -1413,234 +1518,220 @@ function svRenderWatchedShareCard(entries,opts={}){
  const ctx=canvas.getContext('2d');
  if(!ctx)throw new Error('Image rendering is not available on this device.');
 
- // 1) Deep cinematic OLED background with layered ambient glows
- const bg=ctx.createLinearGradient?ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H):null;
- if(bg){
-  bg.addColorStop(0,'#03050B');
-  bg.addColorStop(.45,'#070C18');
-  bg.addColorStop(.82,'#0A1022');
-  bg.addColorStop(1,'#050812');
-  ctx.fillStyle=bg;
- }else ctx.fillStyle='#050812';
- ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+ // 1) Editorial background gradient + atmospheric glows
+ const bg=ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H);
+ bg.addColorStop(0,t.bg1);bg.addColorStop(.52,t.bg2);bg.addColorStop(1,t.bg3);
+ ctx.fillStyle=bg;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
 
  const glow=(x,y,r,color)=>{
-  if(!ctx.createRadialGradient)return;
   const g=ctx.createRadialGradient(x,y,0,x,y,r);
-  g.addColorStop(0,color);
-  g.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=g;
-  ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+  g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
  };
- glow(920,80,680,'rgba(10,132,255,.34)');
- glow(120,240,420,'rgba(100,210,255,.14)');
- glow(940,1700,560,'rgba(48,209,88,.14)');
- glow(100,1860,620,'rgba(191,90,242,.20)');
+ glow(920,110,640,t.glow1);
+ glow(120,1740,560,t.glow2);
+ glow(540,940,520,t.glow3);
 
- // Outer glass poster frame + specular top line
- svShareRoundRect(ctx,28,28,SV_SHARE_W-56,SV_SHARE_H-56,42);
- ctx.fillStyle='rgba(255,255,255,.018)';ctx.fill();
- ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=2;ctx.stroke();
- if(ctx.createLinearGradient){
-  const spec=ctx.createLinearGradient(120,28,SV_SHARE_W-120,28);
-  spec.addColorStop(0,'rgba(255,255,255,0)');
-  spec.addColorStop(.5,'rgba(140,200,255,.55)');
-  spec.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.beginPath();ctx.moveTo(120,29);ctx.lineTo(SV_SHARE_W-120,29);
-  ctx.strokeStyle=spec;ctx.lineWidth=2.5;ctx.stroke();
+ // Subtle cinema dot texture
+ ctx.fillStyle=themeKey==='pearl'?'rgba(20,20,24,.035)':'rgba(255,255,255,.028)';
+ for(let yy=40;yy<SV_SHARE_H;yy+=44){
+  for(let xx=40;xx<SV_SHARE_W;xx+=44){
+   ctx.fillRect(xx,yy,2,2);
+  }
  }
 
- // 2) Top brand pill + monogram avatar with glow ring
- const badgeFont='700 18px '+SV_SHARE_FONT;
- ctx.font=badgeFont;
- const badgeText='SERIES VAULT';
- const bw=Math.ceil(ctx.measureText(badgeText).width)+62;
- ctx.fillStyle='rgba(10,132,255,.18)';
- svShareRoundRect(ctx,64,62,bw,42,21);ctx.fill();
- ctx.strokeStyle='rgba(100,181,255,.45)';ctx.lineWidth=1.5;ctx.stroke();
- svShareText(ctx,'✦',84,83,'700 19px '+SV_SHARE_FONT,'#64D2FF','left');
- svShareText(ctx,badgeText,109,83,badgeFont,'#A6D5FF','left');
+ // Outer luxury hairline frame + top specular edge
+ svShareRoundRect(ctx,26,26,SV_SHARE_W-52,SV_SHARE_H-52,40);
+ ctx.strokeStyle=t.frame;ctx.lineWidth=2;ctx.stroke();
+ const spec=ctx.createLinearGradient(160,26,SV_SHARE_W-160,26);
+ spec.addColorStop(0,'rgba(255,255,255,0)');
+ spec.addColorStop(.5,t.spec);
+ spec.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.beginPath();ctx.moveTo(160,27);ctx.lineTo(SV_SHARE_W-160,27);
+ ctx.strokeStyle=spec;ctx.lineWidth=2.5;ctx.stroke();
 
- const dateText=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
- svShareText(ctx,dateText.toUpperCase(),64+bw+18,83,'600 18px '+SV_SHARE_FONT,'rgba(235,235,245,.48)','left');
+ // 2) Magazine Hero Header
+ const year=now.getFullYear();
+ svShareText(ctx,'✦  SERIES VAULT  ·  WATCH ARCHIVE '+year,60,72,'700 18px '+SV_SHARE_FONT,t.accent,'left');
 
- const ax=SV_SHARE_W-SV_SHARE_PAD-40,ay=112,ar=40;
+ // Circular avatar (real photo or crisp monogram)
+ const ax=SV_SHARE_W-60-44,ay=122,ar=42;
  ctx.save();
  ctx.beginPath();ctx.arc(ax,ay,ar+4,0,Math.PI*2);
- if(ctx.createLinearGradient){
-  const ag=ctx.createLinearGradient(ax-ar,ay-ar,ax+ar,ay+ar);
-  ag.addColorStop(0,'#0A84FF');ag.addColorStop(.5,'#64D2FF');ag.addColorStop(1,'#30D158');
-  ctx.fillStyle=ag;
- }else ctx.fillStyle='#0A84FF';
- ctx.fill();
- ctx.beginPath();ctx.arc(ax,ay,ar,0,Math.PI*2);ctx.fillStyle='#0C1428';ctx.fill();
- svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'800 34px '+SV_SHARE_FONT,'#FFFFFF','center');
+ ctx.strokeStyle=t.accent;ctx.lineWidth=2.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(ax,ay,ar,0,Math.PI*2);ctx.clip();
+ if(avImg)svDrawCover(ctx,avImg,ax-ar,ay-ar,ar*2,ar*2);
+ else{
+  ctx.fillStyle=t.accentSoft;ctx.fillRect(ax-ar,ay-ar,ar*2,ar*2);
+  svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'800 36px '+SV_SHARE_FONT,t.ink,'center');
+ }
  ctx.restore();
 
- // Title & Profile
- svShareText(ctx,'My Watched List',64,150,'800 66px '+SV_SHARE_FONT,'#FFFFFF','left');
- const subFont='600 24px '+SV_SHARE_FONT;
- ctx.font=subFont;
- const subLine=profileName+(avgRating?'  ·  ★ '+avgRating+' avg':'')+(watchingCount?'  ·  '+watchingCount+' watching':'');
- svShareText(ctx,svShareEllipsis(ctx,subLine,780),64,205,subFont,'rgba(235,235,245,.66)','left');
+ svShareText(ctx,'My Watched List',60,136,'800 68px '+SV_SHARE_FONT,t.ink,'left');
+ const dateText=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ const subMeta=profileName+'  ·  '+dateText+(avgRating?'  ·  ★ '+avgRating+' avg':'');
+ ctx.font='500 23px '+SV_SHARE_FONT;
+ svShareText(ctx,svShareEllipsis(ctx,subMeta,780),60,192,'500 23px '+SV_SHARE_FONT,t.ink2,'left');
 
- // 3) Heavy 4-metric Bento Stats Strip (SHOWS | EPISODES | COMPLETED | PROGRESS RING)
- const stats=[
-  ['SHOWS',svShareNum(entries.length),'#FFFFFF','rgba(255,255,255,.12)'],
-  ['EPISODES',svShareNum(episodes),'#64D2FF','rgba(100,210,255,.26)'],
-  ['COMPLETED',svShareNum(completed),'#30D158','rgba(48,209,88,.28)']
+ // 3) ONE Unified Frosted Stats Strip (4 balanced segments with hairline dividers)
+ const stripX=58,stripY=232,stripW=SV_SHARE_W-116,stripH=112;
+ svShareRoundRect(ctx,stripX,stripY,stripW,stripH,26);
+ ctx.fillStyle=t.strip;ctx.fill();
+ ctx.strokeStyle=t.stripLine;ctx.lineWidth=1.5;ctx.stroke();
+ const segW=stripW/4;
+ const stripStats=[
+  ['SHOWS',svShareNum(entries.length),t.ink],
+  ['EPISODES',svShareNum(episodes),t.accent],
+  ['FINISHED',svShareNum(completed),t.ink],
+  ['COMPLETE',overallPct+'%',t.accent]
  ];
- const statY=236,statH=104,gapS=14,ringBoxW=156;
- const statW=Math.floor((SV_SHARE_W-SV_SHARE_PAD*2-ringBoxW-gapS*3)/3);
- stats.forEach((s,i)=>{
-  const sx=64+i*(statW+gapS);
-  ctx.fillStyle='rgba(255,255,255,.055)';
-  svShareRoundRect(ctx,sx,statY,statW,statH,22);ctx.fill();
-  ctx.strokeStyle=s[3];ctx.lineWidth=1.5;ctx.stroke();
-  svShareText(ctx,s[1],sx+20,statY+41,'800 40px '+SV_SHARE_FONT,s[2],'left');
-  svShareText(ctx,s[0],sx+20,statY+79,'700 17px '+SV_SHARE_FONT,'rgba(235,235,245,.52)','left');
+ stripStats.forEach((s,i)=>{
+  const cx=stripX+segW*i+segW/2;
+  if(i>0){
+   ctx.beginPath();ctx.moveTo(stripX+segW*i,stripY+22);ctx.lineTo(stripX+segW*i,stripY+stripH-22);
+   ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
+  }
+  svShareText(ctx,s[1],cx,stripY+44,'800 42px '+SV_SHARE_FONT,s[2],'center');
+  svShareText(ctx,s[0],cx,stripY+82,'700 15px '+SV_SHARE_FONT,t.ink3,'center');
  });
- // Completion Gauge Card
- const rx=64+3*(statW+gapS);
- ctx.fillStyle='rgba(10,132,255,.12)';
- svShareRoundRect(ctx,rx,statY,ringBoxW,statH,22);ctx.fill();
- ctx.strokeStyle='rgba(100,181,255,.32)';ctx.lineWidth=1.5;ctx.stroke();
- const gcx=rx+ringBoxW/2,gcy=statY+statH/2,gr=34;
- ctx.beginPath();ctx.arc(gcx,gcy,gr,0,Math.PI*2);
- ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=7;ctx.stroke();
- ctx.beginPath();ctx.arc(gcx,gcy,gr,-Math.PI/2,-Math.PI/2+(Math.PI*2)*(overallPct/100));
- ctx.strokeStyle='#30D158';ctx.lineWidth=7;ctx.lineCap='round';ctx.stroke();
- svShareText(ctx,overallPct+'%',gcx,gcy+1,'800 20px '+SV_SHARE_FONT,'#FFFFFF','center');
 
- // 4) Organized Section Legend Divider Bar above grid
- const legY=366;
- ctx.beginPath();ctx.moveTo(64,legY);ctx.lineTo(SV_SHARE_W-64,legY);
- ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1.5;ctx.stroke();
- svShareText(ctx,'YOUR LIBRARY',64,legY+14,'700 16px '+SV_SHARE_FONT,'rgba(235,235,245,.45)','left');
- let lx=SV_SHARE_W-64;
- const drawLeg=(col,lbl)=>{
-  const f='600 16px '+SV_SHARE_FONT;
-  ctx.font=f;
-  const tw=ctx.measureText(lbl).width;
-  lx-=tw;
-  svShareText(ctx,lbl,lx,legY+14,f,'rgba(235,235,245,.65)','left');
-  lx-=16;
-  ctx.beginPath();ctx.arc(lx,legY+14,5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
-  lx-=22;
- };
- if(entries.some(e=>e.status==='paused'))drawLeg('#FF9F0A','Paused');
- if(watchingCount)drawLeg('#64B5FF','Watching');
- if(completed)drawLeg('#30D158','Completed');
-
- // 5) Ultra-Organized, Heavy Show Tiles (Rank # + Status Bar + Rating + Progress Bar + Badge)
- const tileTopShift=16;
+ // 4) Real Poster-Wall Grid (with seamless fallback cinema tiles!)
+ const dense=layout.cols>=6;
+ const totalVisible=visibleEntries.length;
  visibleEntries.forEach((e,idx)=>{
   const col=idx%layout.cols,row=Math.floor(idx/layout.cols);
-  const tx=layout.x+col*(layout.tileW+layout.gap);
-  const ty=layout.gridY+row*(layout.tileH+layout.gap)+tileTopShift;
-  const th=layout.tileH;
-  const isSmall=th<70;
-  const isDense=layout.cols>=3;
-  const radius=isSmall?14:18;
-  const padX=isSmall?12:16;
-  const st=SV_SHARE_STATUS[e.status]||SV_SHARE_STATUS.watching;
-  const isDone=st===SV_SHARE_STATUS.completed;
+  const itemsInRow=row===layout.rows-1?(totalVisible-row*layout.cols):layout.cols;
+  const rowW=itemsInRow*layout.tileW+Math.max(0,itemsInRow-1)*layout.gap;
+  const rowStartX=Math.floor((SV_SHARE_W-rowW)/2);
+  const tx=rowStartX+col*(layout.tileW+layout.gap);
+  const ty=layout.y+row*(layout.tileH+layout.gap);
+  const tw=layout.tileW,th=layout.tileH;
+  const r=dense?11:15;
+  const isDone=e.status==='completed';
   const pctVal=e.p.total>0?Math.round(e.p.seen/e.p.total*100):(isDone?100:0);
-  const rating=Number(e.x.rating)||0;
-
-  // Card surface + subtle tint
-  ctx.fillStyle=isDone?'rgba(48,209,88,.045)':'rgba(255,255,255,.055)';
-  svShareRoundRect(ctx,tx,ty,layout.tileW,th,radius);ctx.fill();
-  ctx.strokeStyle=isDone?'rgba(48,209,88,.22)':'rgba(255,255,255,.11)';ctx.lineWidth=1.4;ctx.stroke();
-
-  // Left specular glow accent strip
-  ctx.fillStyle=st.color;
-  svShareRoundRect(ctx,tx+3,ty+11,4.5,Math.max(8,th-22),2.5);ctx.fill();
-
-  // Rank number badge (#01, #02...) for 1–2 col layouts
-  let textStart=tx+padX+5;
-  if(!isDense&&th>=58){
-   const nw=isSmall?34:42,nh=Math.min(th-20,isSmall?34:42);
-   const nx=tx+padX+4,ny=ty+(th-nh)/2;
-   ctx.fillStyle=isDone?'rgba(48,209,88,.14)':'rgba(10,132,255,.14)';
-   svShareRoundRect(ctx,nx,ny,nw,nh,11);ctx.fill();
-   ctx.strokeStyle=isDone?'rgba(48,209,88,.34)':'rgba(100,181,255,.32)';ctx.lineWidth=1;ctx.stroke();
-   svShareText(ctx,String(idx+1).padStart(2,'0'),nx+nw/2,ny+nh/2+1,'700 '+(isSmall?16:18)+'px '+SV_SHARE_FONT,st.color,'center');
-   textStart=nx+nw+12;
-  }
-
-  let nameFont,metaFont;
-  if(layout.cols===1){nameFont=39;metaFont=23}
-  else if(th>=106){nameFont=32;metaFont=20}
-  else if(th>=86){nameFont=29;metaFont=18}
-  else if(th>=72){nameFont=26;metaFont=17}
-  else if(th>=62){nameFont=23;metaFont=16}
-  else{nameFont=21;metaFont=15}
-
-  const iconR=Math.max(11,Math.min(16,th*0.18));
-  const rightArea=isDense?(isDone?iconR*2+8:10):(iconR*2+18);
-  const maxTextW=Math.max(40,tx+layout.tileW-textStart-rightArea-padX+8);
+  const posterImg=imgMap&&imgMap.get(e.x.id);
   const name=String(e.x.name||'Untitled').trim()||'Untitled';
-  const epPart=e.p.total>0?(e.p.seen+'/'+e.p.total+' eps'):(st.label);
-  const ratePart=(rating>0&&!isDense)?('  ·  ★ '+rating):'';
-  const meta=epPart+ratePart;
 
-  const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
-  const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
-  const nameY=isSmall?ty+th*0.33:ty+th*0.34;
-  const metaY=isSmall?ty+th*0.64:ty+th*0.63;
+  // Drop shadow behind poster
+  ctx.save();
+  ctx.shadowColor=themeKey==='pearl'?'rgba(20,20,24,.18)':'rgba(0,0,0,.55)';
+  ctx.shadowBlur=16;ctx.shadowOffsetY=7;
+  svShareRoundRect(ctx,tx,ty,tw,th,r);
+  ctx.fillStyle='#101218';ctx.fill();
+  ctx.restore();
 
-  ctx.font=nameStyle;
-  svShareText(ctx,svShareEllipsis(ctx,name,maxTextW),textStart,nameY,nameStyle,'#FFFFFF','left');
-  ctx.font=metaStyle;
-  svShareText(ctx,svShareEllipsis(ctx,meta,maxTextW),textStart,metaY,metaStyle,'rgba(235,235,245,.66)','left');
-
-  // Crisp inline mini progress bar along bottom inside tile
-  const pbH=isSmall?4:5,pbY=ty+th-pbH-(isSmall?6:9);
-  if(maxTextW>=60&&th>=54){
-   ctx.fillStyle='rgba(255,255,255,.10)';
-   svShareRoundRect(ctx,textStart,pbY,maxTextW,pbH,pbH/2);ctx.fill();
-   if(pctVal>0){
-    ctx.fillStyle=st.color;
-    svShareRoundRect(ctx,textStart,pbY,Math.max(pbH,maxTextW*(pctVal/100)),pbH,pbH/2);ctx.fill();
-   }
+  // Clip & draw poster artwork OR bespoke cinema gradient monogram
+  ctx.save();
+  svShareRoundRect(ctx,tx,ty,tw,th,r);
+  ctx.clip();
+  if(posterImg){
+   svDrawCover(ctx,posterImg,tx,ty,tw,th);
+  }else{
+   const hue=svHueFromStr(name);
+   const pg=ctx.createLinearGradient(tx,ty,tx+tw,ty+th);
+   pg.addColorStop(0,`hsl(${hue} 42% 28%)`);
+   pg.addColorStop(1,`hsl(${(hue+48)%360} 38% 12%)`);
+   ctx.fillStyle=pg;ctx.fillRect(tx,ty,tw,th);
+   svShareText(ctx,(name[0]||'S').toUpperCase(),tx+tw/2,ty+th*0.42,'800 '+Math.round(tw*0.46)+'px '+SV_SHARE_FONT,'rgba(255,255,255,.22)','center');
   }
 
-  // Right status badge (Completed check or active % badge)
-  const cx=tx+layout.tileW-padX-iconR+2,cy=ty+th/2;
+  // Smooth cinematic bottom scrim for crisp typography
+  const scrim=ctx.createLinearGradient(tx,ty+th*0.36,tx,ty+th);
+  scrim.addColorStop(0,'rgba(0,0,0,0)');
+  scrim.addColorStop(.52,'rgba(0,0,0,.46)');
+  scrim.addColorStop(1,'rgba(0,0,0,.92)');
+  ctx.fillStyle=scrim;ctx.fillRect(tx,ty,tw,th);
+
+  // Subtle top corner status pill
   if(isDone){
-   ctx.beginPath();ctx.arc(cx,cy,iconR,0,Math.PI*2);
-   ctx.fillStyle='rgba(48,209,88,.20)';ctx.fill();
-   ctx.strokeStyle='rgba(48,209,88,.62)';ctx.lineWidth=1.8;ctx.stroke();
+   const cr=dense?10:13;
+   const ccx=tx+tw-cr-8,ccy=ty+cr+8;
+   ctx.beginPath();ctx.arc(ccx,ccy,cr,0,Math.PI*2);
+   ctx.fillStyle=t.doneBg;ctx.fill();
    ctx.beginPath();
-   ctx.moveTo(cx-iconR*0.42,cy+1);
-   ctx.lineTo(cx-iconR*0.08,cy+iconR*0.36);
-   ctx.lineTo(cx+iconR*0.46,cy-iconR*0.30);
-   ctx.strokeStyle='#30D158';ctx.lineWidth=Math.max(2.2,iconR*0.22);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
-  }else if(!isDense){
-   ctx.beginPath();ctx.arc(cx,cy,iconR,0,Math.PI*2);
-   ctx.fillStyle='rgba(10,132,255,.16)';ctx.fill();
-   ctx.strokeStyle='rgba(100,181,255,.45)';ctx.lineWidth=1.6;ctx.stroke();
-   svShareText(ctx,pctVal+'%',cx,cy+1,'700 '+Math.max(10,Math.round(iconR*0.66))+'px '+SV_SHARE_FONT,'#8CC8FF','center');
+   ctx.moveTo(ccx-cr*0.42,ccy+1);
+   ctx.lineTo(ccx-cr*0.08,ccy+cr*0.36);
+   ctx.lineTo(ccx+cr*0.46,ccy-cr*0.32);
+   ctx.strokeStyle=t.doneInk;ctx.lineWidth=Math.max(2,cr*0.24);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  }else{
+   const pTxt=pctVal+'%';
+   const pf='700 '+(dense?11:13)+'px '+SV_SHARE_FONT;
+   ctx.font=pf;
+   const pw=ctx.measureText(pTxt).width+14,ph=dense?20:24;
+   svShareRoundRect(ctx,tx+tw-pw-7,ty+7,pw,ph,ph/2);
+   ctx.fillStyle='rgba(0,0,0,.68)';ctx.fill();
+   svShareText(ctx,pTxt,tx+tw-pw/2-7,ty+7+ph/2+1,pf,'#FFFFFF','center');
   }
+
+  // Title + episode count at poster bottom
+  const px=tx+(dense?8:10),mw=tw-(dense?16:20);
+  const titlePx=dense?13:(layout.cols<=2?28:(layout.cols===3?22:(layout.cols===4?18:15)));
+  const subPx=dense?10:(layout.cols<=2?19:(layout.cols===3?15:(layout.cols===4?12:11)));
+  const titleFont='700 '+titlePx+'px '+SV_SHARE_FONT;
+  const metaFont='600 '+subPx+'px '+SV_SHARE_FONT;
+  const epLabel=e.p.total>0?(isDone?e.p.total+' eps':e.p.seen+'/'+e.p.total):(SV_SHARE_STATUS[e.status]?.label||'');
+  const barH=dense?3:4,barY=ty+th-barH-8;
+  const metaY=barY-Math.round(subPx*0.72)-4;
+  const titleY=metaY-Math.round((subPx+titlePx)*0.56)-2;
+
+  ctx.font=titleFont;
+  svShareText(ctx,svShareEllipsis(ctx,name,mw),px,titleY,titleFont,'#FFFFFF','left');
+  ctx.font=metaFont;
+  svShareText(ctx,svShareEllipsis(ctx,epLabel,mw),px,metaY,metaFont,'rgba(255,255,255,.78)','left');
+
+  // Hairline progress bar
+  svShareRoundRect(ctx,px,barY,mw,barH,barH/2);
+  ctx.fillStyle=t.barBg;ctx.fill();
+  if(pctVal>0){
+   svShareRoundRect(ctx,px,barY,Math.max(barH,mw*(pctVal/100)),barH,barH/2);
+   ctx.fillStyle=isDone?'#30D158':t.barFill;ctx.fill();
+  }
+  ctx.restore();
+
+  // Crisp subtle glass border on top of poster
+  svShareRoundRect(ctx,tx,ty,tw,th,r);
+  ctx.strokeStyle=t.tileBorder;ctx.lineWidth=1.2;ctx.stroke();
  });
 
- // 6) Clean Luxury Footer Bar
- ctx.beginPath();ctx.moveTo(64,1836);ctx.lineTo(SV_SHARE_W-64,1836);
- ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=1.5;ctx.stroke();
- svShareText(ctx,'✦ SERIES VAULT  ·  PERSONAL WATCH ARCHIVE',64,1866,'700 20px '+SV_SHARE_FONT,'rgba(235,235,245,.48)','left');
- const note=layout.hidden>0
-  ? '+'+svShareNum(layout.hidden)+' MORE SHOWS'
-  : svShareNum(entries.length)+' SHOW'+(entries.length===1?'':'S')+' · '+svShareNum(episodes)+' EPS';
- svShareText(ctx,note,SV_SHARE_W-64,1866,'700 20px '+SV_SHARE_FONT,layout.hidden>0?'#8CC8FF':'rgba(235,235,245,.58)','right');
+ // 5) Minimal Editorial Footer
+ ctx.beginPath();ctx.moveTo(60,1842);ctx.lineTo(SV_SHARE_W-60,1842);
+ ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,'CURATED BY '+profileName.toUpperCase(),SV_SHARE_W/2,1870,'600 16px '+SV_SHARE_FONT,t.ink3,'center');
+ const note=layout.hidden>0?('+'+svShareNum(layout.hidden)+' MORE'):(svShareNum(entries.length)+' SHOW'+(entries.length===1?'':'S'));
+ svShareText(ctx,note,SV_SHARE_W-60,1870,'700 17px '+SV_SHARE_FONT,t.ink2,'right');
 
- let dataUrl='';
- try{dataUrl=canvas.toDataURL('image/png')}catch(e){throw new Error('Image export is not supported on this device.')}
+ const dataUrl=canvas.toDataURL('image/png');
  if(!dataUrl||dataUrl==='data:,')throw new Error('Image could not be generated.');
  return {
   canvas,dataUrl,layout,items:visibleItems,allItems,episodes,completed,profileName,
   fileName:'series-watched-'+svShareYmd(now)+'.png'
  };
+}
+
+async function svRenderWatchedShareCardAsync(entries,opts={}){
+ const layout=svSharePosterLayout(entries.length);
+ const visibleEntries=entries.slice(0,layout.visible);
+ const avSrc=(svProfileData?.avatar||'').startsWith('data:image/')?svProfileData.avatar:'';
+ const [avImg,posterPairs]=await Promise.all([
+  svShareLoadImg(avSrc,false,2500),
+  Promise.all(visibleEntries.map(async e=>{
+   const url=String(e.x.poster||'').trim();
+   if(!url)return [e.x.id,null];
+   if(url.startsWith('data:image/'))return [e.x.id,await svShareLoadImg(url,false,2500)];
+   return [e.x.id,await svShareLoadImg(url,true,4200)];
+  }))
+ ]);
+ const imgMap=new Map(posterPairs);
+ try{
+  return svPaintWatchedCard(entries,imgMap,avImg,opts);
+ }catch(_){
+  // Safety net: if any remote image tainted canvas, re-render cleanly with monogram tiles
+  return svPaintWatchedCard(entries,new Map(),avImg,opts);
+ }
+}
+function svRenderWatchedShareCard(entries,opts={}){
+ return svPaintWatchedCard(entries,new Map(),null,opts);
 }
 function svBuildWatchedShareCard(opts={}){
  const entries=svShareEntries();
@@ -1658,6 +1749,7 @@ function svShareSetBusy(busy){
 }
 function svCloseSharePreview(){
  if(!svSharePreview)return;
+ svWatchedRenderSeq++;
  svSharePreview.hidden=true;
  const img=$('#svShareImage');
  if(img)img.removeAttribute('src');
@@ -1665,26 +1757,50 @@ function svCloseSharePreview(){
  svShareSetBusy(false);
 }
 function svOpenWatchedShare(){
- let card;
- try{card=svBuildWatchedShareCard()}
- catch(e){svAlert('Could not create image',String(e?.message||e));return}
- if(!card){
+ const entries=svShareEntries();
+ if(!entries.length){
   svAlert('No watched shows yet','Mark episodes as watched or add a show to your list first.');
   return;
  }
- svShareState=card;
- const img=$('#svShareImage');
- if(img)img.src=card.dataUrl;
- const meta=$('#svShareMeta');
- if(meta){
-  let line=card.items.length+' watched show'+(card.items.length===1?'':'s')+' · '+card.episodes+' episode'+(card.episodes===1?'':'s')+' watched';
-  if(card.layout.hidden>0)line+=' · '+card.layout.hidden+' more not shown';
-  meta.textContent=line;
- }
  svSharePreview.hidden=false;
+ const seq=++svWatchedRenderSeq;
+ const img=$('#svShareImage');
+ const meta=$('#svShareMeta');
+ $('#svShareThemes')?.querySelectorAll('[data-wtheme]').forEach(x=>x.classList.toggle('active',x.dataset.wtheme===svWatchedTheme));
+ // Instant preview render while real posters load in parallel
+ try{
+  const quick=svRenderWatchedShareCard(entries,{theme:svWatchedTheme});
+  svShareState=quick;
+  if(img)img.src=quick.dataUrl;
+  if(meta)meta.textContent='Loading show posters…';
+ }catch(e){
+  svAlert('Could not create image',String(e?.message||e));
+  return;
+ }
  svShareSetBusy(false);
  try{$('#svShareClose').focus({preventScroll:true})}catch(e){}
+ // Upgrade preview with real HD posters!
+ svRenderWatchedShareCardAsync(entries,{theme:svWatchedTheme}).then(card=>{
+  if(seq!==svWatchedRenderSeq||svSharePreview.hidden)return;
+  svShareState=card;
+  if(img)img.src=card.dataUrl;
+  if(meta){
+   let line=card.items.length+' watched show'+(card.items.length===1?'':'s')+' · '+card.episodes+' episode'+(card.episodes===1?'':'s')+' watched';
+   if(card.layout.hidden>0)line+=' · '+card.layout.hidden+' more not shown';
+   meta.textContent=line;
+  }
+ }).catch(()=>{
+  if(seq!==svWatchedRenderSeq||svSharePreview.hidden||!meta||!svShareState)return;
+  meta.textContent=svShareState.items.length+' watched shows · '+svShareState.episodes+' episodes watched';
+ });
 }
+$('#svShareThemes')?.addEventListener('click',e=>{
+ const b=e.target.closest('[data-wtheme]');
+ if(!b||b.dataset.wtheme===svWatchedTheme)return;
+ svWatchedTheme=b.dataset.wtheme;
+ $('#svShareThemes').querySelectorAll('[data-wtheme]').forEach(x=>x.classList.toggle('active',x===b));
+ svOpenWatchedShare();
+});
 
 const svShareIsCancel=e=>!!e&&(e.name==='AbortError'||/cancel|abort|dismiss/i.test(String(e.message||e)));
 function svShareDataUrlToBlob(dataUrl){

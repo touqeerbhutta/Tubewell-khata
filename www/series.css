@@ -433,11 +433,44 @@
  box-shadow:0 20px 46px rgba(0,0,0,.38);
 }
 #svModal .sv-share-meta{
- margin:10px 0 14px;
+ margin:8px 0 12px;
  text-align:center;
  font-size:12.5px;
  line-height:1.4;
  color:var(--ink-2);
+}
+#svModal .sv-share-themes{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ margin:12px 0 0;
+}
+#svModal .sv-share-themes button{
+ height:38px;
+ padding:0 10px;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+ border:1px solid var(--line);
+ border-radius:999px;
+ background:var(--surf-2);
+ color:var(--ink-2);
+ font-size:12px;
+ font-weight:650;
+}
+#svModal .sv-share-themes button i{
+ width:14px;
+ height:14px;
+ border-radius:50%;
+ border:1.5px solid rgba(128,128,128,.35);
+ box-shadow:0 2px 6px rgba(0,0,0,.22);
+ flex:none;
+}
+#svModal .sv-share-themes button.active{
+ border-color:var(--blue);
+ background:var(--blue-soft);
+ color:var(--ink);
 }
 #svModal .sv-share-actions{display:flex;gap:10px}
 #svModal .sv-share-actions button{
