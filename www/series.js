@@ -1720,22 +1720,22 @@ $('#svaShare').onclick=()=>svOpenShareCard();
    ========================================================================== */
 const svShareSheet=document.createElement('div');
 svShareSheet.id='svShareSheet';
-svShareSheet.className='sv-share-sheet';
+svShareSheet.className='sv-poster-sheet';
 svShareSheet.hidden=true;
 svShareSheet.innerHTML=`
- <div class="sv-share-box" role="dialog" aria-modal="true" aria-label="Share Stats Card">
+ <div class="sv-poster-box" role="dialog" aria-modal="true" aria-label="Share Stats Card">
   <div class="sv-grabber" aria-hidden="true"></div>
   <div class="sv-edithead"><b>Share Stats Card</b><button type="button" id="svShClose" aria-label="Close">✕</button></div>
-  <div class="sv-share-preview">
+  <div class="sv-poster-preview">
    <canvas id="svShCanvas" width="1080" height="1920"></canvas>
   </div>
-  <div class="sv-share-themes" id="svShThemes" aria-label="Card theme">
+  <div class="sv-poster-themes" id="svShThemes" aria-label="Card theme">
    <button type="button" data-shtheme="midnight" class="active"><i style="background:linear-gradient(135deg,#0A84FF,#64D2FF)"></i>Midnight</button>
    <button type="button" data-shtheme="violet"><i style="background:linear-gradient(135deg,#BF5AF2,#FF375F)"></i>Violet</button>
    <button type="button" data-shtheme="gold"><i style="background:linear-gradient(135deg,#FFD60A,#FF9F0A)"></i>Gold</button>
    <button type="button" data-shtheme="light"><i style="background:linear-gradient(135deg,#FFFFFF,#007AFF)"></i>Light</button>
   </div>
-  <div class="sv-share-actions">
+  <div class="sv-poster-actions">
    <button type="button" class="sv-sh-primary" id="svShShare">
     <svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
     <span>Share Card</span>

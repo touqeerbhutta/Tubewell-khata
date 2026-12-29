@@ -2611,7 +2611,7 @@
 /* ==========================================================================
    SHAREABLE STATS POSTER CARD SHEET (9:16 Story Preview + Themes)
    ========================================================================== */
-#svModal .sv-share-sheet{
+#svModal .sv-poster-sheet{
  position:fixed;
  inset:0;
  z-index:10025;
@@ -2624,8 +2624,8 @@
  -webkit-backdrop-filter:blur(14px);
  animation:svFadeIn .22s ease both;
 }
-#svModal .sv-share-sheet[hidden]{display:none!important}
-#svModal .sv-share-box{
+#svModal .sv-poster-sheet[hidden]{display:none!important}
+#svModal .sv-poster-box{
  width:100%;
  max-width:520px;
  max-height:92dvh;
@@ -2641,8 +2641,8 @@
  animation:svSheetUp .36s var(--spring) both;
  scrollbar-width:none;
 }
-#svModal .sv-share-box::-webkit-scrollbar{display:none}
-#svModal .sv-share-preview{
+#svModal .sv-poster-box::-webkit-scrollbar{display:none}
+#svModal .sv-poster-preview{
  display:flex;
  justify-content:center;
  padding:4px 0 14px;
@@ -2656,13 +2656,13 @@
  border:1px solid var(--glass-rim);
  box-shadow:0 20px 50px rgba(0,0,0,.48);
 }
-#svModal .sv-share-themes{
+#svModal .sv-poster-themes{
  display:grid;
  grid-template-columns:repeat(4,minmax(0,1fr));
  gap:8px;
  margin-bottom:14px;
 }
-#svModal .sv-share-themes button{
+#svModal .sv-poster-themes button{
  padding:9px 6px;
  display:flex;
  flex-direction:column;
@@ -2675,24 +2675,24 @@
  font-size:11px;
  font-weight:650;
 }
-#svModal .sv-share-themes button i{
+#svModal .sv-poster-themes button i{
  width:26px;
  height:26px;
  border-radius:50%;
  border:2px solid rgba(255,255,255,.35);
  box-shadow:0 3px 10px rgba(0,0,0,.22);
 }
-#svModal .sv-share-themes button.active{
+#svModal .sv-poster-themes button.active{
  border-color:var(--blue);
  background:var(--blue-soft);
  color:var(--ink);
 }
-#svModal .sv-share-actions{
+#svModal .sv-poster-actions{
  display:grid;
  grid-template-columns:1.35fr 1fr 1fr;
  gap:8px;
 }
-#svModal .sv-share-actions button{
+#svModal .sv-poster-actions button{
  height:46px;
  padding:0 10px;
  display:inline-flex;
@@ -2704,7 +2704,7 @@
  font-weight:650;
  white-space:nowrap;
 }
-#svModal .sv-share-actions svg{
+#svModal .sv-poster-actions svg{
  width:16px;
  height:16px;
  flex:none;
@@ -2717,6 +2717,6 @@
 #svModal .sv-sh-primary{border:0;background:var(--blue);color:#fff;box-shadow:0 8px 20px rgba(10,132,255,.3)}
 #svModal .sv-sh-sec{border:1px solid var(--line);background:var(--surf-2);color:var(--ink)}
 @media(min-width:620px){
- #svModal .sv-share-sheet{align-items:center;padding:24px}
- #svModal .sv-share-box{border-radius:var(--r-sheet);border-bottom:1px solid var(--glass-rim);max-height:90dvh}
+ #svModal .sv-poster-sheet{align-items:center;padding:24px}
+ #svModal .sv-poster-box{border-radius:var(--r-sheet);border-bottom:1px solid var(--glass-rim);max-height:90dvh}
 }
