@@ -725,15 +725,33 @@
 #svModal .sv-mark-done{
  width:100%;
  margin-top:6px;
- padding:8px 10px;
- border:1px solid rgba(48,209,88,.28);
+ padding:7px 10px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+ border:1px solid rgba(48,209,88,.32);
  border-radius:10px;
  background:var(--green-soft);
  color:var(--green);
  font-size:11.5px;
- font-weight:600;
+ font-weight:650;
  text-align:center;
 }
+#svModal .sv-done-ico{
+ width:16px;
+ height:16px;
+ border-radius:50%;
+ display:grid;
+ place-items:center;
+ background:var(--green);
+ color:#fff;
+ flex:none;
+ box-shadow:0 2px 6px rgba(48,209,88,.34);
+}
+#svModal .sv-done-ico svg{width:10.5px;height:10.5px;stroke:currentColor;fill:none;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+#svModal .sv-chk-svg,#svModal .sv-plus-svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round;display:block}
+#svModal .sv-dot-svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.2;opacity:.55;display:block}
 
 /* Empty State */
 #svModal .sv-empty{
@@ -1051,7 +1069,16 @@
 }
 #svModal .sv-episodes small{font-size:8px;font-weight:600;color:var(--ink-3)}
 #svModal .sv-episodes b{font-size:16px;font-weight:700}
-#svModal .sv-episodes span{font-size:11px}
+#svModal .sv-episodes span{font-size:11px;display:grid;place-items:center}
+#svModal .sv-episodes button.watched .sv-ep-mark{
+ width:18px;
+ height:18px;
+ border-radius:50%;
+ background:var(--blue);
+ color:#fff;
+ box-shadow:0 2px 8px rgba(10,132,255,.38);
+}
+#svModal .sv-episodes button.watched .sv-chk-svg{width:11px;height:11px;stroke-width:3.2}
 #svModal .sv-epactions{display:flex;gap:8px;margin-top:14px}
 #svModal .sv-epactions button{
  flex:1;
@@ -3642,6 +3669,41 @@
  text-align:left;
 }
 #svModal .svl-pick-row.is-on{border-color:var(--blue);background:var(--blue-soft)}
+#svModal .svl-pick-row.is-other{opacity:.82;background:var(--subtle-panel)}
+#svModal .svl-pick-sec{
+ margin:6px 2px 2px;
+ font-size:10px;
+ font-weight:750;
+ letter-spacing:.08em;
+ text-transform:uppercase;
+ color:var(--ink-3);
+}
+#svModal .svl-pick-sec.is-other{margin-top:12px}
+#svModal .svl-pick-tierbadge{
+ flex:none;
+ width:30px;
+ height:30px;
+ border-radius:9px;
+ display:grid;
+ place-items:center;
+ font-size:14px;
+ font-weight:900;
+ background:linear-gradient(145deg,var(--tc1),var(--tc2));
+ color:var(--tt);
+ box-shadow:0 3px 10px var(--tg);
+}
+#svModal .svl-pick-minitier{
+ flex:none;
+ width:22px;
+ height:22px;
+ border-radius:6px;
+ display:grid;
+ place-items:center;
+ font-size:11px;
+ font-weight:900;
+ background:linear-gradient(145deg,var(--tc1),var(--tc2));
+ color:var(--tt);
+}
 #svModal .svl-pick-thumb{flex:none;width:36px;height:50px;border-radius:7px;overflow:hidden;border:1px solid var(--glass-rim)}
 #svModal .svl-pick-thumb .svl-p-mono{font-size:15px}
 #svModal .svl-pick-ico{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:20px}
@@ -3655,12 +3717,19 @@
  border-radius:50%;
  display:grid;
  place-items:center;
- font-size:14px;
- font-weight:800;
  background:var(--fill-1);
  color:var(--ink-2);
+ border:1px solid var(--line);
+ transition:transform .18s var(--spring),background-color .2s ease,border-color .2s ease;
 }
-#svModal .svl-pick-row.is-on .svl-pick-chk{background:var(--blue);color:#fff}
+#svModal .svl-pick-chk .sv-chk-svg{width:14px;height:14px;stroke-width:3}
+#svModal .svl-pick-chk .sv-plus-svg{width:14px;height:14px;stroke-width:2.4}
+#svModal .svl-pick-row.is-on .svl-pick-chk{
+ background:var(--blue);
+ border-color:transparent;
+ color:#fff;
+ box-shadow:0 3px 10px rgba(10,132,255,.4);
+}
 #svModal .svl-pick-empty{padding:24px 12px;text-align:center;color:var(--ink-2);font-size:13px}
 #svModal .svl-pick-new{
  width:100%;

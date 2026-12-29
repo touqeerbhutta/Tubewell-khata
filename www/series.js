@@ -205,6 +205,9 @@ const save=()=>{
  queueSync();
 };
 
+const svCheckSvg='<svg class="sv-chk-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
+const svPlusSvg='<svg class="sv-plus-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+const svDotSvg='<svg class="sv-dot-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5.5"/></svg>';
 const total=x=>(x.seasons||[]).reduce((a,s)=>a+s.episodes.length,0);
 const watched=x=>(x.seasons||[]).reduce((a,s)=>a+s.episodes.filter(Boolean).length,0);
 const pct=x=>total(x)?Math.round(watched(x)/total(x)*100):0;
@@ -500,7 +503,7 @@ function render(){
    <small>${watched(x)} / ${total(x)} episodes · ${pct(x)}%</small>
    <button class="sv-open" data-act="open">View seasons</button>
    ${pct(x)===100&&total(x)>0
-    ? '<div class="sv-mark-done">✓ Fully Watched</div>'
+    ? `<div class="sv-mark-done"><span class="sv-done-ico">${svCheckSvg}</span>Fully Watched</div>`
     : '<button class="sv-mark-all" data-act="all-watched">Mark All Watched</button>'}
   </div>
  </article>`).join(''):`<div class="sv-empty"><div>✦</div><b>Your library is waiting</b><p>Add your first series, anime or movie.</p><button id="svEmptyAdd">Add your first title</button></div>`;
@@ -534,7 +537,7 @@ function showDetail(x){
  ${typeof svDetailListHtml==='function'?svDetailListHtml(x.id):''}
  <div class="sv-seasonbar">${seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
  ${s?`<h3>Season ${s.number} <small>${s.episodes.filter(Boolean).length}/${s.episodes.length} watched</small></h3>
- <div class="sv-episodes">${s.episodes.map((v,i)=>`<button data-episode="${i}" class="${v?'watched':''}"><small>EP</small><b>${i+1}</b><span>${v?'✓':'○'}</span></button>`).join('')}</div>
+ <div class="sv-episodes">${s.episodes.map((v,i)=>`<button data-episode="${i}" class="${v?'watched':''}"><small>EP</small><b>${i+1}</b><span class="sv-ep-mark">${v?svCheckSvg:svDotSvg}</span></button>`).join('')}</div>
  <div class="sv-epactions"><button id="svAll">Mark all watched</button><button id="svNone">Reset season</button></div>`:''}
  <label class="sv-reviewlabel">Your review</label><p>${esc(x.note||'No personal notes yet.')}</p>`;
  $('#svDBack').onclick=()=>detailBox.hidden=true;
@@ -3533,7 +3536,7 @@ function svRenderPickerList(){
    return `<button type="button" class="svl-pick-row${on?' is-on':''}" data-pick-col="${esc(c.id)}">
     <span class="svl-pick-ico" style="background:${(SV_COL_COLOR_MAP[c.color]||SV_COL_COLORS[0]).hex}22">${esc(c.emoji)}</span>
     <span class="svl-pick-txt"><b>${esc(c.name)}</b><small>${c.showIds.length} show${c.showIds.length===1?'':'s'}</small></span>
-    <span class="svl-pick-chk">${on?'✓':'+'}</span>
+    <span class="svl-pick-chk">${on?svCheckSvg:svPlusSvg}</span>
    </button>`;
   }).join(''):'<div class="svl-pick-empty">No collections yet. Create one below!</div>')+
   `<button type="button" class="svl-pick-new" id="svlPickNewCol">+ Create New Collection</button>`;
@@ -3546,24 +3549,75 @@ function svRenderPickerList(){
  const q=svlPickSearch.toLowerCase();
  const list=items.filter(x=>!q||(x.name+' '+(x.genre||'')+' '+(x.type||'')).toLowerCase().includes(q));
  if(!list.length){box.innerHTML='<div class="svl-pick-empty">No matching shows found.</div>';return}
+
+ if(svlPickTarget.type==='tier'){
+  const targetKey=svlPickTarget.key;
+  const inThis=[],unranked=[],inOther=[];
+  list.forEach(x=>{
+   const cur=svGetShowTier(x.id);
+   if(cur===targetKey)inThis.push({x,cur});
+   else if(cur)inOther.push({x,cur});
+   else unranked.push({x,cur:null});
+  });
+  const rowHtml=({x,cur},kind)=>{
+   const tObj=cur?SV_TIER_MAP[cur]:null;
+   const sub=kind==='this'
+    ?('In '+targetKey+'-Tier · Tap to remove')
+    :(kind==='other'
+     ?('In '+cur+'-Tier · Tap to move')
+     :(esc(x.type)+(x.rating?' · ★ '+x.rating:'')));
+   const right=kind==='other'&&tObj
+    ?`<span class="svl-pick-tierbadge" style="--tc1:${tObj.c1};--tc2:${tObj.c2};--tt:${tObj.text};--tg:${tObj.glow}" title="Already in ${cur}-Tier">${cur}</span>`
+    :`<span class="svl-pick-chk">${kind==='this'?svCheckSvg:svPlusSvg}</span>`;
+   return `<button type="button" class="svl-pick-row${kind==='this'?' is-on':(kind==='other'?' is-other':'')}" data-pick-show="${esc(x.id)}" data-pick-cur="${cur||''}">
+    <span class="svl-pick-thumb">${svlPosterTileHtml(x)}</span>
+    <span class="svl-pick-txt"><b>${esc(x.name)}</b><small>${sub}</small></span>
+    ${right}
+   </button>`;
+  };
+  let html='';
+  if(inThis.length)html+=`<div class="svl-pick-sec">In ${targetKey}-Tier (${inThis.length})</div>`+inThis.map(r=>rowHtml(r,'this')).join('');
+  if(unranked.length)html+=`<div class="svl-pick-sec">Unranked (${unranked.length})</div>`+unranked.map(r=>rowHtml(r,'free')).join('');
+  if(inOther.length)html+=`<div class="svl-pick-sec is-other">Already in Other Tiers (${inOther.length})</div>`+inOther.map(r=>rowHtml(r,'other')).join('');
+  box.innerHTML=html||'<div class="svl-pick-empty">No shows available.</div>';
+  box.querySelectorAll('[data-pick-show]').forEach(b=>{
+   b.onclick=async()=>{
+    const sid=b.dataset.pickShow;
+    const cur=b.dataset.pickCur;
+    if(cur&&cur!==targetKey){
+     const show=items.find(z=>z.id===sid);
+     const ok=await svConfirm(
+      'Move to '+targetKey+'-Tier?',
+      '“'+(show?.name||'This show')+'” is already ranked in '+cur+'-Tier. Move it to '+targetKey+'-Tier?',
+      'Move'
+     );
+     if(!ok)return;
+     svSetShowTier(sid,targetKey,false);
+    }else{
+     svSetShowTier(sid,targetKey,true);
+    }
+    svRenderPickerList();
+    if(modal.classList.contains('sv-lists-mode'))svListsRender();
+   };
+  });
+  return;
+ }
+
  const col=svlPickTarget.type==='collection'?svListsData.collections.find(c=>c.id===svlPickTarget.key):null;
  box.innerHTML=list.map(x=>{
-  const on=svlPickTarget.type==='tier'
-   ?(svListsData.tiers[svlPickTarget.key]||[]).includes(x.id)
-   :(col?col.showIds.includes(x.id):false);
+  const on=col?col.showIds.includes(x.id):false;
   const curTier=svGetShowTier(x.id);
-  const sub=svlPickTarget.type==='tier'&&curTier&&!on?('Currently '+curTier+'-Tier'):(esc(x.type)+(x.rating?' · ★ '+x.rating:''));
+  const tObj=curTier?SV_TIER_MAP[curTier]:null;
   return `<button type="button" class="svl-pick-row${on?' is-on':''}" data-pick-show="${esc(x.id)}">
    <span class="svl-pick-thumb">${svlPosterTileHtml(x)}</span>
-   <span class="svl-pick-txt"><b>${esc(x.name)}</b><small>${sub}</small></span>
-   <span class="svl-pick-chk">${on?'✓':'+'}</span>
+   <span class="svl-pick-txt"><b>${esc(x.name)}</b><small>${esc(x.type)}${x.rating?' · ★ '+x.rating:''}</small></span>
+   ${tObj?`<span class="svl-pick-minitier" style="--tc1:${tObj.c1};--tc2:${tObj.c2};--tt:${tObj.text}">${curTier}</span>`:''}
+   <span class="svl-pick-chk">${on?svCheckSvg:svPlusSvg}</span>
   </button>`;
  }).join('');
  box.querySelectorAll('[data-pick-show]').forEach(b=>{
   b.onclick=()=>{
-   const sid=b.dataset.pickShow;
-   if(svlPickTarget.type==='tier')svSetShowTier(sid,svlPickTarget.key,true);
-   else if(svlPickTarget.type==='collection')svToggleShowInCol(svlPickTarget.key,sid);
+   svToggleShowInCol(svlPickTarget.key,b.dataset.pickShow);
    svRenderPickerList();
    if(modal.classList.contains('sv-lists-mode'))svListsRender();
   };
