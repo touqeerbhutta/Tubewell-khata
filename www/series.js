@@ -230,6 +230,18 @@ modal.id='svModal';modal.className='sv-modal';modal.innerHTML=`
  <div><b id="svEpisodes">0</b><small>Episodes</small></div>
  <div><b id="svRated">0</b><small>Rated</small></div>
 </div>
+<div class="sv-list-ribbon" id="svListRibbon">
+ <button type="button" class="sv-lr-card sv-lr-tier" id="svOpenTierList">
+  <span class="sv-lr-ico" aria-hidden="true">🏆</span>
+  <span class="sv-lr-txt"><b>Tier List</b><small id="svTierMeta">Rank S · A · B · C</small></span>
+  <span class="sv-lr-pills" aria-hidden="true"><i class="t-s">S</i><i class="t-a">A</i><i class="t-b">B</i></span>
+ </button>
+ <button type="button" class="sv-lr-card sv-lr-col" id="svOpenCollections">
+  <span class="sv-lr-ico" aria-hidden="true">🗂</span>
+  <span class="sv-lr-txt"><b>Collections</b><small id="svColMeta">Curated lists</small></span>
+  <span class="sv-lr-chev" aria-hidden="true">›</span>
+ </button>
+</div>
 <div class="sv-toolbar">
  <div class="sv-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="svSearch" placeholder="Search library"></div>
  <button id="svAdd" class="sv-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
@@ -338,6 +350,7 @@ function open(){modal.style.display='block';modal.classList.remove('closing');mo
 function close(){
  const dlg=modal.querySelector('.sv-dialog-backdrop');
  if(dlg&&dlg._dismiss){dlg._dismiss();return}
+ if(typeof svCloseTopListOverlay==='function'&&svCloseTopListOverlay())return;
  if(svSharePreview&&!svSharePreview.hidden){svCloseSharePreview();return}
  const sh=modal.querySelector('#svShareSheet');
  if(sh&&!sh.hidden){sh.hidden=true;return}
@@ -473,6 +486,7 @@ function render(){
  $('#svRated').textContent=items.filter(x=>x.rating>0).length;
  $('#svPercent').textContent=all?Math.round(ep/all*100)+'%':'0%';
  $('#svRing').style.setProperty('--progress',all?ep/all*100:0);
+ if(typeof svUpdateListRibbon==='function')svUpdateListRibbon();
  let list=items.filter(x=>(tab==='all'||x.status===tab)&&(!query||(x.name+' '+x.genre+' '+x.platform+' '+x.type).toLowerCase().includes(query)));
  $('#svCount').textContent=list.length+' titles';
  $('#svHeading').textContent=tab==='all'?'Your Library':tab[0].toUpperCase()+tab.slice(1);
@@ -517,6 +531,7 @@ function showDetail(x){
  <div class="sv-detailhead"><button id="svDBack">‹ Library</button><button id="svDEdit">Edit</button></div>
  <div class="sv-detailhero">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<div><small>${esc(x.type)} · ${esc(x.year||'')}</small><h2>${esc(x.name)}</h2><p>${esc(x.genre||'')}${x.platform?' · '+esc(x.platform):''}</p><b>★ ${x.rating||'Not rated'}/10</b></div></div>
  <div class="sv-detailstats"><b>${watched(x)} / ${total(x)}</b><small>Episodes watched · ${pct(x)}%</small></div>
+ ${typeof svDetailListHtml==='function'?svDetailListHtml(x.id):''}
  <div class="sv-seasonbar">${seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
  ${s?`<h3>Season ${s.number} <small>${s.episodes.filter(Boolean).length}/${s.episodes.length} watched</small></h3>
  <div class="sv-episodes">${s.episodes.map((v,i)=>`<button data-episode="${i}" class="${v?'watched':''}"><small>EP</small><b>${i+1}</b><span>${v?'✓':'○'}</span></button>`).join('')}</div>
@@ -524,6 +539,7 @@ function showDetail(x){
  <label class="sv-reviewlabel">Your review</label><p>${esc(x.note||'No personal notes yet.')}</p>`;
  $('#svDBack').onclick=()=>detailBox.hidden=true;
  $('#svDEdit').onclick=()=>{detailBox.hidden=true;form(x)};
+ if(typeof svBindDetailList==='function')svBindDetailList(x,draw);
  $('#svDetailContent').querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{season=+b.dataset.season;draw()});
  $('#svDetailContent').querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{
   s.episodes[+b.dataset.episode]=!s.episodes[+b.dataset.episode];
@@ -1130,9 +1146,10 @@ function svAnalyticsRender(){
 
 function svNavigate(page){
  if(svSharePreview&&!svSharePreview.hidden)svCloseSharePreview();
- modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-recommend-mode','sv-scrolled');
+ modal.classList.remove('sv-analytics-mode','sv-special-mode','sv-profile-mode','sv-discover-mode','sv-recommend-mode','sv-lists-mode','sv-scrolled');
  modal.scrollTop=0;
- svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===page));
+ const navTarget=page==='lists'?'shows':page;
+ svBottom.querySelectorAll('button').forEach(b=>b.classList.toggle('selected',b.dataset.page===navTarget));
  requestAnimationFrame(svUpdateLiquid);
  if(page==='profile'){
   modal.classList.add('sv-profile-mode');
@@ -1146,6 +1163,9 @@ function svNavigate(page){
  }else if(page==='recommend'){
   modal.classList.add('sv-recommend-mode');
   svRecommendOpen();
+ }else if(page==='lists'){
+  modal.classList.add('sv-lists-mode');
+  if(typeof svListsRender==='function')svListsRender();
  }else{
   if(page==='watchlist')tab='planned';
   else tab='all';
@@ -2918,6 +2938,1022 @@ svRec.addEventListener('click',e=>{
  if(e.target.closest('#svrRetry'))svrLoad(true);
 });
 
+/* ==========================================================================
+   SV_LISTS — Custom Collections & Tier List (S / A / B / C / D)
+   With 1080×1920 Poster-Wall Share Card export (Obsidian / Cinema / Pearl)
+   ========================================================================== */
+const SV_LISTS_KEY='series_vault_lists_v1';
+const SV_TIERS=[
+ {key:'S',label:'Masterpiece',c1:'#FF453A',c2:'#FF9F0A',glow:'rgba(255,95,58,.42)',text:'#FFFFFF'},
+ {key:'A',label:'Amazing',c1:'#FF9F0A',c2:'#FFD60A',glow:'rgba(255,180,10,.38)',text:'#1C1400'},
+ {key:'B',label:'Great',c1:'#30D158',c2:'#64D2FF',glow:'rgba(48,209,88,.34)',text:'#032114'},
+ {key:'C',label:'Good',c1:'#0A84FF',c2:'#BF5AF2',glow:'rgba(10,132,255,.36)',text:'#FFFFFF'},
+ {key:'D',label:'Meh',c1:'#8E8E93',c2:'#52525B',glow:'rgba(142,142,147,.28)',text:'#FFFFFF'}
+];
+const SV_TIER_MAP=Object.fromEntries(SV_TIERS.map(t=>[t.key,t]));
+const SV_COL_EMOJIS=['🔥','👑','🎬','🧠','💀','❤️','⚡','🌙','🏆','✨','🎭','📺'];
+const SV_COL_COLORS=[
+ {id:'blue',hex:'#0A84FF',hex2:'#5AC8FA'},
+ {id:'gold',hex:'#E8A935',hex2:'#FFD60A'},
+ {id:'purple',hex:'#BF5AF2',hex2:'#FF375F'},
+ {id:'green',hex:'#30D158',hex2:'#64D2FF'},
+ {id:'rose',hex:'#FF375F',hex2:'#FF9F0A'},
+ {id:'teal',hex:'#32ADE6',hex2:'#5856D6'}
+];
+const SV_COL_COLOR_MAP=Object.fromEntries(SV_COL_COLORS.map(c=>[c.id,c]));
+const SV_COL_PRESETS=[
+ {name:'Best Thrillers',desc:'Edge-of-your-seat tension & plot twists',emoji:'🧠',color:'rose'},
+ {name:'Rewatch List',desc:'Timeless shows worth watching again',emoji:'👑',color:'gold'},
+ {name:'Peak Anime',desc:'Unforgettable arcs & animation',emoji:'⚡',color:'purple'},
+ {name:'Late Night Picks',desc:'Dark, moody & bingeable after midnight',emoji:'🌙',color:'blue'}
+];
+
+function svEmptyLists(){
+ return {tiers:{S:[],A:[],B:[],C:[],D:[]},collections:[]};
+}
+let svListsData=svEmptyLists();
+function svLoadLists(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(SV_LISTS_KEY)||'null');
+  if(!raw||typeof raw!=='object')return svEmptyLists();
+  const tiers={S:[],A:[],B:[],C:[],D:[]};
+  const srcT=raw.tiers&&typeof raw.tiers==='object'?raw.tiers:{};
+  SV_TIERS.forEach(t=>{
+   tiers[t.key]=Array.isArray(srcT[t.key])?[...new Set(srcT[t.key].filter(Boolean).map(String))]:[];
+  });
+  const cols=Array.isArray(raw.collections)?raw.collections.filter(c=>c&&c.id&&c.name).map(c=>({
+   id:String(c.id),
+   name:String(c.name).slice(0,36),
+   desc:String(c.desc||'').slice(0,110),
+   emoji:SV_COL_EMOJIS.includes(c.emoji)?c.emoji:'🎬',
+   color:SV_COL_COLOR_MAP[c.color]?c.color:'blue',
+   showIds:Array.isArray(c.showIds)?[...new Set(c.showIds.filter(Boolean).map(String))]:[],
+   created:Number(c.created)||Date.now(),
+   updated:Number(c.updated)||Date.now()
+  })):[];
+  return {tiers,collections:cols};
+ }catch(_){return svEmptyLists()}
+}
+svListsData=svLoadLists();
+
+let svListsTab='tiers';
+let svActiveColId=null;
+let svUnrankedOpen=true;
+let svlTheme='obsidian';
+let svlShareSeq=0;
+let svlShareState=null;
+let svlEditingColId=null;
+let svlPickTarget=null;
+let svlPickSearch='';
+let svlRankShowId=null;
+let svlFormEmoji='🔥';
+let svlFormColor='blue';
+
+function svCleanLists(){
+ const valid=new Set(items.map(x=>x.id));
+ const seen=new Set();
+ SV_TIERS.forEach(t=>{
+  const next=[];
+  (svListsData.tiers[t.key]||[]).forEach(sid=>{
+   if(valid.has(sid)&&!seen.has(sid)){seen.add(sid);next.push(sid)}
+  });
+  svListsData.tiers[t.key]=next;
+ });
+ svListsData.collections.forEach(c=>{
+  c.showIds=(c.showIds||[]).filter(sid=>valid.has(sid));
+ });
+}
+function svSaveLists(){
+ svCleanLists();
+ try{localStorage.setItem(SV_LISTS_KEY,JSON.stringify(svListsData))}catch(_){}
+ svUpdateListRibbon();
+}
+function svGetShowTier(sid){
+ for(const t of SV_TIERS){
+  if((svListsData.tiers[t.key]||[]).includes(sid))return t.key;
+ }
+ return null;
+}
+function svSetShowTier(sid,tierKey,toggleOff=false){
+ const current=svGetShowTier(sid);
+ SV_TIERS.forEach(t=>{
+  svListsData.tiers[t.key]=(svListsData.tiers[t.key]||[]).filter(x=>x!==sid);
+ });
+ if(tierKey&&SV_TIER_MAP[tierKey]&&!(toggleOff&&current===tierKey)){
+  svListsData.tiers[tierKey].push(sid);
+ }
+ svSaveLists();
+}
+function svMoveInTier(sid,dir){
+ const tk=svGetShowTier(sid);
+ if(!tk)return;
+ const arr=svListsData.tiers[tk];
+ const i=arr.indexOf(sid);
+ const j=i+dir;
+ if(i<0||j<0||j>=arr.length)return;
+ [arr[i],arr[j]]=[arr[j],arr[i]];
+ svSaveLists();
+}
+function svMoveInCollection(colId,sid,dir){
+ const col=svListsData.collections.find(c=>c.id===colId);
+ if(!col)return;
+ const i=col.showIds.indexOf(sid);
+ const j=i+dir;
+ if(i<0||j<0||j>=col.showIds.length)return;
+ [col.showIds[i],col.showIds[j]]=[col.showIds[j],col.showIds[i]];
+ col.updated=Date.now();
+ svSaveLists();
+}
+function svToggleShowInCol(colId,sid){
+ const col=svListsData.collections.find(c=>c.id===colId);
+ if(!col)return false;
+ const idx=col.showIds.indexOf(sid);
+ let added=false;
+ if(idx>=0)col.showIds.splice(idx,1);
+ else{col.showIds.push(sid);added=true}
+ col.updated=Date.now();
+ svSaveLists();
+ return added;
+}
+function svTotalRanked(){
+ const valid=new Set(items.map(x=>x.id));
+ return SV_TIERS.reduce((n,t)=>n+(svListsData.tiers[t.key]||[]).filter(id=>valid.has(id)).length,0);
+}
+function svUpdateListRibbon(){
+ const tm=$('#svTierMeta'),cm=$('#svColMeta');
+ if(tm){
+  const r=svTotalRanked();
+  tm.textContent=r?r+' ranked title'+(r===1?'':'s'):'Rank S · A · B · C';
+ }
+ if(cm){
+  const c=svListsData.collections.length;
+  cm.textContent=c?c+' collection'+(c===1?'':'s'):'Curated lists';
+ }
+}
+
+function svDetailListHtml(sid){
+ const curTier=svGetShowTier(sid);
+ const memberCols=svListsData.collections.filter(c=>c.showIds.includes(sid));
+ return `<div class="svl-detail-card">
+  <div class="svl-dc-row">
+   <span class="svl-dc-label">Tier Rank</span>
+   <div class="svl-dc-tiers">${SV_TIERS.map(t=>`<button type="button" class="svl-tbtn${curTier===t.key?' is-on':''}" data-dtier="${t.key}" style="--tc1:${t.c1};--tc2:${t.c2};--tg:${t.glow};--tt:${t.text}" aria-label="Tier ${t.key}">${t.key}</button>`).join('')}</div>
+  </div>
+  <div class="svl-dc-row svl-dc-cols">
+   <span class="svl-dc-label">Lists</span>
+   <div class="svl-dc-chips">
+    ${memberCols.map(c=>`<span class="svl-dc-chip" style="--cc:${(SV_COL_COLOR_MAP[c.color]||SV_COL_COLORS[0]).hex}">${esc(c.emoji)} ${esc(c.name)}</span>`).join('')}
+    <button type="button" class="svl-dc-add" id="svDetailAddCol">${memberCols.length?'Manage':'+ Add to List'}</button>
+   </div>
+  </div>
+ </div>`;
+}
+function svBindDetailList(x,redraw){
+ $('#svDetailContent')?.querySelectorAll('[data-dtier]').forEach(btn=>{
+  btn.onclick=()=>{
+   svSetShowTier(x.id,btn.dataset.dtier,true);
+   redraw();
+  };
+ });
+ $('#svDetailAddCol')?.addEventListener('click',()=>svOpenAssignColSheet(x.id,redraw));
+}
+
+// Build main #svLists section
+const svListsSection=document.createElement('section');
+svListsSection.id='svLists';
+svListsSection.innerHTML=`
+ <header class="svl-top">
+  <button type="button" class="svl-icon-btn" id="svlBack" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="svl-top-title"><small id="svlEyebrow">CURATED RANKINGS</small><h2 id="svlTitle">Tier List</h2></div>
+  <div class="svl-top-actions">
+   <button type="button" class="sv-theme-btn" id="svlThemeToggle" aria-label="Toggle theme"></button>
+   <button type="button" class="svl-icon-btn svl-share-btn" id="svlShare" aria-label="Share poster" title="Share poster"><svg viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
+  </div>
+ </header>
+ <div class="svl-seg-wrap" id="svlSegWrap">
+  <div class="svl-seg" id="svlSeg" role="tablist">
+   <button type="button" data-ltab="tiers" class="active" role="tab">🏆 Tier List</button>
+   <button type="button" data-ltab="collections" role="tab">🗂 Collections</button>
+  </div>
+ </div>
+ <div id="svlBody" class="svl-body"></div>
+`;
+modal.querySelector('.sv-app').appendChild(svListsSection);
+
+// Sheets: Collection Editor, Show Picker, Quick Rank Sheet, Share Poster Sheet
+const svlColEditor=document.createElement('div');
+svlColEditor.id='svlColEditor';
+svlColEditor.className='svl-sheet-bg';
+svlColEditor.hidden=true;
+svlColEditor.innerHTML=`
+ <div class="svl-sheet" role="dialog" aria-modal="true" aria-labelledby="svlColFormTitle">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="svl-sheet-head"><b id="svlColFormTitle">New Collection</b><button type="button" id="svlColClose" aria-label="Close">✕</button></div>
+  <label class="svl-lbl">Collection name</label>
+  <input id="svlColName" class="svl-input" maxlength="36" placeholder="e.g. Best Thrillers, Rewatch List">
+  <label class="svl-lbl">Short vibe / note (optional)</label>
+  <input id="svlColDesc" class="svl-input" maxlength="110" placeholder="What makes these shows special?">
+  <label class="svl-lbl">Icon</label>
+  <div class="svl-emoji-grid" id="svlEmojiGrid">${SV_COL_EMOJIS.map(em=>`<button type="button" data-emoji="${em}">${em}</button>`).join('')}</div>
+  <label class="svl-lbl">Accent theme</label>
+  <div class="svl-color-row" id="svlColorRow">${SV_COL_COLORS.map(c=>`<button type="button" data-color="${c.id}" style="--c1:${c.hex};--c2:${c.hex2}" aria-label="${c.id}"></button>`).join('')}</div>
+  <button type="button" class="svl-primary-btn" id="svlColSave">Create Collection</button>
+ </div>`;
+modal.appendChild(svlColEditor);
+
+const svlPicker=document.createElement('div');
+svlPicker.id='svlPicker';
+svlPicker.className='svl-sheet-bg';
+svlPicker.hidden=true;
+svlPicker.innerHTML=`
+ <div class="svl-sheet svl-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="svlPickerTitle">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="svl-sheet-head"><b id="svlPickerTitle">Add Shows</b><button type="button" id="svlPickerClose" aria-label="Close">✕</button></div>
+  <div class="svl-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="svlPickerSearch" placeholder="Search your library..."></div>
+  <div class="svl-picker-list" id="svlPickerList"></div>
+  <button type="button" class="svl-primary-btn" id="svlPickerDone">Done</button>
+ </div>`;
+modal.appendChild(svlPicker);
+
+const svlRankSheet=document.createElement('div');
+svlRankSheet.id='svlRankSheet';
+svlRankSheet.className='svl-sheet-bg';
+svlRankSheet.hidden=true;
+svlRankSheet.innerHTML=`
+ <div class="svl-sheet" role="dialog" aria-modal="true" aria-label="Manage show rank">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div id="svlRankBody"></div>
+ </div>`;
+modal.appendChild(svlRankSheet);
+
+const svlShareSheet=document.createElement('div');
+svlShareSheet.id='svlShareSheet';
+svlShareSheet.className='svl-share-bg';
+svlShareSheet.hidden=true;
+svlShareSheet.innerHTML=`
+ <div class="svl-share-sheet" role="dialog" aria-modal="true" aria-labelledby="svlShareTitle">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="svl-share-head">
+   <div><small id="svlShareEyebrow">SERIES VAULT POSTER</small><h3 id="svlShareTitle">Share Tier List</h3></div>
+   <button type="button" id="svlShareClose" aria-label="Close">✕</button>
+  </div>
+  <div class="svl-share-frame"><img id="svlShareImg" alt="Shareable poster preview"></div>
+  <div class="svl-share-themes" id="svlShareThemes">
+   <button type="button" data-ltheme="obsidian" class="active"><i style="background:linear-gradient(135deg,#1A1712,#E8C57B)"></i>Obsidian</button>
+   <button type="button" data-ltheme="cinema"><i style="background:linear-gradient(135deg,#071326,#38BDF8)"></i>Cinema</button>
+   <button type="button" data-ltheme="pearl"><i style="background:linear-gradient(135deg,#FFFFFF,#9A7026)"></i>Pearl</button>
+  </div>
+  <div class="svl-share-meta" id="svlShareMeta"></div>
+  <div class="svl-share-actions">
+   <button type="button" id="svlShareSave" class="svl-sh-dl">Save image</button>
+   <button type="button" id="svlShareSend" class="svl-sh-send">Share image</button>
+  </div>
+ </div>`;
+modal.appendChild(svlShareSheet);
+
+function svlPosterTileHtml(x,extra=''){
+ const hue=svHueFromStr(x.name||'S');
+ return `<div class="svl-p-art" style="background:linear-gradient(145deg,hsl(${hue} 42% 30%),hsl(${(hue+48)%360} 38% 14%))">
+  ${x.poster?`<img src="${esc(x.poster)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+  <span class="svl-p-mono">${esc((x.name||'S')[0].toUpperCase())}</span>
+  ${extra}
+ </div>`;
+}
+
+function svListsRender(){
+ svCleanLists();
+ const inColDetail=svListsTab==='collections'&&svActiveColId;
+ const col=inColDetail?svListsData.collections.find(c=>c.id===svActiveColId):null;
+ if(inColDetail&&!col){svActiveColId=null}
+
+ $('#svlSegWrap').hidden=!!col;
+ $('#svlSeg').querySelectorAll('[data-ltab]').forEach(b=>b.classList.toggle('active',b.dataset.ltab===svListsTab));
+ if(col){
+  $('#svlEyebrow').textContent='COLLECTION';
+  $('#svlTitle').textContent=col.name;
+ }else if(svListsTab==='tiers'){
+  $('#svlEyebrow').textContent='CURATED RANKINGS';
+  $('#svlTitle').textContent='Tier List';
+ }else{
+  $('#svlEyebrow').textContent='PERSONAL SHELVES';
+  $('#svlTitle').textContent='Collections';
+ }
+
+ const body=$('#svlBody');
+ if(col){body.innerHTML=svlRenderColDetail(col);svlBindColDetail(col);return}
+ if(svListsTab==='tiers'){body.innerHTML=svlRenderTiers();svlBindTiers();return}
+ body.innerHTML=svlRenderCollections();svlBindCollections();
+}
+
+function svlRenderTiers(){
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const rankedIds=new Set();
+ SV_TIERS.forEach(t=>(svListsData.tiers[t.key]||[]).forEach(sid=>{if(byId.has(sid))rankedIds.add(sid)}));
+ const unranked=items.filter(x=>!rankedIds.has(x.id));
+ const sCount=(svListsData.tiers.S||[]).filter(id=>byId.has(id)).length;
+
+ if(!items.length){
+  return `<div class="svl-empty"><span>🏆</span><b>Your Tier List awaits</b><p>Add some TV shows or anime to your library first, then rank your favorites S to D.</p><button type="button" id="svlGoAdd">Add your first show</button></div>`;
+ }
+
+ return `
+  <div class="svl-summary-bar">
+   <div><b>${rankedIds.size}</b><small>Ranked</small></div>
+   <div><b class="is-gold">${sCount}</b><small>S-Tier</small></div>
+   <div><b>${unranked.length}</b><small>Unranked</small></div>
+   <button type="button" class="svl-reset-btn" id="svlTierReset"${rankedIds.size?'':' disabled'}>Reset</button>
+  </div>
+  <div class="svl-tier-board">
+   ${SV_TIERS.map(t=>{
+    const shows=(svListsData.tiers[t.key]||[]).map(sid=>byId.get(sid)).filter(Boolean);
+    return `<div class="svl-tier-row" style="--tc1:${t.c1};--tc2:${t.c2};--tg:${t.glow};--tt:${t.text}">
+     <div class="svl-tier-badge"><b>${t.key}</b><small>${t.label}</small><span>${shows.length}</span></div>
+     <div class="svl-tier-rail">
+      ${shows.map(x=>`<button type="button" class="svl-tcard" data-rank-show="${esc(x.id)}" aria-label="${esc(x.name)}">
+       ${svlPosterTileHtml(x,`<span class="svl-tcard-cap">${esc(x.name)}</span>`)}
+      </button>`).join('')}
+      <button type="button" class="svl-tadd" data-add-tier="${t.key}"><span>+</span><small>Add</small></button>
+     </div>
+    </div>`;
+   }).join('')}
+  </div>
+  <section class="svl-unranked${svUnrankedOpen?' is-open':''}">
+   <button type="button" class="svl-unranked-head" id="svlToggleUnranked">
+    <div><b>Unranked Library</b><small>${unranked.length?unranked.length+' show'+(unranked.length===1?'':'s')+' ready to rank':'Every show in your library is ranked! 🎉'}</small></div>
+    <span class="svl-un-chev">${svUnrankedOpen?'▾':'▸'}</span>
+   </button>
+   ${svUnrankedOpen&&unranked.length?`<div class="svl-unranked-list">
+    ${unranked.map(x=>`<div class="svl-un-row">
+     <button type="button" class="svl-un-info" data-open-detail="${esc(x.id)}">
+      ${svlPosterTileHtml(x)}
+      <div><b>${esc(x.name)}</b><small>${esc(x.type)}${x.rating?' · ★ '+x.rating:''}</small></div>
+     </button>
+     <div class="svl-un-btns">${SV_TIERS.map(t=>`<button type="button" data-qrank="${t.key}" data-sid="${esc(x.id)}" style="--tc1:${t.c1};--tc2:${t.c2};--tt:${t.text}">${t.key}</button>`).join('')}</div>
+    </div>`).join('')}
+   </div>`:''}
+  </section>
+  <p class="svl-foot">Tap any ranked poster to move, reorder, or remove it · Share exports a 9:16 PNG poster</p>`;
+}
+
+function svlBindTiers(){
+ $('#svlGoAdd')?.addEventListener('click',()=>{svNavigate('shows');form()});
+ $('#svlTierReset')?.addEventListener('click',async()=>{
+  if(!(await svConfirm('Reset Tier List?','Clear all S–D tier rankings? Your library shows will not be deleted.','Reset',true)))return;
+  svListsData.tiers={S:[],A:[],B:[],C:[],D:[]};
+  svSaveLists();svListsRender();
+ });
+ $('#svlToggleUnranked')?.addEventListener('click',()=>{svUnrankedOpen=!svUnrankedOpen;svListsRender()});
+ $('#svlBody').querySelectorAll('[data-add-tier]').forEach(btn=>{
+  btn.onclick=()=>svOpenPicker({type:'tier',key:btn.dataset.addTier});
+ });
+ $('#svlBody').querySelectorAll('[data-rank-show]').forEach(btn=>{
+  btn.onclick=()=>svOpenRankSheet(btn.dataset.rankShow);
+ });
+ $('#svlBody').querySelectorAll('[data-qrank]').forEach(btn=>{
+  btn.onclick=()=>{
+   svSetShowTier(btn.dataset.sid,btn.dataset.qrank,false);
+   svListsRender();
+  };
+ });
+ $('#svlBody').querySelectorAll('[data-open-detail]').forEach(btn=>{
+  btn.onclick=()=>{const x=items.find(z=>z.id===btn.dataset.openDetail);if(x)showDetail(x)};
+ });
+}
+
+function svlRenderCollections(){
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const existingNames=new Set(svListsData.collections.map(c=>c.name.trim().toLowerCase()));
+ const presets=SV_COL_PRESETS.filter(p=>!existingNames.has(p.name.toLowerCase()));
+
+ const cardsHtml=svListsData.collections.map(col=>{
+  const cTheme=SV_COL_COLOR_MAP[col.color]||SV_COL_COLORS[0];
+  const shows=col.showIds.map(sid=>byId.get(sid)).filter(Boolean);
+  const eps=shows.reduce((n,x)=>n+watched(x),0);
+  const fan=shows.slice(0,3);
+  return `<button type="button" class="svl-col-card" data-open-col="${esc(col.id)}" style="--cc1:${cTheme.hex};--cc2:${cTheme.hex2}">
+   <div class="svl-col-fan">
+    ${fan.length?fan.map((x,i)=>`<div class="svl-fan-item fi-${i}">${svlPosterTileHtml(x)}</div>`).join(''):`<div class="svl-fan-empty">${esc(col.emoji)}</div>`}
+    <span class="svl-col-badge">${esc(col.emoji)}</span>
+   </div>
+   <div class="svl-col-meta">
+    <b>${esc(col.name)}</b>
+    ${col.desc?`<p>${esc(col.desc)}</p>`:`<p>Personal collection</p>`}
+    <div class="svl-col-pills">
+     <span>${shows.length} show${shows.length===1?'':'s'}</span>
+     ${eps?`<span>${eps} eps</span>`:''}
+    </div>
+   </div>
+  </button>`;
+ }).join('');
+
+ return `
+  <div class="svl-col-toprow">
+   <div><b>${svListsData.collections.length} Collection${svListsData.collections.length===1?'':'s'}</b><small>Group shows by mood, genre, or rewatch vibe</small></div>
+   <button type="button" class="svl-new-btn" id="svlNewCol"><span>+</span> New List</button>
+  </div>
+  ${svListsData.collections.length
+   ?`<div class="svl-col-grid">${cardsHtml}</div>`
+   :`<div class="svl-empty"><span>🗂</span><b>Create your first collection</b><p>Build custom shelves like “Best Thrillers”, “Peak Anime”, or “Rewatch List” — and share them as poster walls.</p><button type="button" id="svlEmptyNewCol">+ Create Collection</button></div>`}
+  ${presets.length?`<div class="svl-presets">
+   <small>QUICK STARTER LISTS</small>
+   <div class="svl-preset-row">${presets.map((p,i)=>`<button type="button" class="svl-preset-chip" data-preset="${i}"><span>${p.emoji}</span>${esc(p.name)}<i>+</i></button>`).join('')}</div>
+  </div>`:''}`;
+}
+
+function svlBindCollections(){
+ const openNew=()=>svOpenColEditor(null);
+ $('#svlNewCol')?.addEventListener('click',openNew);
+ $('#svlEmptyNewCol')?.addEventListener('click',openNew);
+ $('#svlBody').querySelectorAll('[data-open-col]').forEach(btn=>{
+  btn.onclick=()=>{svActiveColId=btn.dataset.openCol;modal.scrollTop=0;svListsRender()};
+ });
+ const existingNames=new Set(svListsData.collections.map(c=>c.name.trim().toLowerCase()));
+ const presets=SV_COL_PRESETS.filter(p=>!existingNames.has(p.name.toLowerCase()));
+ $('#svlBody').querySelectorAll('[data-preset]').forEach(btn=>{
+  btn.onclick=()=>{
+   const p=presets[Number(btn.dataset.preset)];
+   if(!p)return;
+   const col={id:id(),name:p.name,desc:p.desc,emoji:p.emoji,color:p.color,showIds:[],created:Date.now(),updated:Date.now()};
+   svListsData.collections.unshift(col);
+   svSaveLists();
+   svActiveColId=col.id;
+   svListsRender();
+  };
+ });
+}
+
+function svlRenderColDetail(col){
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const cTheme=SV_COL_COLOR_MAP[col.color]||SV_COL_COLORS[0];
+ const shows=col.showIds.map(sid=>byId.get(sid)).filter(Boolean);
+ const totalEps=shows.reduce((n,x)=>n+watched(x),0);
+ const doneCount=shows.filter(x=>x.status==='completed').length;
+ const bgPoster=shows.find(x=>x.poster)?.poster||'';
+ return `
+  <div class="svl-cd-hero" style="--cc1:${cTheme.hex};--cc2:${cTheme.hex2}">
+   ${bgPoster?`<img class="svl-cd-bg" src="${esc(bgPoster)}" alt="" onerror="this.remove()">`:''}
+   <div class="svl-cd-scrim"></div>
+   <div class="svl-cd-content">
+    <span class="svl-cd-emoji">${esc(col.emoji)}</span>
+    <h3>${esc(col.name)}</h3>
+    ${col.desc?`<p>${esc(col.desc)}</p>`:''}
+    <div class="svl-cd-stats">
+     <span><b>${shows.length}</b> titles</span>
+     <span><b>${totalEps}</b> eps</span>
+     <span><b>${doneCount}</b> done</span>
+    </div>
+    <div class="svl-cd-actions">
+     <button type="button" class="svl-cd-primary" id="svlCdAdd">+ Add Shows</button>
+     <button type="button" class="svl-cd-sec" id="svlCdShare">Share</button>
+     <button type="button" class="svl-cd-sec" id="svlCdEdit">Edit</button>
+     <button type="button" class="svl-cd-del" id="svlCdDelete" aria-label="Delete collection">🗑</button>
+    </div>
+   </div>
+  </div>
+  ${shows.length?`<div class="svl-cd-grid">
+   ${shows.map((x,idx)=>{
+    const tKey=svGetShowTier(x.id);
+    const tObj=tKey?SV_TIER_MAP[tKey]:null;
+    return `<article class="svl-cd-card">
+     <button type="button" class="svl-cd-poster" data-cd-open="${esc(x.id)}">
+      ${svlPosterTileHtml(x,`<span class="svl-cd-num">${String(idx+1).padStart(2,'0')}</span>${tObj?`<span class="svl-cd-tier" style="background:linear-gradient(135deg,${tObj.c1},${tObj.c2});color:${tObj.text}">${tObj.key}</span>`:''}`)}
+     </button>
+     <div class="svl-cd-info">
+      <b>${esc(x.name)}</b>
+      <small>${watched(x)}/${total(x)} eps${x.rating?' · ★ '+x.rating:''}</small>
+      <div class="svl-cd-ctrl">
+       <button type="button" data-cd-move="-1" data-sid="${esc(x.id)}"${idx===0?' disabled':''} aria-label="Move up">↑</button>
+       <button type="button" data-cd-move="1" data-sid="${esc(x.id)}"${idx===shows.length-1?' disabled':''} aria-label="Move down">↓</button>
+       <button type="button" class="is-rm" data-cd-rm="${esc(x.id)}" aria-label="Remove">✕</button>
+      </div>
+     </div>
+    </article>`;
+   }).join('')}
+  </div>`:`<div class="svl-empty"><span>${esc(col.emoji)}</span><b>This shelf is empty</b><p>Tap “+ Add Shows” to add series, anime, or movies into ${esc(col.name)}.</p><button type="button" id="svlCdEmptyAdd">+ Add Shows</button></div>`}
+ `;
+}
+
+function svlBindColDetail(col){
+ const addFn=()=>svOpenPicker({type:'collection',key:col.id});
+ $('#svlCdAdd')?.addEventListener('click',addFn);
+ $('#svlCdEmptyAdd')?.addEventListener('click',addFn);
+ $('#svlCdShare')?.addEventListener('click',()=>svOpenListShare());
+ $('#svlCdEdit')?.addEventListener('click',()=>svOpenColEditor(col));
+ $('#svlCdDelete')?.addEventListener('click',async()=>{
+  if(!(await svConfirm('Delete collection?','Delete “'+col.name+'”? Shows in your library will stay safe.','Delete',true)))return;
+  svListsData.collections=svListsData.collections.filter(c=>c.id!==col.id);
+  svActiveColId=null;
+  svSaveLists();svListsRender();
+ });
+ $('#svlBody').querySelectorAll('[data-cd-open]').forEach(btn=>{
+  btn.onclick=()=>{const x=items.find(z=>z.id===btn.dataset.cdOpen);if(x)showDetail(x)};
+ });
+ $('#svlBody').querySelectorAll('[data-cd-move]').forEach(btn=>{
+  btn.onclick=()=>{svMoveInCollection(col.id,btn.dataset.sid,Number(btn.dataset.cdMove));svListsRender()};
+ });
+ $('#svlBody').querySelectorAll('[data-cd-rm]').forEach(btn=>{
+  btn.onclick=()=>{svToggleShowInCol(col.id,btn.dataset.cdRm);svListsRender()};
+ });
+}
+
+// Collection Editor Sheet
+function svOpenColEditor(col){
+ svlEditingColId=col?col.id:null;
+ svlFormEmoji=col?col.emoji:'🔥';
+ svlFormColor=col?col.color:'blue';
+ $('#svlColFormTitle').textContent=col?'Edit Collection':'New Collection';
+ $('#svlColSave').textContent=col?'Save Changes':'Create Collection';
+ $('#svlColName').value=col?col.name:'';
+ $('#svlColDesc').value=col?col.desc:'';
+ $('#svlEmojiGrid').querySelectorAll('[data-emoji]').forEach(b=>b.classList.toggle('active',b.dataset.emoji===svlFormEmoji));
+ $('#svlColorRow').querySelectorAll('[data-color]').forEach(b=>b.classList.toggle('active',b.dataset.color===svlFormColor));
+ svlColEditor.hidden=false;
+ setTimeout(()=>{try{$('#svlColName').focus()}catch(_){}},60);
+}
+$('#svlColClose').onclick=()=>svlColEditor.hidden=true;
+svlColEditor.addEventListener('click',e=>{if(e.target===svlColEditor)svlColEditor.hidden=true});
+$('#svlEmojiGrid').onclick=e=>{
+ const b=e.target.closest('[data-emoji]');if(!b)return;
+ svlFormEmoji=b.dataset.emoji;
+ $('#svlEmojiGrid').querySelectorAll('[data-emoji]').forEach(x=>x.classList.toggle('active',x===b));
+};
+$('#svlColorRow').onclick=e=>{
+ const b=e.target.closest('[data-color]');if(!b)return;
+ svlFormColor=b.dataset.color;
+ $('#svlColorRow').querySelectorAll('[data-color]').forEach(x=>x.classList.toggle('active',x===b));
+};
+$('#svlColSave').onclick=()=>{
+ const name=$('#svlColName').value.trim().slice(0,36);
+ if(!name){svAlert('Name required','Please enter a name for your collection.');return}
+ const desc=$('#svlColDesc').value.trim().slice(0,110);
+ if(svlEditingColId){
+  const col=svListsData.collections.find(c=>c.id===svlEditingColId);
+  if(col){col.name=name;col.desc=desc;col.emoji=svlFormEmoji;col.color=svlFormColor;col.updated=Date.now()}
+ }else{
+  const col={id:id(),name,desc,emoji:svlFormEmoji,color:svlFormColor,showIds:[],created:Date.now(),updated:Date.now()};
+  svListsData.collections.unshift(col);
+  if(svListsTab==='collections')svActiveColId=col.id;
+ }
+ svSaveLists();
+ svlColEditor.hidden=true;
+ if(modal.classList.contains('sv-lists-mode'))svListsRender();
+ if(svlAssignCb){const cb=svlAssignCb;svlAssignCb=null;cb()}
+};
+
+// Picker Sheet (Tier / Collection / Assign show to collections)
+let svlAssignCb=null;
+function svOpenPicker(target){
+ svlPickTarget=target;
+ svlPickSearch='';
+ $('#svlPickerSearch').value='';
+ $('#svlPickerSearch').parentElement.hidden=target.type==='assign';
+ $('#svlPickerTitle').textContent=
+  target.type==='tier'?('Add to '+target.key+'-Tier'):
+  target.type==='collection'?'Add Shows to List':
+  'Add to Collections';
+ svRenderPickerList();
+ svlPicker.hidden=false;
+}
+function svOpenAssignColSheet(sid,onDone){
+ svlAssignCb=onDone||null;
+ svOpenPicker({type:'assign',key:sid});
+}
+function svRenderPickerList(){
+ const box=$('#svlPickerList');
+ if(!svlPickTarget)return;
+ if(svlPickTarget.type==='assign'){
+  const sid=svlPickTarget.key;
+  const cols=svListsData.collections;
+  box.innerHTML=(cols.length?cols.map(c=>{
+   const on=c.showIds.includes(sid);
+   return `<button type="button" class="svl-pick-row${on?' is-on':''}" data-pick-col="${esc(c.id)}">
+    <span class="svl-pick-ico" style="background:${(SV_COL_COLOR_MAP[c.color]||SV_COL_COLORS[0]).hex}22">${esc(c.emoji)}</span>
+    <span class="svl-pick-txt"><b>${esc(c.name)}</b><small>${c.showIds.length} show${c.showIds.length===1?'':'s'}</small></span>
+    <span class="svl-pick-chk">${on?'✓':'+'}</span>
+   </button>`;
+  }).join(''):'<div class="svl-pick-empty">No collections yet. Create one below!</div>')+
+  `<button type="button" class="svl-pick-new" id="svlPickNewCol">+ Create New Collection</button>`;
+  box.querySelectorAll('[data-pick-col]').forEach(b=>{
+   b.onclick=()=>{svToggleShowInCol(b.dataset.pickCol,sid);svRenderPickerList();if(svlAssignCb)svlAssignCb()};
+  });
+  $('#svlPickNewCol')?.addEventListener('click',()=>{svlPicker.hidden=true;svOpenColEditor(null)});
+  return;
+ }
+ const q=svlPickSearch.toLowerCase();
+ const list=items.filter(x=>!q||(x.name+' '+(x.genre||'')+' '+(x.type||'')).toLowerCase().includes(q));
+ if(!list.length){box.innerHTML='<div class="svl-pick-empty">No matching shows found.</div>';return}
+ const col=svlPickTarget.type==='collection'?svListsData.collections.find(c=>c.id===svlPickTarget.key):null;
+ box.innerHTML=list.map(x=>{
+  const on=svlPickTarget.type==='tier'
+   ?(svListsData.tiers[svlPickTarget.key]||[]).includes(x.id)
+   :(col?col.showIds.includes(x.id):false);
+  const curTier=svGetShowTier(x.id);
+  const sub=svlPickTarget.type==='tier'&&curTier&&!on?('Currently '+curTier+'-Tier'):(esc(x.type)+(x.rating?' · ★ '+x.rating:''));
+  return `<button type="button" class="svl-pick-row${on?' is-on':''}" data-pick-show="${esc(x.id)}">
+   <span class="svl-pick-thumb">${svlPosterTileHtml(x)}</span>
+   <span class="svl-pick-txt"><b>${esc(x.name)}</b><small>${sub}</small></span>
+   <span class="svl-pick-chk">${on?'✓':'+'}</span>
+  </button>`;
+ }).join('');
+ box.querySelectorAll('[data-pick-show]').forEach(b=>{
+  b.onclick=()=>{
+   const sid=b.dataset.pickShow;
+   if(svlPickTarget.type==='tier')svSetShowTier(sid,svlPickTarget.key,true);
+   else if(svlPickTarget.type==='collection')svToggleShowInCol(svlPickTarget.key,sid);
+   svRenderPickerList();
+   if(modal.classList.contains('sv-lists-mode'))svListsRender();
+  };
+ });
+}
+$('#svlPickerSearch').oninput=e=>{svlPickSearch=e.target.value;svRenderPickerList()};
+$('#svlPickerClose').onclick=$('#svlPickerDone').onclick=()=>{svlPicker.hidden=true;svlAssignCb=null;if(modal.classList.contains('sv-lists-mode'))svListsRender()};
+svlPicker.addEventListener('click',e=>{if(e.target===svlPicker){svlPicker.hidden=true;svlAssignCb=null}});
+
+// Quick Rank Sheet for tapping a poster inside a Tier row
+function svOpenRankSheet(sid){
+ const x=items.find(z=>z.id===sid);if(!x)return;
+ svlRankShowId=sid;
+ const tk=svGetShowTier(sid);
+ const arr=tk?svListsData.tiers[tk]:[];
+ const idx=arr.indexOf(sid);
+ const draw=()=>{
+  const cur=svGetShowTier(sid);
+  const a=cur?svListsData.tiers[cur]:[];
+  const pos=a.indexOf(sid);
+  $('#svlRankBody').innerHTML=`
+   <div class="svl-rk-head">
+    <div class="svl-rk-thumb">${svlPosterTileHtml(x)}</div>
+    <div class="svl-rk-info"><b>${esc(x.name)}</b><small>${esc(x.type)}${x.year?' · '+x.year:''}${x.rating?' · ★ '+x.rating:''}</small><span>${cur?cur+'-Tier · #'+(pos+1)+' of '+a.length:'Unranked'}</span></div>
+    <button type="button" class="svl-rk-x" id="svlRkClose" aria-label="Close">✕</button>
+   </div>
+   <div class="svl-rk-label">Move to tier</div>
+   <div class="svl-rk-tiers">${SV_TIERS.map(t=>`<button type="button" data-rktier="${t.key}" class="${cur===t.key?'is-on':''}" style="--tc1:${t.c1};--tc2:${t.c2};--tg:${t.glow};--tt:${t.text}"><b>${t.key}</b><small>${t.label}</small></button>`).join('')}</div>
+   ${cur?`<div class="svl-rk-order">
+    <button type="button" id="svlRkLeft"${pos<=0?' disabled':''}>← Move Left</button>
+    <button type="button" id="svlRkRight"${pos>=a.length-1?' disabled':''}>Move Right →</button>
+   </div>`:''}
+   <div class="svl-rk-actions">
+    <button type="button" class="svl-rk-open" id="svlRkOpen">View Show Details</button>
+    ${cur?`<button type="button" class="svl-rk-rm" id="svlRkRemove">Unrank</button>`:''}
+   </div>`;
+  $('#svlRkClose').onclick=()=>svlRankSheet.hidden=true;
+  $('#svlRankBody').querySelectorAll('[data-rktier]').forEach(b=>{
+   b.onclick=()=>{svSetShowTier(sid,b.dataset.rktier,false);svListsRender();draw()};
+  });
+  $('#svlRkLeft')?.addEventListener('click',()=>{svMoveInTier(sid,-1);svListsRender();draw()});
+  $('#svlRkRight')?.addEventListener('click',()=>{svMoveInTier(sid,1);svListsRender();draw()});
+  $('#svlRkOpen')?.addEventListener('click',()=>{svlRankSheet.hidden=true;showDetail(x)});
+  $('#svlRkRemove')?.addEventListener('click',()=>{svSetShowTier(sid,null);svlRankSheet.hidden=true;svListsRender()});
+ };
+ draw();
+ svlRankSheet.hidden=false;
+}
+svlRankSheet.addEventListener('click',e=>{if(e.target===svlRankSheet)svlRankSheet.hidden=true});
+
+// 1080×1920 Shareable Poster Generator for Tier List & Custom Collection
+function svPaintTierCard(imgMap,avImg,themeKey){
+ const t=SV_WATCHED_THEMES[themeKey]||SV_WATCHED_THEMES.obsidian;
+ const now=new Date();
+ const profileName=(String(svProfileData?.name||'Player').trim()||'Player').slice(0,24);
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const rows=SV_TIERS.map(tr=>({tier:tr,shows:(svListsData.tiers[tr.key]||[]).map(sid=>byId.get(sid)).filter(Boolean)}));
+ const rankedCount=rows.reduce((n,r)=>n+r.shows.length,0);
+ const sCount=rows[0].shows.length;
+
+ const canvas=document.createElement('canvas');
+ canvas.width=SV_SHARE_W;canvas.height=SV_SHARE_H;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('Image rendering is not available on this device.');
+
+ const bg=ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H);
+ bg.addColorStop(0,t.bg1);bg.addColorStop(.52,t.bg2);bg.addColorStop(1,t.bg3);
+ ctx.fillStyle=bg;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+ const glow=(x,y,r,c)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H)};
+ glow(920,120,620,t.glow1);glow(120,1740,560,t.glow2);glow(540,940,500,t.glow3);
+
+ svShareRoundRect(ctx,26,26,SV_SHARE_W-52,SV_SHARE_H-52,40);
+ ctx.strokeStyle=t.frame;ctx.lineWidth=2;ctx.stroke();
+
+ svShareText(ctx,'✦  SERIES VAULT  ·  TIER LIST '+now.getFullYear(),60,72,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ const ax=SV_SHARE_W-104,ay=122,ar=42;
+ ctx.save();
+ ctx.beginPath();ctx.arc(ax,ay,ar+4,0,Math.PI*2);ctx.strokeStyle=t.accent;ctx.lineWidth=2.5;ctx.stroke();
+ ctx.beginPath();ctx.arc(ax,ay,ar,0,Math.PI*2);ctx.clip();
+ if(avImg)svDrawCover(ctx,avImg,ax-ar,ay-ar,ar*2,ar*2);
+ else{ctx.fillStyle=t.accentSoft;ctx.fillRect(ax-ar,ay-ar,ar*2,ar*2);svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'800 36px '+SV_SHARE_FONT,t.ink,'center')}
+ ctx.restore();
+
+ svShareText(ctx,'My Show Tier List',60,136,'800 64px '+SV_SHARE_FONT,t.ink,'left');
+ const dateText=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+ svShareText(ctx,profileName+'  ·  '+dateText+'  ·  '+rankedCount+' ranked  ·  '+sCount+' S-Tier',60,192,'500 22px '+SV_SHARE_FONT,t.ink2,'left');
+
+ const topY=244,botY=1818,gapY=18;
+ const rowH=Math.floor((botY-topY-gapY*(SV_TIERS.length-1))/SV_TIERS.length);
+ const rx=54,rw=SV_SHARE_W-108,badgeW=126;
+
+ rows.forEach((entry,i)=>{
+  const tr=entry.tier,ry=topY+i*(rowH+gapY);
+  svShareRoundRect(ctx,rx,ry,rw,rowH,26);
+  ctx.fillStyle=t.strip;ctx.fill();
+  ctx.strokeStyle=t.stripLine;ctx.lineWidth=1.5;ctx.stroke();
+
+  // Metallic Tier Badge
+  ctx.save();
+  svShareRoundRect(ctx,rx,ry,badgeW,rowH,26);
+  ctx.clip();
+  const tg=ctx.createLinearGradient(rx,ry,rx+badgeW,ry+rowH);
+  tg.addColorStop(0,tr.c1);tg.addColorStop(1,tr.c2);
+  ctx.fillStyle=tg;ctx.fillRect(rx,ry,badgeW,rowH);
+  ctx.restore();
+  svShareText(ctx,tr.key,rx+badgeW/2,ry+rowH*0.44,'900 72px '+SV_SHARE_FONT,tr.text,'center');
+  svShareText(ctx,tr.label.toUpperCase(),rx+badgeW/2,ry+rowH*0.72,'700 13px '+SV_SHARE_FONT,tr.text,'center');
+
+  // Posters inside tier row (supports up to 2 crisp stacked rows if many shows!)
+  const areaX=rx+badgeW+16,areaW=rw-badgeW-32,padY=14,areaH=rowH-padY*2;
+  const shows=entry.shows;
+  if(!shows.length){
+   svShareText(ctx,'No shows ranked in '+tr.key+'-Tier yet',areaX+12,ry+rowH/2,'500 22px '+SV_SHARE_FONT,t.ink3,'left');
+   return;
+  }
+  const pg=10;
+  const oneRowMax=Math.max(1,Math.floor((areaW+pg)/(Math.floor(areaH/1.42)+pg)));
+  const useTwo=shows.length>oneRowMax;
+  const gridRows=useTwo?2:1;
+  const ph=useTwo?Math.floor((areaH-pg)/2):areaH;
+  const pw=Math.floor(ph/1.42);
+  const cols=Math.max(1,Math.floor((areaW+pg)/(pw+pg)));
+  const cap=cols*gridRows;
+  const shown=shows.slice(0,cap);
+  const extra=shows.length-shown.length;
+
+  shown.forEach((x,idx)=>{
+   const c=idx%cols,r=Math.floor(idx/cols);
+   const px=areaX+c*(pw+pg),py=ry+padY+r*(ph+pg);
+   const rad=useTwo?10:14;
+   ctx.save();
+   svShareRoundRect(ctx,px,py,pw,ph,rad);ctx.clip();
+   const im=imgMap&&imgMap.get(x.id);
+   if(im)svDrawCover(ctx,im,px,py,pw,ph);
+   else{
+    const hue=svHueFromStr(x.name||'S');
+    const mg=ctx.createLinearGradient(px,py,px+pw,py+ph);
+    mg.addColorStop(0,`hsl(${hue} 42% 30%)`);mg.addColorStop(1,`hsl(${(hue+48)%360} 38% 12%)`);
+    ctx.fillStyle=mg;ctx.fillRect(px,py,pw,ph);
+    svShareText(ctx,(x.name||'S')[0].toUpperCase(),px+pw/2,py+ph*0.44,'800 '+Math.round(pw*0.44)+'px '+SV_SHARE_FONT,'rgba(255,255,255,.25)','center');
+   }
+   const sc=ctx.createLinearGradient(px,py+ph*0.5,px,py+ph);
+   sc.addColorStop(0,'rgba(0,0,0,0)');sc.addColorStop(1,'rgba(0,0,0,.88)');
+   ctx.fillStyle=sc;ctx.fillRect(px,py,pw,ph);
+   const fs=useTwo?11:15;
+   ctx.font='700 '+fs+'px '+SV_SHARE_FONT;
+   svShareText(ctx,svShareEllipsis(ctx,x.name||'Show',pw-10),px+pw/2,py+ph-(useTwo?9:12),'700 '+fs+'px '+SV_SHARE_FONT,'#FFFFFF','center');
+   if(extra>0&&idx===shown.length-1){
+    ctx.fillStyle='rgba(0,0,0,.68)';ctx.fillRect(px,py,pw,ph);
+    svShareText(ctx,'+'+extra,px+pw/2,py+ph/2,'800 '+(useTwo?24:36)+'px '+SV_SHARE_FONT,'#FFFFFF','center');
+   }
+   ctx.restore();
+   svShareRoundRect(ctx,px,py,pw,ph,rad);ctx.strokeStyle=t.tileBorder;ctx.lineWidth=1.2;ctx.stroke();
+  });
+ });
+
+ ctx.beginPath();ctx.moveTo(60,1842);ctx.lineTo(SV_SHARE_W-60,1842);ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,'RANKED BY '+profileName.toUpperCase(),SV_SHARE_W/2,1870,'600 16px '+SV_SHARE_FONT,t.ink3,'center');
+ svShareText(ctx,rankedCount+' TITLES',SV_SHARE_W-60,1870,'700 17px '+SV_SHARE_FONT,t.ink2,'right');
+
+ const dataUrl=canvas.toDataURL('image/png');
+ if(!dataUrl||dataUrl==='data:,')throw new Error('Could not generate image.');
+ return {dataUrl,fileName:'series-tier-list-'+svShareYmd(now)+'.png',meta:rankedCount+' ranked shows · '+sCount+' S-Tier'};
+}
+
+function svPaintColCard(col,imgMap,avImg,themeKey){
+ const t=SV_WATCHED_THEMES[themeKey]||SV_WATCHED_THEMES.obsidian;
+ const cTheme=SV_COL_COLOR_MAP[col.color]||SV_COL_COLORS[0];
+ const now=new Date();
+ const profileName=(String(svProfileData?.name||'Player').trim()||'Player').slice(0,24);
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const shows=col.showIds.map(sid=>byId.get(sid)).filter(Boolean);
+ const episodes=shows.reduce((n,x)=>n+watched(x),0);
+ const completed=shows.filter(x=>x.status==='completed').length;
+ const layout=svSharePosterLayout(Math.max(1,shows.length));
+ const visible=shows.slice(0,layout.visible);
+
+ const canvas=document.createElement('canvas');
+ canvas.width=SV_SHARE_W;canvas.height=SV_SHARE_H;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('Image rendering is not available on this device.');
+
+ const bg=ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H);
+ bg.addColorStop(0,t.bg1);bg.addColorStop(.52,t.bg2);bg.addColorStop(1,t.bg3);
+ ctx.fillStyle=bg;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+ const glow=(x,y,r,c)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H)};
+ glow(860,140,680,cTheme.hex+(themeKey==='pearl'?'26':'44'));
+ glow(160,1700,560,cTheme.hex2+(themeKey==='pearl'?'1E':'33'));
+
+ svShareRoundRect(ctx,26,26,SV_SHARE_W-52,SV_SHARE_H-52,40);
+ ctx.strokeStyle=t.frame;ctx.lineWidth=2;ctx.stroke();
+
+ svShareText(ctx,'✦  SERIES VAULT  ·  CURATED COLLECTION',60,72,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ const ax=SV_SHARE_W-104,ay=122,ar=42;
+ ctx.save();
+ ctx.beginPath();ctx.arc(ax,ay,ar+4,0,Math.PI*2);ctx.strokeStyle=cTheme.hex;ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.arc(ax,ay,ar,0,Math.PI*2);ctx.clip();
+ if(avImg)svDrawCover(ctx,avImg,ax-ar,ay-ar,ar*2,ar*2);
+ else{ctx.fillStyle=t.accentSoft;ctx.fillRect(ax-ar,ay-ar,ar*2,ar*2);svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'800 36px '+SV_SHARE_FONT,t.ink,'center')}
+ ctx.restore();
+
+ ctx.font='800 58px '+SV_SHARE_FONT;
+ svShareText(ctx,svShareEllipsis(ctx,col.emoji+' '+col.name,800),60,136,'800 58px '+SV_SHARE_FONT,t.ink,'left');
+ const descLine=col.desc||('Curated by '+profileName+' · '+now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}));
+ ctx.font='500 22px '+SV_SHARE_FONT;
+ svShareText(ctx,svShareEllipsis(ctx,descLine,790),60,192,'500 22px '+SV_SHARE_FONT,t.ink2,'left');
+
+ // Stats strip
+ const sx=58,sy=232,sw=SV_SHARE_W-116,sh=108;
+ svShareRoundRect(ctx,sx,sy,sw,sh,26);
+ ctx.fillStyle=t.strip;ctx.fill();ctx.strokeStyle=t.stripLine;ctx.lineWidth=1.5;ctx.stroke();
+ const seg=sw/3;
+ [['SHOWS',svShareNum(shows.length)],['EPISODES',svShareNum(episodes)],['COMPLETED',svShareNum(completed)]].forEach((s,i)=>{
+  const cx=sx+seg*i+seg/2;
+  if(i>0){ctx.beginPath();ctx.moveTo(sx+seg*i,sy+20);ctx.lineTo(sx+seg*i,sy+sh-20);ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke()}
+  svShareText(ctx,s[1],cx,sy+42,'800 42px '+SV_SHARE_FONT,i===1?t.accent:t.ink,'center');
+  svShareText(ctx,s[0],cx,sy+80,'700 15px '+SV_SHARE_FONT,t.ink3,'center');
+ });
+
+ const dense=layout.cols>=6;
+ visible.forEach((x,idx)=>{
+  const colIdx=idx%layout.cols,rowIdx=Math.floor(idx/layout.cols);
+  const inRow=rowIdx===layout.rows-1?(visible.length-rowIdx*layout.cols):layout.cols;
+  const rowW=inRow*layout.tileW+Math.max(0,inRow-1)*layout.gap;
+  const tx=Math.floor((SV_SHARE_W-rowW)/2)+colIdx*(layout.tileW+layout.gap);
+  const ty=layout.y+rowIdx*(layout.tileH+layout.gap);
+  const tw=layout.tileW,th=layout.tileH,r=dense?11:15;
+  ctx.save();
+  ctx.shadowColor=themeKey==='pearl'?'rgba(20,20,24,.18)':'rgba(0,0,0,.55)';
+  ctx.shadowBlur=16;ctx.shadowOffsetY=7;
+  svShareRoundRect(ctx,tx,ty,tw,th,r);ctx.fillStyle='#101218';ctx.fill();
+  ctx.restore();
+
+  ctx.save();
+  svShareRoundRect(ctx,tx,ty,tw,th,r);ctx.clip();
+  const im=imgMap&&imgMap.get(x.id);
+  if(im)svDrawCover(ctx,im,tx,ty,tw,th);
+  else{
+   const hue=svHueFromStr(x.name||'S');
+   const mg=ctx.createLinearGradient(tx,ty,tx+tw,ty+th);
+   mg.addColorStop(0,`hsl(${hue} 42% 30%)`);mg.addColorStop(1,`hsl(${(hue+48)%360} 38% 12%)`);
+   ctx.fillStyle=mg;ctx.fillRect(tx,ty,tw,th);
+   svShareText(ctx,(x.name||'S')[0].toUpperCase(),tx+tw/2,ty+th*0.42,'800 '+Math.round(tw*0.44)+'px '+SV_SHARE_FONT,'rgba(255,255,255,.24)','center');
+  }
+  const sc=ctx.createLinearGradient(tx,ty+th*0.42,tx,ty+th);
+  sc.addColorStop(0,'rgba(0,0,0,0)');sc.addColorStop(1,'rgba(0,0,0,.92)');
+  ctx.fillStyle=sc;ctx.fillRect(tx,ty,tw,th);
+
+  // Number rank pill top-left
+  const num=String(idx+1).padStart(2,'0');
+  const nf='700 '+(dense?11:13)+'px '+SV_SHARE_FONT;
+  ctx.font=nf;const nw=ctx.measureText(num).width+12,nh=dense?19:23;
+  svShareRoundRect(ctx,tx+8,ty+8,nw,nh,nh/2);
+  ctx.fillStyle='rgba(0,0,0,.66)';ctx.fill();
+  svShareText(ctx,num,tx+8+nw/2,ty+8+nh/2+1,nf,'#FFFFFF','center');
+
+  const fs=dense?13:(layout.cols<=2?28:(layout.cols===3?22:(layout.cols===4?18:15)));
+  ctx.font='700 '+fs+'px '+SV_SHARE_FONT;
+  svShareText(ctx,svShareEllipsis(ctx,x.name||'Show',tw-18),tx+10,ty+th-fs*0.95,'700 '+fs+'px '+SV_SHARE_FONT,'#FFFFFF','left');
+  ctx.restore();
+  svShareRoundRect(ctx,tx,ty,tw,th,r);ctx.strokeStyle=t.tileBorder;ctx.lineWidth=1.2;ctx.stroke();
+ });
+
+ ctx.beginPath();ctx.moveTo(60,1842);ctx.lineTo(SV_SHARE_W-60,1842);ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,'CURATED BY '+profileName.toUpperCase(),SV_SHARE_W/2,1870,'600 16px '+SV_SHARE_FONT,t.ink3,'center');
+ svShareText(ctx,layout.hidden>0?('+'+layout.hidden+' MORE'):(shows.length+' SHOW'+(shows.length===1?'':'S')),SV_SHARE_W-60,1870,'700 17px '+SV_SHARE_FONT,t.ink2,'right');
+
+ const dataUrl=canvas.toDataURL('image/png');
+ if(!dataUrl||dataUrl==='data:,')throw new Error('Could not generate image.');
+ const slug=col.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'list';
+ return {dataUrl,fileName:'series-list-'+slug+'-'+svShareYmd(now)+'.png',meta:shows.length+' show'+(shows.length===1?'':'s')+' · '+episodes+' eps'};
+}
+
+async function svOpenListShare(){
+ svCleanLists();
+ const isCol=svListsTab==='collections'&&svActiveColId;
+ const col=isCol?svListsData.collections.find(c=>c.id===svActiveColId):null;
+ if(svListsTab==='collections'&&!col){
+  svAlert('Open a Collection','Tap any collection card first, then hit Share to export its poster wall.');
+  return;
+ }
+ if(col&&!col.showIds.length){
+  svAlert('Empty Collection','Add at least one show to “'+col.name+'” before sharing.');
+  return;
+ }
+ if(!col&&!svTotalRanked()){
+  svAlert('No Ranked Shows','Rank at least one show in S–D tiers before sharing your Tier List.');
+  return;
+ }
+
+ const seq=++svlShareSeq;
+ const paint=(imgMap,avImg)=>{
+  try{return col?svPaintColCard(col,imgMap,avImg,svlTheme):svPaintTierCard(imgMap,avImg,svlTheme)}
+  catch(_){return col?svPaintColCard(col,new Map(),avImg,svlTheme):svPaintTierCard(new Map(),avImg,svlTheme)}
+ };
+
+ $('#svlShareEyebrow').textContent=col?'COLLECTION POSTER':'TIER LIST POSTER';
+ $('#svlShareTitle').textContent=col?('Share “'+col.name+'”'):'Share Tier List';
+ $('#svlShareThemes').querySelectorAll('[data-ltheme]').forEach(x=>x.classList.toggle('active',x.dataset.ltheme===svlTheme));
+ svlShareSheet.hidden=false;
+
+ const quick=paint(new Map(),null);
+ svlShareState=quick;
+ $('#svlShareImg').src=quick.dataUrl;
+ $('#svlShareMeta').textContent='Loading show posters…';
+
+ const byId=new Map(items.map(x=>[x.id,x]));
+ const neededIds=col
+  ?col.showIds.slice(0,49)
+  :[...new Set(SV_TIERS.flatMap(t=>(svListsData.tiers[t.key]||[]).slice(0,18)))];
+ const avSrc=(svProfileData?.avatar||'').startsWith('data:image/')?svProfileData.avatar:'';
+ const [avImg,pairs]=await Promise.all([
+  svShareLoadImg(avSrc,false,2500),
+  Promise.all(neededIds.map(async sid=>{
+   const x=byId.get(sid);
+   const url=String(x?.poster||'').trim();
+   if(!url)return [sid,null];
+   if(url.startsWith('data:image/'))return [sid,await svShareLoadImg(url,false,2500)];
+   return [sid,await svShareLoadImg(url,true,4200)];
+  }))
+ ]);
+ if(seq!==svlShareSeq||svlShareSheet.hidden)return;
+ const final=paint(new Map(pairs),avImg);
+ svlShareState=final;
+ $('#svlShareImg').src=final.dataUrl;
+ $('#svlShareMeta').textContent=final.meta;
+}
+function svlCloseShare(){
+ svlShareSeq++;
+ svlShareSheet.hidden=true;
+ svlShareState=null;
+ $('#svlShareImg')?.removeAttribute('src');
+}
+$('#svlShareClose').onclick=svlCloseShare;
+svlShareSheet.addEventListener('click',e=>{if(e.target===svlShareSheet)svlCloseShare()});
+$('#svlShareThemes').onclick=e=>{
+ const b=e.target.closest('[data-ltheme]');
+ if(!b||b.dataset.ltheme===svlTheme)return;
+ svlTheme=b.dataset.ltheme;
+ svOpenListShare();
+};
+$('#svlShareSave').onclick=()=>{
+ if(!svlShareState)return;
+ svSaveWatchedImage(svlShareState.dataUrl,svlShareState.fileName).catch(e=>svAlert('Save failed',String(e?.message||e)));
+};
+$('#svlShareSend').onclick=()=>{
+ if(!svlShareState)return;
+ svShareWatchedImage(svlShareState.dataUrl,svlShareState.fileName).catch(e=>{if(!svShareIsCancel(e))svAlert('Share failed',String(e?.message||e))});
+};
+
+function svCloseTopListOverlay(){
+ if(!svlShareSheet.hidden){svlCloseShare();return true}
+ if(!svlRankSheet.hidden){svlRankSheet.hidden=true;return true}
+ if(!svlPicker.hidden){svlPicker.hidden=true;svlAssignCb=null;return true}
+ if(!svlColEditor.hidden){svlColEditor.hidden=true;return true}
+ if(modal.classList.contains('sv-lists-mode')){
+  if(svListsTab==='collections'&&svActiveColId){svActiveColId=null;svListsRender();return true}
+  svNavigate('shows');return true;
+ }
+ return false;
+}
+function svListsReset(){
+ svListsData=svEmptyLists();
+ svListsTab='tiers';
+ svActiveColId=null;
+ svlShareSeq++;
+ svlShareState=null;
+ svlColEditor.hidden=true;
+ svlPicker.hidden=true;
+ svlRankSheet.hidden=true;
+ svlShareSheet.hidden=true;
+ svUpdateListRibbon();
+}
+
+// Wire top nav & ribbon buttons
+$('#svOpenTierList')?.addEventListener('click',()=>{svListsTab='tiers';svActiveColId=null;svNavigate('lists')});
+$('#svOpenCollections')?.addEventListener('click',()=>{svListsTab='collections';svActiveColId=null;svNavigate('lists')});
+$('#svlBack').onclick=()=>{
+ if(svListsTab==='collections'&&svActiveColId){svActiveColId=null;svListsRender()}
+ else svNavigate('shows');
+};
+$('#svlShare').onclick=svOpenListShare;
+$('#svlThemeToggle').onclick=svToggleTheme;
+$('#svlSeg').onclick=e=>{
+ const b=e.target.closest('[data-ltab]');
+ if(!b||b.dataset.ltab===svListsTab)return;
+ svListsTab=b.dataset.ltab;
+ svActiveColId=null;
+ svListsRender();
+};
+svUpdateListRibbon();
+
 /* SV_THEME — Professional iOS 26 Dark / Light / Auto appearance */
 const SV_THEME_KEY='series_vault_theme_v1';
 const svSunSvg='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
@@ -2938,8 +3974,8 @@ function svApplyTheme(mode){
  modal.setAttribute('data-sv-theme',resolved);
  const icon=resolved==='dark'?svSunSvg:svMoonSvg;
  const label=resolved==='dark'?'Switch to Light Mode':'Switch to Dark Mode';
- const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle'),b3=$('#svdThemeToggle'),b4=$('#svrThemeToggle');
- [b1,b2,b3,b4].forEach(b=>{if(b){b.innerHTML=icon;b.title=label;b.setAttribute('aria-label',label)}});
+ const b1=$('#svThemeToggle'),b2=$('#svaThemeToggle'),b3=$('#svdThemeToggle'),b4=$('#svrThemeToggle'),b5=$('#svlThemeToggle');
+ [b1,b2,b3,b4,b5].forEach(b=>{if(b){b.innerHTML=icon;b.title=label;b.setAttribute('aria-label',label)}});
  const tLabel=$('#svpThemeLabel');
  if(tLabel)tLabel.textContent=svThemeMode==='auto'?'Auto ('+(resolved==='dark'?'Dark':'Light')+')':(svThemeMode==='dark'?'Dark':'Light');
  $('#svThemeSeg')?.querySelectorAll('[data-theme]').forEach(btn=>btn.classList.toggle('active',btn.dataset.theme===svThemeMode));
@@ -2972,9 +4008,10 @@ function svResetState(){
  rewardData={xp:0,claimed:{},history:[],daily:{},streak:0,owned:{},equippedBadge:''};
  svProfileData={name:'Player',avatar:''};
  try{editor.hidden=true;detailBox.hidden=true}catch(e){}
- modal.classList.remove('open','closing'); modal.style.display='none';
+ if(typeof svListsReset==='function')svListsReset();
+ modal.classList.remove('open','closing','sv-lists-mode'); modal.style.display='none';
  svThemeMode='dark'; modal.setAttribute('data-sv-theme','dark');
- [KEY,DELETED_KEY,REWARDS_KEY,SV_PROFILE_KEY,SV_THEME_KEY].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
+ [KEY,DELETED_KEY,REWARDS_KEY,SV_PROFILE_KEY,SV_THEME_KEY,'series_vault_lists_v1'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
  try{render()}catch(e){}
 }
 modal._svReset=svResetState;
