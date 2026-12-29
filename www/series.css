@@ -3874,3 +3874,531 @@
  #svModal .svl-sheet,
  #svModal .svl-share-sheet{border-radius:var(--r-sheet);border-bottom:1px solid var(--glass-rim);max-height:90dvh}
 }
+
+/* ==========================================================================
+   CINEMATIC SHOW DETAIL SHEET (Apple TV+ / Letterboxd Edition)
+   Scoped strictly to #svModal #svDetail (Dark OLED + Light iOS 26)
+   ========================================================================== */
+#svModal #svDetail .sv-detailbox{
+ position:relative;
+ overflow-x:hidden;
+ padding:0!important;
+ background:var(--bg);
+}
+#svModal #svDetail .sv-detailbox > .sv-grabber{
+ position:sticky;
+ top:0;
+ z-index:12;
+ margin:10px auto -15px;
+ background:rgba(255,255,255,.42);
+ box-shadow:0 1px 4px rgba(0,0,0,.3);
+}
+#svModal .sv-dt-wrap{
+ position:relative;
+ padding-bottom:calc(30px + env(safe-area-inset-bottom));
+}
+#svModal .sv-dt-backdrop{
+ position:absolute;
+ top:0;
+ left:0;
+ right:0;
+ height:340px;
+ overflow:hidden;
+ pointer-events:none;
+ z-index:0;
+}
+#svModal .sv-dt-backdrop img{
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ filter:blur(32px) saturate(165%) brightness(.68);
+ transform:scale(1.22);
+ opacity:.9;
+}
+#svModal .sv-dt-bg-grad{
+ position:absolute;
+ inset:0;
+ opacity:.85;
+}
+#svModal .sv-dt-bg-fade{
+ position:absolute;
+ inset:0;
+ background:linear-gradient(to bottom,rgba(0,0,0,.18) 0%,rgba(0,0,0,.55) 56%,var(--bg) 100%);
+}
+#svModal .sv-dt-inner{
+ position:relative;
+ z-index:2;
+ padding:22px 18px 0;
+}
+
+/* Floating Glass Top Controls */
+#svModal .sv-dt-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin-bottom:18px;
+}
+#svModal .sv-dt-head-r{display:flex;align-items:center;gap:8px}
+#svModal .sv-dt-circle{
+ width:38px;
+ height:38px;
+ padding:0;
+ border-radius:50%;
+ border:1px solid rgba(255,255,255,.22);
+ background:rgba(20,20,24,.54);
+ color:#fff;
+ display:grid;
+ place-items:center;
+ backdrop-filter:blur(18px) saturate(180%);
+ -webkit-backdrop-filter:blur(18px) saturate(180%);
+ box-shadow:0 4px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2);
+}
+#svModal .sv-dt-circle svg{
+ width:19px;
+ height:19px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:2.2;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+#svModal .sv-dt-fav.is-fav{
+ color:#FF375F;
+ border-color:rgba(255,55,95,.45);
+ background:rgba(255,55,95,.22);
+}
+#svModal .sv-dt-edit{
+ height:38px;
+ padding:0 14px;
+ border-radius:999px;
+ border:1px solid rgba(255,255,255,.22);
+ background:rgba(20,20,24,.54);
+ color:#fff;
+ font-size:13.5px;
+ font-weight:650;
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ backdrop-filter:blur(18px) saturate(180%);
+ -webkit-backdrop-filter:blur(18px) saturate(180%);
+ box-shadow:0 4px 16px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.2);
+}
+#svModal .sv-dt-edit svg{
+ width:14px;
+ height:14px;
+ stroke:currentColor;
+ fill:none;
+ stroke-width:2.2;
+ stroke-linecap:round;
+ stroke-linejoin:round;
+}
+
+/* Hero Stage */
+#svModal .sv-dt-hero{
+ display:flex;
+ align-items:flex-end;
+ gap:16px;
+ margin-bottom:18px;
+}
+#svModal .sv-dt-poster{
+ position:relative;
+ flex:none;
+ width:116px;
+ height:166px;
+ border-radius:16px;
+ overflow:hidden;
+ border:1px solid rgba(255,255,255,.22);
+ box-shadow:0 16px 38px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.35);
+ display:grid;
+ place-items:center;
+}
+#svModal .sv-dt-poster img{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ z-index:2;
+}
+#svModal .sv-dt-mono{
+ position:relative;
+ z-index:1;
+ font-size:48px;
+ font-weight:800;
+ color:rgba(255,255,255,.26);
+}
+#svModal .sv-dt-status{
+ position:absolute;
+ left:7px;
+ bottom:7px;
+ z-index:3;
+ padding:3px 7px;
+ border-radius:7px;
+ font-size:8.5px;
+ font-weight:800;
+ letter-spacing:.06em;
+ text-transform:uppercase;
+ color:#fff;
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+ border:1px solid rgba(255,255,255,.22);
+}
+#svModal .sv-dt-status.is-watching{background:rgba(10,132,255,.82)}
+#svModal .sv-dt-status.is-completed{background:rgba(48,209,88,.84)}
+#svModal .sv-dt-status.is-planned{background:rgba(191,90,242,.82)}
+#svModal .sv-dt-status.is-paused{background:rgba(255,159,10,.86)}
+#svModal .sv-dt-status.is-dropped{background:rgba(120,120,128,.82)}
+
+#svModal .sv-dt-info{flex:1;min-width:0;padding-bottom:2px}
+#svModal .sv-dt-eyebrow{
+ display:inline-flex;
+ align-items:center;
+ gap:6px;
+ font-size:10.5px;
+ font-weight:800;
+ letter-spacing:.1em;
+ text-transform:uppercase;
+ color:#64D2FF;
+ text-shadow:0 1px 10px rgba(0,0,0,.45);
+}
+#svModal .sv-dt-eyebrow span{opacity:.55}
+#svModal .sv-dt-info h2{
+ margin:5px 0 8px;
+ font-size:26px;
+ font-weight:800;
+ letter-spacing:-.035em;
+ line-height:1.1;
+ color:var(--ink);
+ text-shadow:0 2px 14px rgba(0,0,0,.35);
+}
+#svModal .sv-dt-tags{
+ display:flex;
+ flex-wrap:wrap;
+ gap:5px;
+ margin-bottom:10px;
+}
+#svModal .sv-dt-tags span{
+ padding:3px 8px;
+ border-radius:7px;
+ font-size:10.5px;
+ font-weight:650;
+ color:var(--ink-2);
+ background:var(--fill-1);
+ border:1px solid var(--line);
+ backdrop-filter:blur(10px);
+ -webkit-backdrop-filter:blur(10px);
+}
+#svModal .sv-dt-tags span.is-plat{
+ color:var(--blue-text);
+ background:var(--blue-soft);
+ border-color:rgba(10,132,255,.28);
+}
+#svModal .sv-dt-rate{
+ height:32px;
+ padding:0 12px;
+ border-radius:999px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ color:var(--ink-2);
+ display:inline-flex;
+ align-items:center;
+ gap:5px;
+ font-size:12.5px;
+ font-weight:700;
+ box-shadow:0 4px 12px rgba(0,0,0,.18);
+}
+#svModal .sv-dt-rate svg{width:14px;height:14px;fill:currentColor;opacity:.7}
+#svModal .sv-dt-rate.is-rated{
+ border-color:rgba(255,214,10,.36);
+ background:rgba(255,214,10,.14);
+ color:#FFD60A;
+}
+#svModal .sv-dt-rate.is-rated svg{opacity:1;fill:#FFD60A}
+#svModal .sv-dt-rate.is-rated b{font-size:14px;font-weight:800;color:#FFD60A}
+#svModal .sv-dt-rate.is-rated small{font-size:11px;font-weight:600;color:rgba(255,214,10,.72)}
+
+/* Progress & Smart Up-Next Card */
+#svModal .sv-dt-progcard{
+ padding:15px;
+ border-radius:20px;
+ border:1px solid var(--line);
+ background:
+  linear-gradient(180deg,rgba(255,255,255,.045),transparent 60%),
+  var(--surf-1);
+ box-shadow:var(--shadow-card);
+ margin-bottom:12px;
+}
+#svModal .sv-dt-prog-top{display:flex;align-items:center;gap:14px}
+#svModal .sv-dt-ring{
+ position:relative;
+ flex:none;
+ width:66px;
+ height:66px;
+ display:grid;
+ place-items:center;
+}
+#svModal .sv-dt-ring svg{width:66px;height:66px;transform:rotate(-90deg)}
+#svModal .sv-dt-ring circle{fill:none;stroke-width:6}
+#svModal .sv-dt-ring-bg{stroke:var(--track)}
+#svModal .sv-dt-ring-fg{stroke:var(--blue);stroke-linecap:round;transition:stroke-dashoffset .4s var(--spring)}
+#svModal .sv-dt-ring-fg.is-done{stroke:var(--green)}
+#svModal .sv-dt-ring b{position:absolute;font-size:14px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+#svModal .sv-dt-prog-stats{
+ flex:1;
+ min-width:0;
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:6px;
+ text-align:center;
+}
+#svModal .sv-dt-prog-stats > div{border-right:1px solid var(--line)}
+#svModal .sv-dt-prog-stats > div:last-child{border-right:0}
+#svModal .sv-dt-prog-stats b{display:block;font-size:20px;font-weight:800;letter-spacing:-.025em;color:var(--ink)}
+#svModal .sv-dt-prog-stats small{display:block;margin-top:2px;font-size:10px;font-weight:650;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+#svModal .sv-dt-bar{
+ height:6px;
+ margin:13px 0 12px;
+ border-radius:999px;
+ background:var(--track);
+ overflow:hidden;
+}
+#svModal .sv-dt-bar i{
+ display:block;
+ height:100%;
+ border-radius:999px;
+ background:linear-gradient(90deg,var(--blue),#64D2FF);
+ transition:width .35s var(--spring);
+}
+#svModal .sv-dt-bar i.is-done{background:linear-gradient(90deg,#24A148,#30D158)}
+#svModal .sv-dt-nextbtn{
+ width:100%;
+ height:44px;
+ padding:0 14px;
+ border:0;
+ border-radius:13px;
+ background:linear-gradient(135deg,#0A84FF,#30A0FF);
+ color:#fff;
+ font-size:13.5px;
+ font-weight:700;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:8px;
+ box-shadow:0 8px 22px rgba(10,132,255,.32);
+}
+#svModal .sv-dt-play{
+ width:22px;
+ height:22px;
+ border-radius:50%;
+ background:rgba(255,255,255,.24);
+ display:grid;
+ place-items:center;
+}
+#svModal .sv-dt-play svg{width:11px;height:11px;fill:#fff;margin-left:1px}
+#svModal .sv-dt-donebar{
+ height:42px;
+ border-radius:13px;
+ background:var(--green-soft);
+ border:1px solid rgba(48,209,88,.3);
+ color:var(--green);
+ font-size:13.5px;
+ font-weight:700;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:7px;
+}
+
+/* Season Section Header & Scroll Pill Bar (left-aligned, never clips!) */
+#svModal .sv-dt-sec-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ margin:18px 2px 9px;
+}
+#svModal .sv-dt-sec-head small{font-size:11px;font-weight:750;letter-spacing:.08em;color:var(--ink-3)}
+#svModal .sv-dt-sec-head span{font-size:12.5px;font-weight:600;color:var(--ink-2)}
+#svModal .sv-dt-seasons{
+ display:flex;
+ justify-content:flex-start;
+ gap:8px;
+ overflow-x:auto;
+ margin:0 -18px 14px;
+ padding:2px 18px 4px;
+ scroll-padding-inline:18px;
+ scrollbar-width:none;
+ -webkit-overflow-scrolling:touch;
+}
+#svModal .sv-dt-seasons::-webkit-scrollbar{display:none}
+#svModal .sv-dt-seasons button{
+ flex:none;
+ height:38px;
+ padding:0 13px;
+ display:inline-flex;
+ align-items:center;
+ gap:7px;
+ border-radius:999px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ color:var(--ink-2);
+ font-size:13px;
+ font-weight:650;
+}
+#svModal .sv-dt-seasons button small{
+ padding:2px 6px;
+ border-radius:999px;
+ font-size:10px;
+ font-weight:750;
+ background:var(--fill-2);
+ color:var(--ink-3);
+ display:inline-flex;
+ align-items:center;
+}
+#svModal .sv-dt-seasons button.is-full small{
+ background:var(--green-soft);
+ color:var(--green);
+ padding:3px;
+}
+#svModal .sv-dt-seasons button.is-full small .sv-chk-svg{width:10px;height:10px;stroke-width:3.2}
+#svModal .sv-dt-seasons button.active{
+ border-color:transparent;
+ background:var(--blue);
+ color:#fff;
+ box-shadow:0 6px 16px rgba(10,132,255,.32);
+}
+#svModal .sv-dt-seasons button.active small{
+ background:rgba(255,255,255,.22);
+ color:#fff;
+}
+#svModal .sv-dt-noseason{font-size:12.5px;color:var(--ink-3);padding:6px 2px}
+
+/* Elevated Episode Grid */
+#svModal .sv-dt-eps{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ gap:8px;
+}
+#svModal .sv-dt-eps button{
+ position:relative;
+ padding:10px 4px 9px;
+ display:grid;
+ gap:3px;
+ justify-items:center;
+ border:1px solid var(--line);
+ border-radius:14px;
+ background:var(--surf-1);
+ color:var(--ink);
+ box-shadow:0 3px 10px rgba(0,0,0,.14);
+}
+#svModal .sv-dt-eps button small{font-size:8px;font-weight:750;letter-spacing:.05em;color:var(--ink-3)}
+#svModal .sv-dt-eps button b{font-size:17px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+#svModal .sv-dt-eps button .sv-ep-mark{display:grid;place-items:center;height:18px}
+#svModal .sv-dt-eps button.watched{
+ background:linear-gradient(160deg,rgba(10,132,255,.22),rgba(10,132,255,.09));
+ border-color:rgba(10,132,255,.46);
+ color:var(--blue-text);
+}
+#svModal .sv-dt-eps button.watched small{color:var(--blue-text);opacity:.85}
+#svModal .sv-dt-eps button.watched .sv-ep-mark{
+ width:18px;
+ height:18px;
+ border-radius:50%;
+ background:var(--blue);
+ color:#fff;
+ box-shadow:0 2px 8px rgba(10,132,255,.4);
+}
+#svModal .sv-dt-eps button.watched .sv-chk-svg{width:10.5px;height:10.5px;stroke-width:3.2}
+#svModal .sv-dt-eps button.is-next{
+ border-color:var(--blue);
+ background:
+  linear-gradient(160deg,rgba(100,210,255,.16),transparent 65%),
+  var(--surf-1);
+ box-shadow:0 0 0 1px rgba(10,132,255,.25),0 6px 18px rgba(10,132,255,.22);
+}
+#svModal .sv-dt-eps button.is-next small{color:var(--blue-text);font-weight:850}
+
+/* Season Actions */
+#svModal .sv-dt-epactions{display:flex;gap:9px;margin-top:14px}
+#svModal .sv-dt-epactions button{
+ flex:1;
+ height:44px;
+ padding:0 12px;
+ border-radius:13px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ color:var(--ink-2);
+ font-size:12.5px;
+ font-weight:700;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ gap:6px;
+}
+#svModal .sv-dt-epactions button.is-fill{
+ border-color:rgba(10,132,255,.32);
+ background:var(--blue-soft);
+ color:var(--blue-text);
+}
+#svModal .sv-dt-epactions .sv-chk-svg{width:14px;height:14px;stroke-width:2.8}
+
+/* Personal Review Panel */
+#svModal .sv-dt-review{
+ margin-top:18px;
+ padding:14px 15px;
+ border-radius:18px;
+ border:1px solid var(--line);
+ background:var(--surf-1);
+ box-shadow:var(--shadow-card);
+}
+#svModal .sv-dt-rev-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+#svModal .sv-dt-rev-head small{font-size:10.5px;font-weight:750;letter-spacing:.08em;color:var(--ink-3)}
+#svModal .sv-dt-rev-head button{
+ border:0;
+ background:transparent;
+ color:var(--blue-text);
+ font-size:12.5px;
+ font-weight:700;
+ padding:2px 4px;
+}
+#svModal .sv-dt-review p{margin:0;font-size:13.5px;line-height:1.5;color:var(--ink-2)}
+#svModal .sv-dt-review p.is-empty{color:var(--ink-3);font-style:italic}
+
+/* Light Mode Refinements for Detail Sheet */
+#svModal[data-sv-theme="light"] #svDetail .sv-detailbox > .sv-grabber{
+ background:rgba(60,60,67,.3);
+ box-shadow:none;
+}
+#svModal[data-sv-theme="light"] .sv-dt-backdrop img{
+ filter:blur(34px) saturate(150%) brightness(1.05);
+ opacity:.38;
+}
+#svModal[data-sv-theme="light"] .sv-dt-bg-fade{
+ background:linear-gradient(to bottom,rgba(242,242,247,.15) 0%,rgba(242,242,247,.62) 56%,var(--bg) 100%);
+}
+#svModal[data-sv-theme="light"] .sv-dt-circle,
+#svModal[data-sv-theme="light"] .sv-dt-edit{
+ background:rgba(255,255,255,.78);
+ border-color:rgba(0,0,0,.08);
+ color:#111;
+ box-shadow:0 4px 14px rgba(0,0,0,.09);
+}
+#svModal[data-sv-theme="light"] .sv-dt-fav.is-fav{
+ color:#FF2D55;
+ background:rgba(255,45,85,.12);
+ border-color:rgba(255,45,85,.28);
+}
+#svModal[data-sv-theme="light"] .sv-dt-eyebrow{color:#007AFF;text-shadow:none}
+#svModal[data-sv-theme="light"] .sv-dt-info h2{text-shadow:none}
+#svModal[data-sv-theme="light"] .sv-dt-poster{
+ border-color:rgba(255,255,255,.9);
+ box-shadow:0 14px 32px rgba(0,0,0,.22);
+}
+#svModal[data-sv-theme="light"] .sv-dt-rate.is-rated{
+ border-color:rgba(201,138,0,.35);
+ background:rgba(255,204,0,.16);
+ color:#A67100;
+}
+#svModal[data-sv-theme="light"] .sv-dt-rate.is-rated b{color:#A67100}
+#svModal[data-sv-theme="light"] .sv-dt-rate.is-rated small{color:#A67100;opacity:.75}
+#svModal[data-sv-theme="light"] .sv-dt-rate.is-rated svg{fill:#C98A00}
+#svModal[data-sv-theme="light"] .sv-dt-eps button{box-shadow:0 2px 8px rgba(0,0,0,.05)}

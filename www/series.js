@@ -526,22 +526,142 @@ $('#svList').onclick=async e=>{
 };
 function showDetail(x){
  detail=x;season=0;detailBox.hidden=false;
+ const statusMeta={
+  watching:{label:'Watching',cls:'is-watching'},
+  completed:{label:'Completed',cls:'is-completed'},
+  planned:{label:'Watchlist',cls:'is-planned'},
+  paused:{label:'Paused',cls:'is-paused'},
+  dropped:{label:'Dropped',cls:'is-dropped'}
+ };
+ const findNextEp=()=>{
+  const ss=Array.isArray(x.seasons)?x.seasons:[];
+  for(let si=0;si<ss.length;si++){
+   const eps=Array.isArray(ss[si]?.episodes)?ss[si].episodes:[];
+   const ei=eps.findIndex(v=>!v);
+   if(ei>=0)return {si,ei,sNum:ss[si].number||(si+1),epNum:ei+1};
+  }
+  return null;
+ };
  const draw=()=>{
  const seasons=Array.isArray(x.seasons)?x.seasons:[];
  if(season>=seasons.length)season=0;
  let s=seasons[season];
+ const seen=watched(x),all=total(x),left=Math.max(0,all-seen),progress=pct(x);
+ const st=statusMeta[x.status]||statusMeta.planned;
+ const nextEp=findNextEp();
+ const circ=2*Math.PI*28;
+ const dash=(circ*(1-progress/100)).toFixed(2);
+ const genreTags=String(x.genre||'').split(/[,/|]+/).map(g=>g.trim()).filter(Boolean).slice(0,3);
+ const plat=String(x.platform||'').trim();
+ const hue=svHueFromStr(x.name||'S');
+ const isRated=Number(x.rating)>0;
+ const sSeen=s?(s.episodes||[]).filter(Boolean).length:0;
+ const sLen=s?(s.episodes||[]).length:0;
+
  $('#svDetailContent').innerHTML=`
- <div class="sv-detailhead"><button id="svDBack">‹ Library</button><button id="svDEdit">Edit</button></div>
- <div class="sv-detailhero">${x.poster?`<img src="${esc(x.poster)}" onerror="this.remove()">`:''}<div><small>${esc(x.type)} · ${esc(x.year||'')}</small><h2>${esc(x.name)}</h2><p>${esc(x.genre||'')}${x.platform?' · '+esc(x.platform):''}</p><b>★ ${x.rating||'Not rated'}/10</b></div></div>
- <div class="sv-detailstats"><b>${watched(x)} / ${total(x)}</b><small>Episodes watched · ${pct(x)}%</small></div>
- ${typeof svDetailListHtml==='function'?svDetailListHtml(x.id):''}
- <div class="sv-seasonbar">${seasons.map((z,i)=>`<button data-season="${i}" class="${i===season?'active':''}">Season ${z.number}</button>`).join('')||'<span>No seasons added. Edit title to add seasons.</span>'}</div>
- ${s?`<h3>Season ${s.number} <small>${s.episodes.filter(Boolean).length}/${s.episodes.length} watched</small></h3>
- <div class="sv-episodes">${s.episodes.map((v,i)=>`<button data-episode="${i}" class="${v?'watched':''}"><small>EP</small><b>${i+1}</b><span class="sv-ep-mark">${v?svCheckSvg:svDotSvg}</span></button>`).join('')}</div>
- <div class="sv-epactions"><button id="svAll">Mark all watched</button><button id="svNone">Reset season</button></div>`:''}
- <label class="sv-reviewlabel">Your review</label><p>${esc(x.note||'No personal notes yet.')}</p>`;
+ <div class="sv-dt-wrap">
+  <div class="sv-dt-backdrop" aria-hidden="true">
+   ${x.poster?`<img src="${esc(x.poster)}" alt="" onerror="this.remove()">`:`<div class="sv-dt-bg-grad" style="background:radial-gradient(ellipse at 30% 10%,hsl(${hue} 55% 42%),transparent 65%),radial-gradient(ellipse at 85% 40%,hsl(${(hue+60)%360} 50% 28%),transparent 65%)"></div>`}
+   <div class="sv-dt-bg-fade"></div>
+  </div>
+  <div class="sv-dt-inner">
+   <div class="sv-dt-head">
+    <button type="button" class="sv-dt-circle" id="svDBack" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <div class="sv-dt-head-r">
+     <button type="button" class="sv-dt-circle sv-dt-fav${x.favorite?' is-fav':''}" id="svDFav" aria-label="Toggle favorite"><svg viewBox="0 0 24 24" fill="${x.favorite?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.2-9C1 8.4 3.4 4.5 7.4 4.5c2 0 3.7 1 4.6 2.6.9-1.6 2.6-2.6 4.6-2.6 4 0 6.4 3.9 4.6 7.5C19 16.5 12 21 12 21z"/></svg></button>
+     <button type="button" class="sv-dt-edit" id="svDEdit"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit</button>
+    </div>
+   </div>
+
+   <div class="sv-dt-hero">
+    <div class="sv-dt-poster" style="background:linear-gradient(145deg,hsl(${hue} 42% 30%),hsl(${(hue+48)%360} 38% 12%))">
+     ${x.poster?`<img src="${esc(x.poster)}" alt="${esc(x.name)}" onerror="this.remove()">`:''}
+     <span class="sv-dt-mono">${esc((x.name||'S')[0].toUpperCase())}</span>
+     <span class="sv-dt-status ${st.cls}">${st.label}</span>
+    </div>
+    <div class="sv-dt-info">
+     <div class="sv-dt-eyebrow">${esc(x.type||'Series')}${x.year?'<span>·</span>'+esc(x.year):''}</div>
+     <h2>${esc(x.name)}</h2>
+     ${(genreTags.length||plat)?`<div class="sv-dt-tags">${genreTags.map(g=>`<span>${esc(g)}</span>`).join('')}${plat?`<span class="is-plat">${esc(plat)}</span>`:''}</div>`:''}
+     <button type="button" class="sv-dt-rate${isRated?' is-rated':''}" id="svDRate">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>
+      ${isRated?`<b>${x.rating}</b><small>/ 10</small>`:`<span>Rate show</span>`}
+     </button>
+    </div>
+   </div>
+
+   <div class="sv-dt-progcard">
+    <div class="sv-dt-prog-top">
+     <div class="sv-dt-ring">
+      <svg viewBox="0 0 68 68" aria-hidden="true">
+       <circle class="sv-dt-ring-bg" cx="34" cy="34" r="28"/>
+       <circle class="sv-dt-ring-fg${progress===100&&all>0?' is-done':''}" cx="34" cy="34" r="28" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dash}"/>
+      </svg>
+      <b>${progress}%</b>
+     </div>
+     <div class="sv-dt-prog-stats">
+      <div><b>${seen}</b><small>Watched</small></div>
+      <div><b>${left}</b><small>Left</small></div>
+      <div><b>${seasons.length}</b><small>Season${seasons.length===1?'':'s'}</small></div>
+     </div>
+    </div>
+    <div class="sv-dt-bar"><i class="${progress===100&&all>0?'is-done':''}" style="width:${progress}%"></i></div>
+    ${all>0
+     ?(nextEp
+      ?`<button type="button" class="sv-dt-nextbtn" id="svDNext"><span class="sv-dt-play"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7V5Z"/></svg></span><span>Mark S${nextEp.sNum} · Ep ${nextEp.epNum} Watched</span></button>`
+      :`<div class="sv-dt-donebar"><span class="sv-done-ico">${svCheckSvg}</span>All ${all} episodes completed</div>`)
+     :''}
+   </div>
+
+   ${typeof svDetailListHtml==='function'?svDetailListHtml(x.id):''}
+
+   <div class="sv-dt-sec-head">
+    <small>EPISODES</small>
+    ${s?`<span>Season ${s.number} · ${sSeen}/${sLen} watched</span>`:''}
+   </div>
+   <div class="sv-dt-seasons">${seasons.map((z,i)=>{
+    const eps=Array.isArray(z.episodes)?z.episodes:[];
+    const dn=eps.filter(Boolean).length;
+    const full=eps.length>0&&dn===eps.length;
+    return `<button type="button" data-season="${i}" class="${i===season?'active':''}${full?' is-full':''}"><span>Season ${z.number}</span><small>${full?svCheckSvg:dn+'/'+eps.length}</small></button>`;
+   }).join('')||'<div class="sv-dt-noseason">No seasons added yet. Tap Edit to add seasons.</div>'}</div>
+
+   ${s?`
+   <div class="sv-dt-eps">${s.episodes.map((v,i)=>{
+    const isNext=!!(nextEp&&nextEp.si===season&&nextEp.ei===i);
+    return `<button type="button" data-episode="${i}" class="${v?'watched':''}${isNext?' is-next':''}" aria-label="Episode ${i+1}${v?' watched':''}">
+     <small>${isNext?'NEXT':'EP'}</small>
+     <b>${i+1}</b>
+     <span class="sv-ep-mark">${v?svCheckSvg:svDotSvg}</span>
+    </button>`;
+   }).join('')}</div>
+   <div class="sv-dt-epactions">
+    <button type="button" class="is-fill" id="svAll">${svCheckSvg}Mark season watched</button>
+    <button type="button" id="svNone">Reset season</button>
+   </div>`:''}
+
+   <div class="sv-dt-review">
+    <div class="sv-dt-rev-head">
+     <small>YOUR REVIEW</small>
+     <button type="button" id="svDNoteEdit">${x.note?'Edit':'+ Add'}</button>
+    </div>
+    <p${x.note?'':' class="is-empty"'}>${esc(x.note||'Write your thoughts, favorite moments, or rating notes.')}</p>
+   </div>
+  </div>
+ </div>`;
+
  $('#svDBack').onclick=()=>detailBox.hidden=true;
  $('#svDEdit').onclick=()=>{detailBox.hidden=true;form(x)};
+ $('#svDRate').onclick=()=>{detailBox.hidden=true;form(x)};
+ $('#svDNoteEdit').onclick=()=>{detailBox.hidden=true;form(x)};
+ $('#svDFav').onclick=()=>{x.favorite=!x.favorite;save();draw()};
+ $('#svDNext')?.addEventListener('click',()=>{
+  if(!nextEp)return;
+  x.seasons[nextEp.si].episodes[nextEp.ei]=true;
+  season=nextEp.si;
+  if(pct(x)===100&&total(x)>0)x.status='completed';
+  save();draw();
+ });
  if(typeof svBindDetailList==='function')svBindDetailList(x,draw);
  $('#svDetailContent').querySelectorAll('[data-season]').forEach(b=>b.onclick=()=>{season=+b.dataset.season;draw()});
  $('#svDetailContent').querySelectorAll('[data-episode]').forEach(b=>b.onclick=()=>{
@@ -551,7 +671,12 @@ function showDetail(x){
  });
  $('#svAll')?.addEventListener('click',()=>{s.episodes.fill(true);if(pct(x)===100&&total(x)>0)x.status='completed';save();draw()});
  $('#svNone')?.addEventListener('click',()=>{s.episodes.fill(false);save();draw()});
+ const actPill=$('#svDetailContent .sv-dt-seasons button.active');
+ if(actPill&&typeof actPill.scrollIntoView==='function'){
+  try{actPill.scrollIntoView({inline:'nearest',block:'nearest'})}catch(_){}
+ }
  };
+ detailBox.querySelector('.sv-detailbox').scrollTop=0;
  draw();
 }
 document.getElementById('csMore').onclick=open;
