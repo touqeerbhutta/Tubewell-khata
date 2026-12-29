@@ -1400,7 +1400,12 @@ function svRenderWatchedShareCard(entries,opts={}){
  const visibleEntries=entries.slice(0,layout.visible);
  const visibleItems=visibleEntries.map(e=>e.x);
  const episodes=entries.reduce((n,e)=>n+e.p.seen,0);
+ const totalEpisodes=entries.reduce((n,e)=>n+e.p.total,0);
+ const overallPct=totalEpisodes>0?Math.round(episodes/totalEpisodes*100):0;
  const completed=entries.filter(e=>e.status==='completed').length;
+ const watchingCount=entries.filter(e=>e.status==='watching').length;
+ const ratedList=entries.map(e=>Number(e.x.rating)||0).filter(r=>r>0);
+ const avgRating=ratedList.length?(ratedList.reduce((a,b)=>a+b,0)/ratedList.length).toFixed(1):'';
 
  const canvas=document.createElement('canvas');
  canvas.width=SV_SHARE_W;
@@ -1408,13 +1413,15 @@ function svRenderWatchedShareCard(entries,opts={}){
  const ctx=canvas.getContext('2d');
  if(!ctx)throw new Error('Image rendering is not available on this device.');
 
+ // 1) Deep cinematic OLED background with layered ambient glows
  const bg=ctx.createLinearGradient?ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H):null;
  if(bg){
-  bg.addColorStop(0,'#05070F');
-  bg.addColorStop(.52,'#0A1020');
-  bg.addColorStop(1,'#10172A');
+  bg.addColorStop(0,'#03050B');
+  bg.addColorStop(.45,'#070C18');
+  bg.addColorStop(.82,'#0A1022');
+  bg.addColorStop(1,'#050812');
   ctx.fillStyle=bg;
- }else ctx.fillStyle='#070B15';
+ }else ctx.fillStyle='#050812';
  ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
 
  const glow=(x,y,r,color)=>{
@@ -1425,124 +1432,207 @@ function svRenderWatchedShareCard(entries,opts={}){
   ctx.fillStyle=g;
   ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
  };
- glow(930,60,620,'rgba(10,132,255,.28)');
- glow(80,1880,560,'rgba(191,90,242,.18)');
+ glow(920,80,680,'rgba(10,132,255,.34)');
+ glow(120,240,420,'rgba(100,210,255,.14)');
+ glow(940,1700,560,'rgba(48,209,88,.14)');
+ glow(100,1860,620,'rgba(191,90,242,.20)');
 
- const badgeFont='700 19px '+SV_SHARE_FONT;
+ // Outer glass poster frame + specular top line
+ svShareRoundRect(ctx,28,28,SV_SHARE_W-56,SV_SHARE_H-56,42);
+ ctx.fillStyle='rgba(255,255,255,.018)';ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=2;ctx.stroke();
+ if(ctx.createLinearGradient){
+  const spec=ctx.createLinearGradient(120,28,SV_SHARE_W-120,28);
+  spec.addColorStop(0,'rgba(255,255,255,0)');
+  spec.addColorStop(.5,'rgba(140,200,255,.55)');
+  spec.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.beginPath();ctx.moveTo(120,29);ctx.lineTo(SV_SHARE_W-120,29);
+  ctx.strokeStyle=spec;ctx.lineWidth=2.5;ctx.stroke();
+ }
+
+ // 2) Top brand pill + monogram avatar with glow ring
+ const badgeFont='700 18px '+SV_SHARE_FONT;
  ctx.font=badgeFont;
  const badgeText='SERIES VAULT';
- const bw=Math.ceil(ctx.measureText(badgeText).width)+58;
+ const bw=Math.ceil(ctx.measureText(badgeText).width)+62;
  ctx.fillStyle='rgba(10,132,255,.18)';
- svShareRoundRect(ctx,64,64,bw,44,22);ctx.fill();
- ctx.strokeStyle='rgba(100,181,255,.38)';ctx.lineWidth=1.5;ctx.stroke();
- svShareText(ctx,'✦',83,86,'700 20px '+SV_SHARE_FONT,'#64B5FF','left');
- svShareText(ctx,badgeText,106,86,badgeFont,'#8CC8FF','left');
+ svShareRoundRect(ctx,64,62,bw,42,21);ctx.fill();
+ ctx.strokeStyle='rgba(100,181,255,.45)';ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦',84,83,'700 19px '+SV_SHARE_FONT,'#64D2FF','left');
+ svShareText(ctx,badgeText,109,83,badgeFont,'#A6D5FF','left');
 
- const ax=SV_SHARE_W-SV_SHARE_PAD-36,ay=96;
- ctx.beginPath();ctx.arc(ax,ay,36,0,Math.PI*2);
- ctx.fillStyle='rgba(10,132,255,.22)';ctx.fill();
- ctx.strokeStyle='rgba(100,181,255,.5)';ctx.lineWidth=2;ctx.stroke();
- svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'700 32px '+SV_SHARE_FONT,'#FFFFFF','center');
-
- svShareText(ctx,'My Watched List',64,152,'700 68px '+SV_SHARE_FONT,'#FFFFFF','left');
  const dateText=now.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
- const subFont='500 27px '+SV_SHARE_FONT;
- ctx.font=subFont;
- const subLine=svShareEllipsis(ctx,profileName+' · '+dateText,790);
- svShareText(ctx,subLine,64,222,subFont,'rgba(235,235,245,.64)','left');
+ svShareText(ctx,dateText.toUpperCase(),64+bw+18,83,'600 18px '+SV_SHARE_FONT,'rgba(235,235,245,.48)','left');
 
+ const ax=SV_SHARE_W-SV_SHARE_PAD-40,ay=112,ar=40;
+ ctx.save();
+ ctx.beginPath();ctx.arc(ax,ay,ar+4,0,Math.PI*2);
+ if(ctx.createLinearGradient){
+  const ag=ctx.createLinearGradient(ax-ar,ay-ar,ax+ar,ay+ar);
+  ag.addColorStop(0,'#0A84FF');ag.addColorStop(.5,'#64D2FF');ag.addColorStop(1,'#30D158');
+  ctx.fillStyle=ag;
+ }else ctx.fillStyle='#0A84FF';
+ ctx.fill();
+ ctx.beginPath();ctx.arc(ax,ay,ar,0,Math.PI*2);ctx.fillStyle='#0C1428';ctx.fill();
+ svShareText(ctx,(profileName[0]||'P').toUpperCase(),ax,ay+1,'800 34px '+SV_SHARE_FONT,'#FFFFFF','center');
+ ctx.restore();
+
+ // Title & Profile
+ svShareText(ctx,'My Watched List',64,150,'800 66px '+SV_SHARE_FONT,'#FFFFFF','left');
+ const subFont='600 24px '+SV_SHARE_FONT;
+ ctx.font=subFont;
+ const subLine=profileName+(avgRating?'  ·  ★ '+avgRating+' avg':'')+(watchingCount?'  ·  '+watchingCount+' watching':'');
+ svShareText(ctx,svShareEllipsis(ctx,subLine,780),64,205,subFont,'rgba(235,235,245,.66)','left');
+
+ // 3) Heavy 4-metric Bento Stats Strip (SHOWS | EPISODES | COMPLETED | PROGRESS RING)
  const stats=[
-  ['SHOWS',svShareNum(entries.length),'#FFFFFF'],
-  ['EPISODES',svShareNum(episodes),'#64B5FF'],
-  ['COMPLETED',svShareNum(completed),'#30D158']
+  ['SHOWS',svShareNum(entries.length),'#FFFFFF','rgba(255,255,255,.12)'],
+  ['EPISODES',svShareNum(episodes),'#64D2FF','rgba(100,210,255,.26)'],
+  ['COMPLETED',svShareNum(completed),'#30D158','rgba(48,209,88,.28)']
  ];
- const statW=308,statH=108,statY=258;
+ const statY=236,statH=104,gapS=14,ringBoxW=156;
+ const statW=Math.floor((SV_SHARE_W-SV_SHARE_PAD*2-ringBoxW-gapS*3)/3);
  stats.forEach((s,i)=>{
-  const sx=64+i*(statW+14);
+  const sx=64+i*(statW+gapS);
   ctx.fillStyle='rgba(255,255,255,.055)';
   svShareRoundRect(ctx,sx,statY,statW,statH,22);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1.5;ctx.stroke();
-  svShareText(ctx,s[1],sx+22,statY+42,'700 42px '+SV_SHARE_FONT,s[2],'left');
-  svShareText(ctx,s[0],sx+22,statY+82,'600 20px '+SV_SHARE_FONT,'rgba(235,235,245,.52)','left');
+  ctx.strokeStyle=s[3];ctx.lineWidth=1.5;ctx.stroke();
+  svShareText(ctx,s[1],sx+20,statY+41,'800 40px '+SV_SHARE_FONT,s[2],'left');
+  svShareText(ctx,s[0],sx+20,statY+79,'700 17px '+SV_SHARE_FONT,'rgba(235,235,245,.52)','left');
  });
+ // Completion Gauge Card
+ const rx=64+3*(statW+gapS);
+ ctx.fillStyle='rgba(10,132,255,.12)';
+ svShareRoundRect(ctx,rx,statY,ringBoxW,statH,22);ctx.fill();
+ ctx.strokeStyle='rgba(100,181,255,.32)';ctx.lineWidth=1.5;ctx.stroke();
+ const gcx=rx+ringBoxW/2,gcy=statY+statH/2,gr=34;
+ ctx.beginPath();ctx.arc(gcx,gcy,gr,0,Math.PI*2);
+ ctx.strokeStyle='rgba(255,255,255,.14)';ctx.lineWidth=7;ctx.stroke();
+ ctx.beginPath();ctx.arc(gcx,gcy,gr,-Math.PI/2,-Math.PI/2+(Math.PI*2)*(overallPct/100));
+ ctx.strokeStyle='#30D158';ctx.lineWidth=7;ctx.lineCap='round';ctx.stroke();
+ svShareText(ctx,overallPct+'%',gcx,gcy+1,'800 20px '+SV_SHARE_FONT,'#FFFFFF','center');
 
+ // 4) Organized Section Legend Divider Bar above grid
+ const legY=366;
+ ctx.beginPath();ctx.moveTo(64,legY);ctx.lineTo(SV_SHARE_W-64,legY);
+ ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'YOUR LIBRARY',64,legY+14,'700 16px '+SV_SHARE_FONT,'rgba(235,235,245,.45)','left');
+ let lx=SV_SHARE_W-64;
+ const drawLeg=(col,lbl)=>{
+  const f='600 16px '+SV_SHARE_FONT;
+  ctx.font=f;
+  const tw=ctx.measureText(lbl).width;
+  lx-=tw;
+  svShareText(ctx,lbl,lx,legY+14,f,'rgba(235,235,245,.65)','left');
+  lx-=16;
+  ctx.beginPath();ctx.arc(lx,legY+14,5,0,Math.PI*2);ctx.fillStyle=col;ctx.fill();
+  lx-=22;
+ };
+ if(entries.some(e=>e.status==='paused'))drawLeg('#FF9F0A','Paused');
+ if(watchingCount)drawLeg('#64B5FF','Watching');
+ if(completed)drawLeg('#30D158','Completed');
+
+ // 5) Ultra-Organized, Heavy Show Tiles (Rank # + Status Bar + Rating + Progress Bar + Badge)
+ const tileTopShift=16;
  visibleEntries.forEach((e,idx)=>{
   const col=idx%layout.cols,row=Math.floor(idx/layout.cols);
   const tx=layout.x+col*(layout.tileW+layout.gap);
-  const ty=layout.gridY+row*(layout.tileH+layout.gap);
+  const ty=layout.gridY+row*(layout.tileH+layout.gap)+tileTopShift;
   const th=layout.tileH;
-  const isSmall=th<72;
+  const isSmall=th<70;
+  const isDense=layout.cols>=3;
   const radius=isSmall?14:18;
-  const inner=isSmall?14:18;
-  const rightPad=isSmall?14:18;
+  const padX=isSmall?12:16;
   const st=SV_SHARE_STATUS[e.status]||SV_SHARE_STATUS.watching;
-
-  ctx.fillStyle='rgba(255,255,255,.055)';
-  svShareRoundRect(ctx,tx,ty,layout.tileW,th,radius);ctx.fill();
-  ctx.strokeStyle='rgba(255,255,255,.10)';ctx.lineWidth=1.25;ctx.stroke();
-
-  ctx.fillStyle=st.color;
-  svShareRoundRect(ctx,tx,ty+inner,5,Math.max(8,th-inner*2),2.5);ctx.fill();
-
-  let nameFont,metaFont;
-  if(layout.cols===1){nameFont=42;metaFont=25}
-  else if(th>=110){nameFont=36;metaFont=23}
-  else if(th>=90){nameFont=33;metaFont=21}
-  else if(th>=74){nameFont=29;metaFont=19}
-  else if(th>=64){nameFont=26;metaFont=17}
-  else{nameFont=24;metaFont=16}
-
-  const padL=tx+inner+10;
   const isDone=st===SV_SHARE_STATUS.completed;
-  const iconR=Math.max(11,Math.min(17,th*0.16));
-  const maxTextW=Math.max(40,layout.tileW-(inner+10)-rightPad-(isDone?iconR*2+10:0));
-  const name=String(e.x.name||'Untitled').trim()||'Untitled';
-  const meta=e.p.total>0
-   ? e.p.seen+'/'+e.p.total+' eps · '+Math.round(e.p.seen/e.p.total*100)+'%'
-   : (SV_SHARE_STATUS[e.status]?.label||'Watching');
+  const pctVal=e.p.total>0?Math.round(e.p.seen/e.p.total*100):(isDone?100:0);
+  const rating=Number(e.x.rating)||0;
 
-  if(layout.cols===1){
-   const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
-   const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
-   ctx.font=nameStyle;
-   const lines=svShareWrap(ctx,name,maxTextW,2);
-   if(lines.length>1){
-    svShareText(ctx,lines[0],padL,ty+40,nameStyle,'#FFFFFF','left');
-    svShareText(ctx,lines[1],padL,ty+40+nameFont*1.12,nameStyle,'#FFFFFF','left');
-   }else{
-    svShareText(ctx,lines[0],padL,ty+48,nameStyle,'#FFFFFF','left');
-   }
-   ctx.font=metaStyle;
-   svShareText(ctx,svShareEllipsis(ctx,meta,maxTextW),padL,ty+th-24,metaStyle,'rgba(235,235,245,.64)','left');
-  }else{
-   const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
-   const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
-   ctx.font=nameStyle;
-   const shownName=svShareEllipsis(ctx,name,maxTextW);
-   svShareText(ctx,shownName,padL,Math.round(ty+th*0.36),nameStyle,'#FFFFFF','left');
-   ctx.font=metaStyle;
-   const shownMeta=svShareEllipsis(ctx,meta,maxTextW);
-   svShareText(ctx,shownMeta,padL,Math.round(ty+th*0.72),metaStyle,'rgba(235,235,245,.64)','left');
+  // Card surface + subtle tint
+  ctx.fillStyle=isDone?'rgba(48,209,88,.045)':'rgba(255,255,255,.055)';
+  svShareRoundRect(ctx,tx,ty,layout.tileW,th,radius);ctx.fill();
+  ctx.strokeStyle=isDone?'rgba(48,209,88,.22)':'rgba(255,255,255,.11)';ctx.lineWidth=1.4;ctx.stroke();
+
+  // Left specular glow accent strip
+  ctx.fillStyle=st.color;
+  svShareRoundRect(ctx,tx+3,ty+11,4.5,Math.max(8,th-22),2.5);ctx.fill();
+
+  // Rank number badge (#01, #02...) for 1–2 col layouts
+  let textStart=tx+padX+5;
+  if(!isDense&&th>=58){
+   const nw=isSmall?34:42,nh=Math.min(th-20,isSmall?34:42);
+   const nx=tx+padX+4,ny=ty+(th-nh)/2;
+   ctx.fillStyle=isDone?'rgba(48,209,88,.14)':'rgba(10,132,255,.14)';
+   svShareRoundRect(ctx,nx,ny,nw,nh,11);ctx.fill();
+   ctx.strokeStyle=isDone?'rgba(48,209,88,.34)':'rgba(100,181,255,.32)';ctx.lineWidth=1;ctx.stroke();
+   svShareText(ctx,String(idx+1).padStart(2,'0'),nx+nw/2,ny+nh/2+1,'700 '+(isSmall?16:18)+'px '+SV_SHARE_FONT,st.color,'center');
+   textStart=nx+nw+12;
   }
 
+  let nameFont,metaFont;
+  if(layout.cols===1){nameFont=39;metaFont=23}
+  else if(th>=106){nameFont=32;metaFont=20}
+  else if(th>=86){nameFont=29;metaFont=18}
+  else if(th>=72){nameFont=26;metaFont=17}
+  else if(th>=62){nameFont=23;metaFont=16}
+  else{nameFont=21;metaFont=15}
+
+  const iconR=Math.max(11,Math.min(16,th*0.18));
+  const rightArea=isDense?(isDone?iconR*2+8:10):(iconR*2+18);
+  const maxTextW=Math.max(40,tx+layout.tileW-textStart-rightArea-padX+8);
+  const name=String(e.x.name||'Untitled').trim()||'Untitled';
+  const epPart=e.p.total>0?(e.p.seen+'/'+e.p.total+' eps'):(st.label);
+  const ratePart=(rating>0&&!isDense)?('  ·  ★ '+rating):'';
+  const meta=epPart+ratePart;
+
+  const nameStyle='700 '+nameFont+'px '+SV_SHARE_FONT;
+  const metaStyle='500 '+metaFont+'px '+SV_SHARE_FONT;
+  const nameY=isSmall?ty+th*0.33:ty+th*0.34;
+  const metaY=isSmall?ty+th*0.64:ty+th*0.63;
+
+  ctx.font=nameStyle;
+  svShareText(ctx,svShareEllipsis(ctx,name,maxTextW),textStart,nameY,nameStyle,'#FFFFFF','left');
+  ctx.font=metaStyle;
+  svShareText(ctx,svShareEllipsis(ctx,meta,maxTextW),textStart,metaY,metaStyle,'rgba(235,235,245,.66)','left');
+
+  // Crisp inline mini progress bar along bottom inside tile
+  const pbH=isSmall?4:5,pbY=ty+th-pbH-(isSmall?6:9);
+  if(maxTextW>=60&&th>=54){
+   ctx.fillStyle='rgba(255,255,255,.10)';
+   svShareRoundRect(ctx,textStart,pbY,maxTextW,pbH,pbH/2);ctx.fill();
+   if(pctVal>0){
+    ctx.fillStyle=st.color;
+    svShareRoundRect(ctx,textStart,pbY,Math.max(pbH,maxTextW*(pctVal/100)),pbH,pbH/2);ctx.fill();
+   }
+  }
+
+  // Right status badge (Completed check or active % badge)
+  const cx=tx+layout.tileW-padX-iconR+2,cy=ty+th/2;
   if(isDone){
-   const cx=tx+layout.tileW-rightPad-iconR,cy=ty+th/2;
    ctx.beginPath();ctx.arc(cx,cy,iconR,0,Math.PI*2);
-   ctx.fillStyle='rgba(48,209,88,.18)';ctx.fill();
-   ctx.strokeStyle='rgba(48,209,88,.55)';ctx.lineWidth=1.5;ctx.stroke();
+   ctx.fillStyle='rgba(48,209,88,.20)';ctx.fill();
+   ctx.strokeStyle='rgba(48,209,88,.62)';ctx.lineWidth=1.8;ctx.stroke();
    ctx.beginPath();
    ctx.moveTo(cx-iconR*0.42,cy+1);
-   ctx.lineTo(cx-iconR*0.08,cy+iconR*0.35);
-   ctx.lineTo(cx+iconR*0.48,cy-iconR*0.32);
-   ctx.strokeStyle='#30D158';ctx.lineWidth=Math.max(2,iconR*0.2);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+   ctx.lineTo(cx-iconR*0.08,cy+iconR*0.36);
+   ctx.lineTo(cx+iconR*0.46,cy-iconR*0.30);
+   ctx.strokeStyle='#30D158';ctx.lineWidth=Math.max(2.2,iconR*0.22);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+  }else if(!isDense){
+   ctx.beginPath();ctx.arc(cx,cy,iconR,0,Math.PI*2);
+   ctx.fillStyle='rgba(10,132,255,.16)';ctx.fill();
+   ctx.strokeStyle='rgba(100,181,255,.45)';ctx.lineWidth=1.6;ctx.stroke();
+   svShareText(ctx,pctVal+'%',cx,cy+1,'700 '+Math.max(10,Math.round(iconR*0.66))+'px '+SV_SHARE_FONT,'#8CC8FF','center');
   }
  });
 
- svShareText(ctx,'Series Vault · Tubewell Khata',64,1852,'500 22px '+SV_SHARE_FONT,'rgba(235,235,245,.42)','left');
+ // 6) Clean Luxury Footer Bar
+ ctx.beginPath();ctx.moveTo(64,1836);ctx.lineTo(SV_SHARE_W-64,1836);
+ ctx.strokeStyle='rgba(255,255,255,.09)';ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦ SERIES VAULT  ·  PERSONAL WATCH ARCHIVE',64,1866,'700 20px '+SV_SHARE_FONT,'rgba(235,235,245,.48)','left');
  const note=layout.hidden>0
-  ? '+'+svShareNum(layout.hidden)+' more in Series Vault'
-  : svShareNum(entries.length)+' show'+(entries.length===1?'':'s');
- svShareText(ctx,note,SV_SHARE_W-64,1852,'600 22px '+SV_SHARE_FONT,layout.hidden>0?'#8CC8FF':'rgba(235,235,245,.42)','right');
+  ? '+'+svShareNum(layout.hidden)+' MORE SHOWS'
+  : svShareNum(entries.length)+' SHOW'+(entries.length===1?'':'S')+' · '+svShareNum(episodes)+' EPS';
+ svShareText(ctx,note,SV_SHARE_W-64,1866,'700 20px '+SV_SHARE_FONT,layout.hidden>0?'#8CC8FF':'rgba(235,235,245,.58)','right');
 
  let dataUrl='';
  try{dataUrl=canvas.toDataURL('image/png')}catch(e){throw new Error('Image export is not supported on this device.')}
