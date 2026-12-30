@@ -4575,6 +4575,18 @@
  gap:3px;
  color:#FFD60A;
 }
+#svModal .svrg-overall.is-imdb{background:rgba(245,197,24,.16);border-color:rgba(245,197,24,.5);color:#F5C518;padding-left:6px}
+#svModal .svrg-imdb-tag{
+ font-style:normal;
+ padding:2px 6px;
+ border-radius:5px;
+ background:#F5C518;
+ color:#121212;
+ font-size:9.5px;
+ font-weight:900;
+ letter-spacing:-.02em;
+ margin-right:3px;
+}
 #svModal .svrg-overall i{font-style:normal;font-size:13px}
 #svModal .svrg-overall b{font-size:14.5px;font-weight:800}
 #svModal .svrg-overall small{font-size:10px;opacity:.75}
@@ -4821,6 +4833,20 @@
 }
 #svModal .svrg-ep-watch.is-on{background:var(--green-soft);border:1px solid rgba(48,209,88,.35);color:var(--green)}
 #svModal .svrg-ep-watch .sv-chk-svg{width:14px;height:14px;stroke-width:3}
+#svModal .svrg-ep-imdb{
+ flex:none;
+ height:46px;
+ padding:0 14px;
+ border-radius:14px;
+ background:#F5C518;
+ color:#121212;
+ font-size:13px;
+ font-weight:900;
+ text-decoration:none;
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+}
 #svModal .svrg-ep-close{flex:1;height:46px;border:1px solid var(--line);border-radius:14px;background:var(--surf-2);color:var(--ink);font-size:13.5px;font-weight:700}
 
 /* Share Poster Preview Sheet */

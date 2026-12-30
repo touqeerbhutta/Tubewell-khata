@@ -2566,7 +2566,7 @@ const svDiscover=document.createElement('section');
 svDiscover.id='svDiscover';
 svDiscover.innerHTML=`
  <div class="svx-head svrg-head">
-  <div><small>SERIESGRAPH · EPISODE HEATMAP</small><h2>Ratings</h2></div>
+  <div><small id="svrgEyebrowTop">IMDB · EPISODE HEATMAP</small><h2>Ratings</h2></div>
   <div class="sv-head-actions">
    <button class="sv-theme-btn" id="svdThemeToggle" type="button" aria-label="Toggle theme"></button>
    <button class="sv-export" id="svrgShareBtn" type="button" aria-label="Share ratings graph" title="Share ratings graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
@@ -2623,6 +2623,87 @@ svrgShareSheet.innerHTML=`
  </div>`;
 modal.appendChild(svrgShareSheet);
 
+const SVRG_OMDB_KEY_STORAGE='series_vault_omdb_key';
+const SVRG_OMDB_DEFAULT_KEY='1578f204';
+const SVRG_IMDB_CACHE_KEY='series_vault_imdb_cache_v1';
+const SVRG_IMDB_TTL=7*24*60*60*1000;
+function svrgOmdbKey(){
+ try{return (localStorage.getItem(SVRG_OMDB_KEY_STORAGE)||SVRG_OMDB_DEFAULT_KEY).trim()}catch(_){return SVRG_OMDB_DEFAULT_KEY}
+}
+function svrgReadImdbCache(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(SVRG_IMDB_CACHE_KEY)||'{}');
+  return raw&&typeof raw==='object'&&!Array.isArray(raw)?raw:{};
+ }catch(_){return {}}
+}
+function svrgWriteImdbCache(imdbId,data){
+ try{
+  const all=svrgReadImdbCache();
+  all[imdbId]={ts:Date.now(),data};
+  // Keep latest 40 shows cached so localStorage stays lightweight
+  const keys=Object.keys(all);
+  if(keys.length>40){
+   keys.sort((a,b)=>(all[a]?.ts||0)-(all[b]?.ts||0)).slice(0,keys.length-40).forEach(k=>delete all[k]);
+  }
+  localStorage.setItem(SVRG_IMDB_CACHE_KEY,JSON.stringify(all));
+ }catch(_){}
+}
+async function svrgFetchImdbData(imdbId){
+ if(!imdbId)return null;
+ const key=svrgOmdbKey();
+ if(!key)return null;
+ const cached=svrgReadImdbCache()[imdbId];
+ if(cached&&cached.data&&(Date.now()-(Number(cached.ts)||0))<SVRG_IMDB_TTL)return cached.data;
+ try{
+  const sr=await fetch('https://www.omdbapi.com/?i='+encodeURIComponent(imdbId)+'&apikey='+encodeURIComponent(key));
+  if(!sr.ok)return null;
+  const sJson=await sr.json();
+  if(!sJson||sJson.Response==='False')return null;
+  const totalS=Math.min(20,Math.max(0,Number(sJson.totalSeasons)||0));
+  const seasonResults=await Promise.all(
+   Array.from({length:totalS},(_,i)=>i+1).map(async sn=>{
+    try{
+     const r=await fetch('https://www.omdbapi.com/?i='+encodeURIComponent(imdbId)+'&Season='+sn+'&apikey='+encodeURIComponent(key));
+     if(!r.ok)return null;
+     const j=await r.json();
+     if(!j||j.Response==='False'||!Array.isArray(j.Episodes))return null;
+     return {sn,episodes:j.Episodes};
+    }catch(_){return null}
+   })
+  );
+  const epsMap={};
+  seasonResults.forEach(srObj=>{
+   if(!srObj)return;
+   srObj.episodes.forEach(ep=>{
+    const en=Number(ep.Episode)||0;
+    if(en<1)return;
+    const rt=ep.imdbRating&&ep.imdbRating!=='N/A'?Number(ep.imdbRating):null;
+    epsMap[srObj.sn+'x'+en]={
+     rating:rt!==null&&!Number.isNaN(rt)&&rt>0?rt:null,
+     imdbId:ep.imdbID&&ep.imdbID!=='N/A'?String(ep.imdbID):'',
+     title:ep.Title?String(ep.Title):''
+    };
+   });
+  });
+  const data={
+   imdbId,
+   imdbRating:sJson.imdbRating&&sJson.imdbRating!=='N/A'?Number(sJson.imdbRating):null,
+   imdbVotes:sJson.imdbVotes&&sJson.imdbVotes!=='N/A'?String(sJson.imdbVotes):'',
+   totalSeasons:totalS,
+   epsMap
+  };
+  svrgWriteImdbCache(imdbId,data);
+  return data;
+ }catch(_){return null}
+}
+function svrgFormatVotes(v){
+ const n=Number(String(v||'').replace(/,/g,''));
+ if(!n||Number.isNaN(n))return '';
+ if(n>=1e6)return (n/1e6).toFixed(1).replace(/\.0$/,'')+'M';
+ if(n>=1e3)return Math.round(n/1e3)+'K';
+ return String(n);
+}
+
 const svrgCache=new Map();
 let svrgCurrent=null;
 let svrgFilterKey=null;
@@ -2653,21 +2734,29 @@ function svrgRenderLibStrip(){
  }).join('');
 }
 
-function svrgBuildModel(show,rawEps){
+function svrgBuildModel(show,rawEps,imdbData=null){
  const seasonsMap=new Map();
  let allRated=[];
  let best=null,worst=null;
  let maxEp=0;
+ let imdbEpCount=0;
+ const epsMap=imdbData?.epsMap||{};
  (Array.isArray(rawEps)?rawEps:[]).forEach(e=>{
   if(!e||!e.season||e.season<1)return;
   const epNum=Number(e.number)||0;
   if(epNum<1)return;
+  const im=epsMap[e.season+'x'+epNum];
+  const hasImdb=!!(im&&im.rating!==null&&im.rating>0);
   const rawR=e.rating?.average;
-  const r=(rawR!==null&&rawR!==undefined&&Number(rawR)>0)?Number(rawR):null;
+  const tvR=(rawR!==null&&rawR!==undefined&&Number(rawR)>0)?Number(rawR):null;
+  const r=hasImdb?im.rating:tvR;
+  if(hasImdb)imdbEpCount++;
   const item={
    id:e.id,season:Number(e.season),number:epNum,
-   name:String(e.name||('Episode '+epNum)),
+   name:String(e.name||im?.title||('Episode '+epNum)),
    rating:r,
+   source:hasImdb?'imdb':(tvR!==null?'tvmaze':'none'),
+   imdbId:im?.imdbId||'',
    airdate:String(e.airdate||''),
    runtime:Number(e.runtime)||0,
    image:e.image?.medium||e.image?.original||'',
@@ -2691,7 +2780,17 @@ function svrgBuildModel(show,rawEps){
    return {num,eps,avg,ratedCount:rs.length};
   });
  const avgAll=allRated.length?(allRated.reduce((a,b)=>a+b,0)/allRated.length):null;
- return {show,seasons,maxEp,avgAll,best,worst,ratedCount:allRated.length,totalEps:seasons.reduce((n,s)=>n+s.eps.length,0)};
+ const source=imdbEpCount>0?'imdb':'tvmaze';
+ return {
+  show,seasons,maxEp,avgAll,best,worst,
+  ratedCount:allRated.length,
+  totalEps:seasons.reduce((n,s)=>n+s.eps.length,0),
+  source,
+  imdbEpCount,
+  imdbId:imdbData?.imdbId||show?.externals?.imdb||'',
+  imdbRating:imdbData?.imdbRating||null,
+  imdbVotes:imdbData?.imdbVotes||''
+ };
 }
 
 function svrgRenderTrendSvg(seasons){
@@ -2747,9 +2846,13 @@ function svrgRender(){
  const bg=show.image?.original||poster;
  const year=(show.premiered||'').slice(0,4);
  const inLib=svInLibrary(show.name);
- const overallR=m.avgAll!==null?m.avgAll.toFixed(1):(show.rating?.average?Number(show.rating.average).toFixed(1):'—');
+ const isImdb=m.source==='imdb';
+ const overallR=m.imdbRating?m.imdbRating.toFixed(1):(m.avgAll!==null?m.avgAll.toFixed(1):(show.rating?.average?Number(show.rating.average).toFixed(1):'—'));
+ const votesFmt=svrgFormatVotes(m.imdbVotes);
  const net=show.network?.name||show.webChannel?.name||'';
  const hue=svHueFromStr(show.name||'S');
+ const topEye=$('#svrgEyebrowTop');
+ if(topEye)topEye.textContent=isImdb?'IMDb · OFFICIAL EPISODE RATINGS':'TVMAZE · EPISODE HEATMAP';
  const fKey=svrgFilterKey;
  const tierCounts=new Map();
  SVRG_TIERS.forEach(t=>tierCounts.set(t.key,0));
@@ -2799,7 +2902,7 @@ function svrgRender(){
      <h3>${esc(show.name)}</h3>
      ${show.genres?.length?`<div class="svrg-gtags">${show.genres.slice(0,3).map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:''}
      <div class="svrg-hero-btns">
-      <span class="svrg-overall"><i>★</i><b>${overallR}</b><small>/10</small></span>
+      <span class="svrg-overall${isImdb?' is-imdb':''}">${isImdb?'<em class="svrg-imdb-tag">IMDb</em>':'<i>★</i>'}<b>${overallR}</b><small>/10${votesFmt?' · '+votesFmt:''}</small></span>
       <button type="button" class="svrg-addbtn${inLib?' added':''}" id="svrgAddLib"${inLib?' disabled':''}>${inLib?svCheckSvg+'In Library':'+ Watchlist'}</button>
      </div>
     </div>
@@ -2850,7 +2953,7 @@ function svrgRender(){
   </div>
 
   ${svrgRenderTrendSvg(m.seasons)}
-  <p class="svrg-foot">Live ratings from TVmaze · Tap Share to export a 9:16 SeriesGraph PNG poster</p>
+  <p class="svrg-foot">${isImdb?'Live IMDb episode ratings via OMDb':'Ratings via TVmaze (IMDb unavailable for this title)'} · Tap Share for a 9:16 PNG poster</p>
  `;
 
  $('#svrgAddLib')?.addEventListener('click',b=>svQuickAddShow(show,b.currentTarget));
@@ -2891,12 +2994,13 @@ function svrgOpenEpSheet(ep){
    </div>
    <div class="svrg-ep-badge" style="background:${t?t.bg:'var(--fill-1)'};color:${t?t.ink:'var(--ink-2)'}${t&&t.key==='abs'?';box-shadow:0 0 0 2px '+t.border:''}">
     <b>${ep.rating!==null?ep.rating.toFixed(1):'—'}</b>
-    <small>${t?t.label:'N/A'}</small>
+    <small>${ep.source==='imdb'?'IMDb':(t?t.label:'N/A')}</small>
    </div>
   </div>
   ${ep.summary?`<p class="svrg-ep-sum">${esc(ep.summary.slice(0,320))}${ep.summary.length>320?'…':''}</p>`:''}
   <div class="svrg-ep-actions">
-   ${canMark?`<button type="button" class="svrg-ep-watch${isWatched?' is-on':''}" id="svrgEpToggle">${isWatched?svCheckSvg+'Watched':'Mark Episode Watched'}</button>`:''}
+   ${canMark?`<button type="button" class="svrg-ep-watch${isWatched?' is-on':''}" id="svrgEpToggle">${isWatched?svCheckSvg+'Watched':'Mark Watched'}</button>`:''}
+   ${ep.imdbId?`<a class="svrg-ep-imdb" href="https://www.imdb.com/title/${encodeURIComponent(ep.imdbId)}/" target="_blank" rel="noopener">IMDb ↗</a>`:''}
    <button type="button" class="svrg-ep-close" id="svrgEpClose">Close</button>
   </div>`;
  $('#svrgEpClose').onclick=()=>svrgEpSheet.hidden=true;
@@ -2929,11 +3033,20 @@ async function svrgLoadByShow(show){
  }
  svrgSkeleton();
  try{
-  const r=await fetch('https://api.tvmaze.com/shows/'+encodeURIComponent(show.id)+'/episodes');
-  if(!r.ok)throw new Error('HTTP '+r.status);
-  const eps=await r.json();
+  const epsReq=fetch('https://api.tvmaze.com/shows/'+encodeURIComponent(show.id)+'/episodes').then(r=>{
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   return r.json();
+  });
+  let imdbId=show.externals?.imdb||'';
+  if(!imdbId){
+   try{
+    const sr=await fetch('https://api.tvmaze.com/shows/'+encodeURIComponent(show.id));
+    if(sr.ok){const full=await sr.json();if(full?.externals?.imdb)imdbId=full.externals.imdb;show={...show,...full}}
+   }catch(_){}
+  }
+  const [eps,imdbData]=await Promise.all([epsReq,imdbId?svrgFetchImdbData(imdbId):Promise.resolve(null)]);
   if(seq!==svrgLoadSeq)return;
-  const model=svrgBuildModel(show,eps);
+  const model=svrgBuildModel(show,eps,imdbData);
   svrgCache.set(show.id,model);
   svrgCurrent=model;
   svrgRender();
@@ -3040,7 +3153,7 @@ function svrgPaintPoster(model,posterImg,avImg,themeKey){
  svShareRoundRect(ctx,26,26,SV_SHARE_W-52,SV_SHARE_H-52,40);
  ctx.strokeStyle=t.frame;ctx.lineWidth=2;ctx.stroke();
 
- svShareText(ctx,'✦  SERIES VAULT  ·  SERIESGRAPH',60,70,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,model.source==='imdb'?'✦  SERIES VAULT  ·  IMDb EPISODE RATINGS':'✦  SERIES VAULT  ·  EPISODE RATINGS',60,70,'700 18px '+SV_SHARE_FONT,model.source==='imdb'?'#F5C518':t.accent,'left');
 
  // Hero poster + title
  const px=58,py=108,pw=156,ph=222;
@@ -3067,7 +3180,7 @@ function svrgPaintPoster(model,posterImg,avImg,themeKey){
 
  // Hero stats strip beside poster
  const stats=[
-  ['AVG',model.avgAll!==null?model.avgAll.toFixed(2):'—',t.accent],
+  [model.source==='imdb'?'IMDb':'AVG',model.imdbRating?model.imdbRating.toFixed(1):(model.avgAll!==null?model.avgAll.toFixed(2):'—'),model.source==='imdb'?'#F5C518':t.accent],
   ['BEST',model.best?model.best.rating.toFixed(1):'—','#2ECC71'],
   ['LOW',model.worst?model.worst.rating.toFixed(1):'—','#F39C12'],
   ['EPS',String(model.ratedCount),t.ink]
@@ -3145,7 +3258,7 @@ function svrgPaintPoster(model,posterImg,avImg,themeKey){
  });
 
  ctx.beginPath();ctx.moveTo(60,1842);ctx.lineTo(SV_SHARE_W-60,1842);ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
- svShareText(ctx,'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,model.source==='imdb'?'✦ SERIES VAULT · IMDb':'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,model.source==='imdb'?'#F5C518':t.accent,'left');
  svShareText(ctx,'SHARED BY '+profileName.toUpperCase(),SV_SHARE_W/2,1870,'600 16px '+SV_SHARE_FONT,t.ink3,'center');
  svShareText(ctx,model.maxEp>30?'FIRST 30 EPS/SEASON':(model.ratedCount+' RATED EPS'),SV_SHARE_W-60,1870,'700 17px '+SV_SHARE_FONT,t.ink2,'right');
 
