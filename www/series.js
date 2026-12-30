@@ -353,6 +353,7 @@ function open(){modal.style.display='block';modal.classList.remove('closing');mo
 function close(){
  const dlg=modal.querySelector('.sv-dialog-backdrop');
  if(dlg&&dlg._dismiss){dlg._dismiss();return}
+ if(typeof svCloseTopRgOverlay==='function'&&svCloseTopRgOverlay())return;
  if(typeof svCloseTopListOverlay==='function'&&svCloseTopListOverlay())return;
  if(svSharePreview&&!svSharePreview.hidden){svCloseSharePreview();return}
  const sh=modal.querySelector('#svShareSheet');
@@ -994,7 +995,7 @@ svBottom.innerHTML=`
  <button data-page="watchlist"><span><svg viewBox="0 0 32 32"><rect x="5" y="4" width="23" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M11 11h12M11 16h12M11 21h12M7 11h1M7 16h1M7 21h1" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span><small>Watchlist</small></button>
  <button data-page="recommend"><span><svg viewBox="0 0 32 32"><path d="M16 3.5 19.4 11.2 27.5 12 21.3 17.5 23.2 25.6 16 21.3 8.8 25.6 10.7 17.5 4.5 12 12.6 11.2Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M25.5 3.5v5M23 6h5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></span><small>Recommend</small></button>
  <button data-page="shows" class="selected"><span><svg viewBox="0 0 32 32"><rect x="4" y="5" width="24" height="17" rx="2.5" fill="currentColor"/><path d="M12 27h8M16 22v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>TV Shows</small></button>
- <button data-page="discover"><span><svg viewBox="0 0 32 32"><circle cx="14" cy="14" r="9" fill="none" stroke="currentColor" stroke-width="2.8"/><path d="m21 21 7 7" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></span><small>Discover</small></button>
+ <button data-page="discover"><span><svg viewBox="0 0 32 32"><rect x="4" y="4" width="7" height="7" rx="2" fill="currentColor"/><rect x="12.5" y="4" width="7" height="7" rx="2" fill="currentColor" opacity=".78"/><rect x="21" y="4" width="7" height="7" rx="2" fill="currentColor" opacity=".5"/><rect x="4" y="12.5" width="7" height="7" rx="2" fill="currentColor" opacity=".72"/><rect x="12.5" y="12.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="21" y="12.5" width="7" height="7" rx="2" fill="currentColor" opacity=".82"/><rect x="4" y="21" width="7" height="7" rx="2" fill="currentColor" opacity=".45"/><rect x="12.5" y="21" width="7" height="7" rx="2" fill="currentColor" opacity=".85"/><rect x="21" y="21" width="7" height="7" rx="2" fill="currentColor"/></svg></span><small>Ratings</small></button>
  <button data-page="stats"><span><svg viewBox="0 0 32 32"><rect x="4" y="17" width="6" height="12" rx="2" fill="currentColor"/><rect x="13" y="9" width="6" height="20" rx="2" fill="currentColor"/><rect x="22" y="3" width="6" height="26" rx="2" fill="currentColor"/></svg></span><small>Stats</small></button>
  <button data-page="profile"><span><svg viewBox="0 0 32 32"><circle cx="16" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M4 28c0-7 5-11 12-11s12 4 12 11" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><small>Profile</small></button>`;
 modal.appendChild(svBottom);
@@ -2541,174 +2542,707 @@ async function svQuickAddShow(show,btn){
 }
 
 /* ==========================================================================
-   DISCOVER TAB — Real TVmaze Browse, Genre Filters, Search & 1-Tap Add
+   EPISODE RATINGS HEATMAP (SeriesGraph-style) — Replaces Discover tab
+   Uses real TVmaze per-episode ratings (CORS-verified) + Shareable 9:16 PNG
    ========================================================================== */
+var svrgReady=false;
+const SVRG_TIERS=[
+ {key:'abs',label:'Absolute',range:'9.5+',min:9.5,bg:'#0D5C46',ink:'#FFF7D6',border:'#FFD60A'},
+ {key:'awe',label:'Awesome',range:'9.0+',min:9.0,bg:'#1D8348',ink:'#FFFFFF',border:'transparent'},
+ {key:'grt',label:'Great',range:'8.0+',min:8.0,bg:'#2ECC71',ink:'#052E16',border:'transparent'},
+ {key:'god',label:'Good',range:'7.0+',min:7.0,bg:'#F4D03F',ink:'#2B2100',border:'transparent'},
+ {key:'reg',label:'Regular',range:'6.0+',min:6.0,bg:'#F39C12',ink:'#2B1400',border:'transparent'},
+ {key:'bad',label:'Bad',range:'4.5+',min:4.5,bg:'#E74C3C',ink:'#FFFFFF',border:'transparent'},
+ {key:'gar',label:'Garbage',range:'<4.5',min:0,bg:'#8E44AD',ink:'#FFFFFF',border:'transparent'}
+];
+function svrgTierOf(val){
+ if(val===null||val===undefined||Number.isNaN(Number(val))||Number(val)<=0)return null;
+ const r=Number(val);
+ for(const t of SVRG_TIERS){if(r>=t.min)return t}
+ return SVRG_TIERS[SVRG_TIERS.length-1];
+}
+
 const svDiscover=document.createElement('section');
 svDiscover.id='svDiscover';
 svDiscover.innerHTML=`
- <div class="svx-head">
-  <div><small>EXPLORE TVMAZE</small><h2>Discover</h2></div>
-  <button class="sv-theme-btn" id="svdThemeToggle" type="button" aria-label="Toggle theme"></button>
+ <div class="svx-head svrg-head">
+  <div><small>SERIESGRAPH · EPISODE HEATMAP</small><h2>Ratings</h2></div>
+  <div class="sv-head-actions">
+   <button class="sv-theme-btn" id="svdThemeToggle" type="button" aria-label="Toggle theme"></button>
+   <button class="sv-export" id="svrgShareBtn" type="button" aria-label="Share ratings graph" title="Share ratings graph"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg></button>
+  </div>
  </div>
- <div class="svx-search">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-  <input id="svdSearch" type="search" placeholder="Search TV shows, anime, dramas...">
-  <button id="svdClear" type="button" aria-label="Clear search" hidden>✕</button>
+ <div class="svrg-search-wrap">
+  <div class="svx-search svrg-search">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+   <input id="svrgSearch" type="search" placeholder="Search any show to view episode ratings...">
+   <button id="svrgClear" type="button" aria-label="Clear search" hidden>✕</button>
+  </div>
+  <div id="svrgSuggest" class="svrg-suggest" hidden></div>
  </div>
- <div class="svx-chips" id="svdGenres">
-  <button type="button" data-genre="all" class="active">Popular</button>
-  <button type="button" data-genre="Drama">Drama</button>
-  <button type="button" data-genre="Action">Action</button>
-  <button type="button" data-genre="Science-Fiction">Sci-Fi</button>
-  <button type="button" data-genre="Comedy">Comedy</button>
-  <button type="button" data-genre="Crime">Crime</button>
-  <button type="button" data-genre="Thriller">Thriller</button>
-  <button type="button" data-genre="Anime">Anime</button>
-  <button type="button" data-genre="Horror">Horror</button>
- </div>
- <div id="svdSpot"></div>
- <div class="svx-sec"><b id="svdHeading">Top Rated</b><small id="svdCount"></small></div>
- <div id="svdGrid" class="svx-grid"></div>
+ <div id="svrgLibStrip" class="svrg-lib-strip"></div>
+ <div id="svrgBody" class="svrg-body"></div>
 `;
 modal.querySelector('.sv-app').appendChild(svDiscover);
 
-let svdPopularCache=null,svdGenre='all',svdQuery='',svdSearchItems=null,svdSearchTimer=null,svdShownList=[];
-function svdSkeleton(){
- $('#svdSpot').innerHTML='<div class="svx-skel-hero"></div>';
- $('#svdGrid').innerHTML=Array.from({length:6},()=>'<div class="svx-skel-card"></div>').join('');
-}
-function svdRender(){
- const pool=svdQuery&&svdSearchItems?svdSearchItems:(svdPopularCache||[]);
- const filtered=svdQuery?pool:pool.filter(x=>{
-  if(svdGenre==='all')return true;
-  if(svdGenre==='Anime')return x.type==='Animation'||(x.genres||[]).includes('Anime');
-  return (x.genres||[]).includes(svdGenre);
- });
- svdShownList=filtered.slice(0,30);
- const spot=$('#svdSpot'),grid=$('#svdGrid');
- $('#svdHeading').textContent=svdQuery?'Search Results':(svdGenre==='all'?'Top Rated':(svdGenre==='Science-Fiction'?'Sci-Fi':svdGenre));
- $('#svdCount').textContent=svdShownList.length?svdShownList.length+' shows':'';
+// Episode Detail Bottom Sheet
+const svrgEpSheet=document.createElement('div');
+svrgEpSheet.id='svrgEpSheet';
+svrgEpSheet.className='svrg-sheet-bg';
+svrgEpSheet.hidden=true;
+svrgEpSheet.innerHTML=`
+ <div class="svrg-sheet" role="dialog" aria-modal="true" aria-label="Episode rating details">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div id="svrgEpBody"></div>
+ </div>`;
+modal.appendChild(svrgEpSheet);
 
- if(!svdShownList.length){
-  spot.innerHTML='';
-  grid.innerHTML=`<div class="svx-empty"><b>No shows found</b><p>${svdQuery?'Try another title or clear your search.':'Check your connection and try again.'}</p>${!svdPopularCache?'<button type="button" id="svdRetry">Retry</button>':''}</div>`;
-  $('#svdRetry')?.addEventListener('click',()=>svdLoadPopular(true));
-  return;
- }
+// Shareable 1080×1920 SeriesGraph Poster Preview Sheet (distinct .svrg-share-* namespace)
+const svrgShareSheet=document.createElement('div');
+svrgShareSheet.id='svrgShareSheet';
+svrgShareSheet.className='svrg-share-bg';
+svrgShareSheet.hidden=true;
+svrgShareSheet.innerHTML=`
+ <div class="svrg-share-sheet" role="dialog" aria-modal="true" aria-labelledby="svrgShareTitle">
+  <div class="sv-grabber" aria-hidden="true"></div>
+  <div class="svrg-share-head">
+   <div><small>SERIESGRAPH POSTER</small><h3 id="svrgShareTitle">Share Rating Graph</h3></div>
+   <button type="button" id="svrgShareClose" aria-label="Close">✕</button>
+  </div>
+  <div class="svrg-share-frame"><img id="svrgShareImg" alt="Episode rating graph poster"></div>
+  <div class="svrg-share-themes" id="svrgShareThemes">
+   <button type="button" data-gtheme="obsidian" class="active"><i style="background:linear-gradient(135deg,#1A1712,#E8C57B)"></i>Obsidian</button>
+   <button type="button" data-gtheme="cinema"><i style="background:linear-gradient(135deg,#071326,#38BDF8)"></i>Cinema</button>
+   <button type="button" data-gtheme="pearl"><i style="background:linear-gradient(135deg,#FFFFFF,#9A7026)"></i>Pearl</button>
+  </div>
+  <div class="svrg-share-meta" id="svrgShareMeta"></div>
+  <div class="svrg-share-actions">
+   <button type="button" id="svrgShareSave" class="svrg-sh-dl">Save image</button>
+   <button type="button" id="svrgShareSend" class="svrg-sh-send">Share image</button>
+  </div>
+ </div>`;
+modal.appendChild(svrgShareSheet);
 
- const featured=!svdQuery?svdShownList[0]:null;
- const rest=featured?svdShownList.slice(1):svdShownList;
+const svrgCache=new Map();
+let svrgCurrent=null;
+let svrgFilterKey=null;
+let svrgLoadSeq=0;
+let svrgSearchTimer=null;
+let svrgTheme='obsidian';
+let svrgShareSeq=0;
+let svrgShareState=null;
+let svrgAutoLoaded=false;
+svrgReady=true;
 
- if(featured){
-  const inLib=svInLibrary(featured.name);
-  const bg=featured.image?.original||featured.image?.medium||'';
-  const sumText=svStripHtml(featured.summary).slice(0,120);
-  const year=(featured.premiered||'').slice(0,4);
-  const rating=featured.rating?.average;
-  spot.innerHTML=`<article class="svx-spot">
-   ${bg?`<img src="${esc(bg)}" alt="" onerror="this.remove()">`:''}
-   <div class="svx-spot-shade"></div>
-   <div class="svx-spot-body">
-    <div class="svx-spot-meta">
-     ${rating?`<span class="svx-rate">★ ${rating.toFixed(1)}</span>`:''}
-     <span>${esc(year||'')}${featured.genres?.length?' · '+esc(featured.genres.slice(0,2).join(', ')):''}</span>
-    </div>
-    <h3>${esc(featured.name)}</h3>
-    ${sumText?`<p>${esc(sumText)}${sumText.length>=120?'…':''}</p>`:''}
-    <button type="button" class="svx-add-btn${inLib?' added':''}" data-add-idx="0" ${inLib?'disabled':''}>${inLib?'✓ In Library':'＋ Add to Watchlist'}</button>
-   </div>
-  </article>`;
- }else{
-  spot.innerHTML='';
- }
-
- grid.innerHTML=rest.map((x,i)=>{
-  const idx=featured?i+1:i;
-  const inLib=svInLibrary(x.name);
-  const poster=x.image?.medium||x.image?.original||'';
-  const year=(x.premiered||'').slice(0,4);
-  const rating=x.rating?.average;
-  return `<article class="svx-card">
-   <div class="svx-poster">
-    ${poster?`<img src="${esc(poster)}" alt="" loading="lazy" onerror="this.remove()">`:''}
-    <span>${esc((x.name||'S')[0].toUpperCase())}</span>
-    ${rating?`<em class="svx-badge">★ ${rating.toFixed(1)}</em>`:''}
-   </div>
-   <div class="svx-body">
-    <b>${esc(x.name)}</b>
-    <small>${esc(year||'TV')}${x.genres?.length?' · '+esc(x.genres[0]):''}</small>
-    <button type="button" class="svx-add-btn sm${inLib?' added':''}" data-add-idx="${idx}" ${inLib?'disabled':''}>${inLib?'✓ Added':'＋ Add'}</button>
-   </div>
-  </article>`;
+function svrgRenderLibStrip(){
+ const strip=$('#svrgLibStrip');
+ if(!strip)return;
+ if(!items.length){strip.hidden=true;return}
+ strip.hidden=false;
+ const activeName=(svrgCurrent?.show?.name||'').toLowerCase();
+ strip.innerHTML=items.slice(0,28).map(x=>{
+  const isAct=activeName&&x.name.toLowerCase()===activeName;
+  const hue=svHueFromStr(x.name||'S');
+  return `<button type="button" class="svrg-lib-pill${isAct?' active':''}" data-rg-lib="${esc(x.id)}">
+   <span class="svrg-lp-img" style="background:linear-gradient(145deg,hsl(${hue} 42% 30%),hsl(${(hue+48)%360} 38% 12%))">
+    ${x.poster?`<img src="${esc(x.poster)}" alt="" loading="lazy" onerror="this.remove()">`:''}
+    <i>${esc((x.name||'S')[0].toUpperCase())}</i>
+   </span>
+   <b>${esc(x.name)}</b>
+  </button>`;
  }).join('');
 }
-async function svdLoadPopular(force){
- if(svdPopularCache&&!force){svdRender();return}
- svdSkeleton();
+
+function svrgBuildModel(show,rawEps){
+ const seasonsMap=new Map();
+ let allRated=[];
+ let best=null,worst=null;
+ let maxEp=0;
+ (Array.isArray(rawEps)?rawEps:[]).forEach(e=>{
+  if(!e||!e.season||e.season<1)return;
+  const epNum=Number(e.number)||0;
+  if(epNum<1)return;
+  const rawR=e.rating?.average;
+  const r=(rawR!==null&&rawR!==undefined&&Number(rawR)>0)?Number(rawR):null;
+  const item={
+   id:e.id,season:Number(e.season),number:epNum,
+   name:String(e.name||('Episode '+epNum)),
+   rating:r,
+   airdate:String(e.airdate||''),
+   runtime:Number(e.runtime)||0,
+   image:e.image?.medium||e.image?.original||'',
+   summary:svStripHtml(e.summary||'')
+  };
+  if(!seasonsMap.has(item.season))seasonsMap.set(item.season,[]);
+  seasonsMap.get(item.season).push(item);
+  if(epNum>maxEp)maxEp=epNum;
+  if(r!==null){
+   allRated.push(r);
+   if(!best||r>best.rating)best=item;
+   if(!worst||r<worst.rating)worst=item;
+  }
+ });
+ const seasons=[...seasonsMap.entries()]
+  .sort((a,b)=>a[0]-b[0])
+  .map(([num,eps])=>{
+   eps.sort((a,b)=>a.number-b.number);
+   const rs=eps.filter(e=>e.rating!==null).map(e=>e.rating);
+   const avg=rs.length?(rs.reduce((a,b)=>a+b,0)/rs.length):null;
+   return {num,eps,avg,ratedCount:rs.length};
+  });
+ const avgAll=allRated.length?(allRated.reduce((a,b)=>a+b,0)/allRated.length):null;
+ return {show,seasons,maxEp,avgAll,best,worst,ratedCount:allRated.length,totalEps:seasons.reduce((n,s)=>n+s.eps.length,0)};
+}
+
+function svrgRenderTrendSvg(seasons){
+ const valid=seasons.filter(s=>s.avg!==null);
+ if(valid.length<2)return '';
+ const W=360,H=124,padL=30,padR=16,padT=18,padB=26;
+ const innerW=W-padL-padR,innerH=H-padT-padB;
+ const vals=valid.map(s=>s.avg);
+ const minV=Math.max(0,Math.floor(Math.min(...vals)-0.6));
+ const maxV=Math.min(10,Math.ceil(Math.max(...vals)+0.3));
+ const span=Math.max(1,maxV-minV);
+ const xAt=i=>padL+(valid.length===1?innerW/2:(i/(valid.length-1))*innerW);
+ const yAt=v=>padT+innerH-((v-minV)/span)*innerH;
+ const pts=valid.map((s,i)=>[xAt(i),yAt(s.avg),s]);
+ const lineD=pts.map((p,i)=>(i===0?'M':'L')+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ const areaD=lineD+' L'+pts[pts.length-1][0].toFixed(1)+','+(padT+innerH)+' L'+pts[0][0].toFixed(1)+','+(padT+innerH)+' Z';
+ const midV=((minV+maxV)/2).toFixed(1);
+ return `<div class="svrg-trend-card">
+  <div class="svrg-card-hd"><b>Season Average Trend</b><small>${valid.length} seasons</small></div>
+  <svg viewBox="0 0 ${W} ${H}" class="svrg-trend-svg" role="img" aria-label="Season average rating trend">
+   <defs>
+    <linearGradient id="svrgAreaGrad" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stop-color="#2ECC71" stop-opacity=".35"/>
+     <stop offset="100%" stop-color="#2ECC71" stop-opacity="0"/>
+    </linearGradient>
+   </defs>
+   <line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" class="svrg-gridline"/>
+   <line x1="${padL}" y1="${padT+innerH/2}" x2="${W-padR}" y2="${padT+innerH/2}" class="svrg-gridline"/>
+   <line x1="${padL}" y1="${padT+innerH}" x2="${W-padR}" y2="${padT+innerH}" class="svrg-gridline"/>
+   <text x="${padL-6}" y="${padT+3}" class="svrg-ax">${maxV}</text>
+   <text x="${padL-6}" y="${padT+innerH/2+3}" class="svrg-ax">${midV}</text>
+   <text x="${padL-6}" y="${padT+innerH+3}" class="svrg-ax">${minV}</text>
+   <path d="${areaD}" fill="url(#svrgAreaGrad)"/>
+   <path d="${lineD}" fill="none" stroke="#2ECC71" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+   ${pts.map(([px,py,s])=>{
+    const t=svrgTierOf(s.avg);
+    return `<g>
+     <circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="5" fill="${t?t.bg:'#2ECC71'}" stroke="var(--surf-1)" stroke-width="2"/>
+     <text x="${px.toFixed(1)}" y="${(py-9).toFixed(1)}" class="svrg-pt-lbl">${s.avg.toFixed(1)}</text>
+     <text x="${px.toFixed(1)}" y="${H-7}" class="svrg-ax-x">S${s.num}</text>
+    </g>`;
+   }).join('')}
+  </svg>
+ </div>`;
+}
+
+function svrgRender(){
+ const body=$('#svrgBody');
+ svrgRenderLibStrip();
+ if(!svrgCurrent){return}
+ const m=svrgCurrent,show=m.show;
+ const poster=show.image?.medium||show.image?.original||'';
+ const bg=show.image?.original||poster;
+ const year=(show.premiered||'').slice(0,4);
+ const inLib=svInLibrary(show.name);
+ const overallR=m.avgAll!==null?m.avgAll.toFixed(1):(show.rating?.average?Number(show.rating.average).toFixed(1):'—');
+ const net=show.network?.name||show.webChannel?.name||'';
+ const hue=svHueFromStr(show.name||'S');
+ const fKey=svrgFilterKey;
+ const tierCounts=new Map();
+ SVRG_TIERS.forEach(t=>tierCounts.set(t.key,0));
+ m.seasons.forEach(s=>s.eps.forEach(e=>{
+  const t=svrgTierOf(e.rating);
+  if(t)tierCounts.set(t.key,(tierCounts.get(t.key)||0)+1);
+ }));
+
+ const gridRows=Array.from({length:m.maxEp},(_,idx)=>{
+  const epNum=idx+1;
+  return `<div class="svrg-row">
+   <span class="svrg-ep-lbl">E${epNum}</span>
+   ${m.seasons.map(s=>{
+    const ep=s.eps.find(e=>e.number===epNum);
+    if(!ep)return `<span class="svrg-cell is-void"></span>`;
+    const t=svrgTierOf(ep.rating);
+    const dim=fKey&&(!t||t.key!==fKey);
+    const isAbs=t&&t.key==='abs';
+    if(!t){
+     return `<button type="button" class="svrg-cell is-na${dim?' is-dim':''}" data-rg-s="${s.num}" data-rg-e="${epNum}" aria-label="S${s.num} E${epNum} unrated"><span>—</span></button>`;
+    }
+    return `<button type="button" class="svrg-cell${isAbs?' is-abs':''}${dim?' is-dim':''}" data-rg-s="${s.num}" data-rg-e="${epNum}" style="background:${t.bg};color:${t.ink}${isAbs?';border-color:'+t.border:''}" aria-label="S${s.num} E${epNum} ${ep.rating.toFixed(1)}">${ep.rating.toFixed(1)}</button>`;
+   }).join('')}
+  </div>`;
+ }).join('');
+
+ const avgRow=`<div class="svrg-row is-avg">
+  <span class="svrg-ep-lbl">AVG</span>
+  ${m.seasons.map(s=>{
+   if(s.avg===null)return `<span class="svrg-cell is-na">—</span>`;
+   const t=svrgTierOf(s.avg);
+   return `<span class="svrg-cell is-avgcell" style="background:${t.bg};color:${t.ink}">${s.avg.toFixed(1)}</span>`;
+  }).join('')}
+ </div>`;
+
+ body.innerHTML=`
+  <article class="svrg-hero" style="background:linear-gradient(145deg,hsl(${hue} 38% 18%),#08090d)">
+   ${bg?`<img class="svrg-hero-bg" src="${esc(bg)}" alt="" onerror="this.remove()">`:''}
+   <div class="svrg-hero-scrim"></div>
+   <div class="svrg-hero-in">
+    <div class="svrg-hero-poster" style="background:linear-gradient(145deg,hsl(${hue} 42% 30%),hsl(${(hue+48)%360} 38% 12%))">
+     ${poster?`<img src="${esc(poster)}" alt="${esc(show.name)}" onerror="this.remove()">`:''}
+     <span>${esc((show.name||'S')[0].toUpperCase())}</span>
+    </div>
+    <div class="svrg-hero-meta">
+     <div class="svrg-eyebrow">${esc(year||'SERIES')}${net?' · '+esc(net):''}</div>
+     <h3>${esc(show.name)}</h3>
+     ${show.genres?.length?`<div class="svrg-gtags">${show.genres.slice(0,3).map(g=>`<span>${esc(g)}</span>`).join('')}</div>`:''}
+     <div class="svrg-hero-btns">
+      <span class="svrg-overall"><i>★</i><b>${overallR}</b><small>/10</small></span>
+      <button type="button" class="svrg-addbtn${inLib?' added':''}" id="svrgAddLib"${inLib?' disabled':''}>${inLib?svCheckSvg+'In Library':'+ Watchlist'}</button>
+     </div>
+    </div>
+   </div>
+  </article>
+
+  <div class="svrg-stats">
+   <div><b>${m.avgAll!==null?m.avgAll.toFixed(2):'—'}</b><small>Avg Rating</small></div>
+   <button type="button" class="is-tap" id="svrgBestBtn"${m.best?'':' disabled'}>
+    <b class="is-best">${m.best?m.best.rating.toFixed(1):'—'}</b>
+    <small>${m.best?'Best · S'+m.best.season+'E'+m.best.number:'Best Ep'}</small>
+   </button>
+   <button type="button" class="is-tap" id="svrgWorstBtn"${m.worst?'':' disabled'}>
+    <b class="is-low">${m.worst?m.worst.rating.toFixed(1):'—'}</b>
+    <small>${m.worst?'Low · S'+m.worst.season+'E'+m.worst.number:'Lowest Ep'}</small>
+   </button>
+   <div><b>${m.ratedCount}</b><small>Rated Eps</small></div>
+  </div>
+
+  <div class="svrg-legend" id="svrgLegend" aria-label="Filter by rating tier">
+   ${SVRG_TIERS.map(t=>{
+    const cnt=tierCounts.get(t.key)||0;
+    const on=fKey===t.key;
+    return `<button type="button" class="svrg-leg-pill${on?' is-on':''}${fKey&&!on?' is-dim':''}" data-lg="${t.key}">
+     <i style="background:${t.bg}${t.key==='abs'?';box-shadow:inset 0 0 0 1.5px '+t.border:''}"></i>
+     <span>${t.label}</span>
+     <small>${cnt}</small>
+    </button>`;
+   }).join('')}
+  </div>
+
+  <div class="svrg-graph-card">
+   <div class="svrg-card-hd">
+    <b>Episode Ratings Grid</b>
+    <small>${fKey?'Tap legend to clear':'Tap any cell for details'}</small>
+   </div>
+   ${m.ratedCount?`
+   <div class="svrg-scroll">
+    <div class="svrg-table" style="--cols:${m.seasons.length}">
+     <div class="svrg-row is-head">
+      <span class="svrg-ep-lbl svrg-corner">EP</span>
+      ${m.seasons.map(s=>`<span class="svrg-s-hdr">S${s.num}</span>`).join('')}
+     </div>
+     ${gridRows}
+     ${avgRow}
+    </div>
+   </div>`:`<div class="svrg-no-data">TVmaze doesn't have episode ratings for this show yet. Try another series above!</div>`}
+  </div>
+
+  ${svrgRenderTrendSvg(m.seasons)}
+  <p class="svrg-foot">Live ratings from TVmaze · Tap Share to export a 9:16 SeriesGraph PNG poster</p>
+ `;
+
+ $('#svrgAddLib')?.addEventListener('click',b=>svQuickAddShow(show,b.currentTarget));
+ $('#svrgBestBtn')?.addEventListener('click',()=>{if(m.best)svrgOpenEpSheet(m.best)});
+ $('#svrgWorstBtn')?.addEventListener('click',()=>{if(m.worst)svrgOpenEpSheet(m.worst)});
+ $('#svrgLegend')?.querySelectorAll('[data-lg]').forEach(btn=>{
+  btn.onclick=()=>{
+   svrgFilterKey=svrgFilterKey===btn.dataset.lg?null:btn.dataset.lg;
+   svrgRender();
+  };
+ });
+ body.querySelectorAll('[data-rg-s]').forEach(btn=>{
+  btn.onclick=()=>{
+   const sn=Number(btn.dataset.rgS),en=Number(btn.dataset.rgE);
+   const seasonObj=m.seasons.find(s=>s.num===sn);
+   const ep=seasonObj?.eps.find(e=>e.number===en);
+   if(ep)svrgOpenEpSheet(ep);
+  };
+ });
+}
+
+function svrgOpenEpSheet(ep){
+ if(!svrgCurrent)return;
+ const show=svrgCurrent.show;
+ const t=svrgTierOf(ep.rating);
+ const libShow=items.find(x=>x.name.trim().toLowerCase()===show.name.trim().toLowerCase());
+ const libSeason=libShow?.seasons?.find(s=>Number(s.number)===ep.season);
+ const canMark=!!(libSeason&&Array.isArray(libSeason.episodes)&&ep.number<=libSeason.episodes.length);
+ const isWatched=canMark?!!libSeason.episodes[ep.number-1]:false;
+
+ $('#svrgEpBody').innerHTML=`
+  ${ep.image?`<div class="svrg-ep-thumb"><img src="${esc(ep.image)}" alt="" onerror="this.parentElement.remove()"></div>`:''}
+  <div class="svrg-ep-head">
+   <div>
+    <small>${esc(show.name)} · S${ep.season} E${ep.number}</small>
+    <h3>${esc(ep.name)}</h3>
+    <div class="svrg-ep-meta">${ep.airdate?esc(ep.airdate):''}${ep.runtime?(ep.airdate?' · ':'')+ep.runtime+' min':''}</div>
+   </div>
+   <div class="svrg-ep-badge" style="background:${t?t.bg:'var(--fill-1)'};color:${t?t.ink:'var(--ink-2)'}${t&&t.key==='abs'?';box-shadow:0 0 0 2px '+t.border:''}">
+    <b>${ep.rating!==null?ep.rating.toFixed(1):'—'}</b>
+    <small>${t?t.label:'N/A'}</small>
+   </div>
+  </div>
+  ${ep.summary?`<p class="svrg-ep-sum">${esc(ep.summary.slice(0,320))}${ep.summary.length>320?'…':''}</p>`:''}
+  <div class="svrg-ep-actions">
+   ${canMark?`<button type="button" class="svrg-ep-watch${isWatched?' is-on':''}" id="svrgEpToggle">${isWatched?svCheckSvg+'Watched':'Mark Episode Watched'}</button>`:''}
+   <button type="button" class="svrg-ep-close" id="svrgEpClose">Close</button>
+  </div>`;
+ $('#svrgEpClose').onclick=()=>svrgEpSheet.hidden=true;
+ $('#svrgEpToggle')?.addEventListener('click',()=>{
+  libSeason.episodes[ep.number-1]=!libSeason.episodes[ep.number-1];
+  if(pct(libShow)===100&&total(libShow)>0)libShow.status='completed';
+  save();
+  svrgOpenEpSheet(ep);
+ });
+ svrgEpSheet.hidden=false;
+}
+svrgEpSheet.addEventListener('click',e=>{if(e.target===svrgEpSheet)svrgEpSheet.hidden=true});
+
+function svrgSkeleton(){
+ $('#svrgBody').innerHTML=`
+  <div class="svrg-skel-hero"></div>
+  <div class="svrg-skel-stats"><div></div><div></div><div></div><div></div></div>
+  <div class="svrg-skel-grid"></div>`;
+}
+
+async function svrgLoadByShow(show){
+ if(!show||!show.id)return;
+ const seq=++svrgLoadSeq;
+ svrgFilterKey=null;
+ $('#svrgSuggest').hidden=true;
+ if(svrgCache.has(show.id)){
+  svrgCurrent=svrgCache.get(show.id);
+  svrgRender();
+  return;
+ }
+ svrgSkeleton();
  try{
-  const r=await fetch('https://api.tvmaze.com/shows?page=0');
+  const r=await fetch('https://api.tvmaze.com/shows/'+encodeURIComponent(show.id)+'/episodes');
   if(!r.ok)throw new Error('HTTP '+r.status);
-  const data=await r.json();
-  svdPopularCache=data
-   .filter(x=>x&&x.name&&x.image?.medium)
-   .sort((a,b)=>(Number(b.rating?.average)||0)-(Number(a.rating?.average)||0));
-  svdRender();
+  const eps=await r.json();
+  if(seq!==svrgLoadSeq)return;
+  const model=svrgBuildModel(show,eps);
+  svrgCache.set(show.id,model);
+  svrgCurrent=model;
+  svrgRender();
  }catch(e){
-  $('#svdSpot').innerHTML='';
-  $('#svdGrid').innerHTML=`<div class="svx-empty"><b>Could not load shows</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svdRetry">Retry</button></div>`;
-  $('#svdRetry')?.addEventListener('click',()=>svdLoadPopular(true));
+  if(seq!==svrgLoadSeq)return;
+  $('#svrgBody').innerHTML=`<div class="svx-empty"><b>Could not load episode ratings</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svrgRetry">Retry</button></div>`;
+  $('#svrgRetry')?.addEventListener('click',()=>svrgLoadByShow(show));
  }
 }
-async function svdRunSearch(q){
- $('#svdGrid').innerHTML=Array.from({length:6},()=>'<div class="svx-skel-card"></div>').join('');
- $('#svdSpot').innerHTML='';
+
+async function svrgLoadByQuery(name,knownId){
+ const seq=++svrgLoadSeq;
+ svrgFilterKey=null;
+ svrgSkeleton();
+ try{
+  let show=null;
+  if(knownId){
+   const r=await fetch('https://api.tvmaze.com/shows/'+encodeURIComponent(knownId));
+   if(r.ok)show=await r.json();
+  }
+  if(!show){
+   const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(name));
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const list=await r.json();
+   const norm=name.trim().toLowerCase();
+   show=(list.find(x=>x.show?.name?.trim().toLowerCase()===norm)||list[0])?.show||null;
+  }
+  if(seq!==svrgLoadSeq)return;
+  if(!show){
+   $('#svrgBody').innerHTML=`<div class="svx-empty"><b>Show not found</b><p>Try searching “${esc(name)}” with a slightly different title.</p></div>`;
+   return;
+  }
+  await svrgLoadByShow(show);
+ }catch(e){
+  if(seq!==svrgLoadSeq)return;
+  $('#svrgBody').innerHTML=`<div class="svx-empty"><b>Could not load ratings</b><p>Check your internet connection and tap Retry.</p><button type="button" id="svrgRetry">Retry</button></div>`;
+  $('#svrgRetry')?.addEventListener('click',()=>svrgLoadByQuery(name,knownId));
+ }
+}
+
+async function svrgSuggestSearch(q){
+ const box=$('#svrgSuggest');
  try{
   const r=await fetch('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));
   if(!r.ok)throw new Error('HTTP '+r.status);
   const data=await r.json();
-  if(q!==svdQuery)return;
-  svdSearchItems=data.map(x=>x.show).filter(Boolean);
-  svdRender();
- }catch(e){
-  if(q!==svdQuery)return;
-  $('#svdGrid').innerHTML=`<div class="svx-empty"><b>Search failed</b><p>Check your internet connection and try again.</p></div>`;
+  if($('#svrgSearch').value.trim()!==q)return;
+  const picks=data.map(x=>x.show).filter(Boolean).slice(0,6);
+  if(!picks.length){box.innerHTML='<div class="svrg-sug-empty">No matching series found.</div>';box.hidden=false;return}
+  box.innerHTML=picks.map((s,i)=>{
+   const p=s.image?.medium||'';
+   const yr=(s.premiered||'').slice(0,4);
+   const rt=s.rating?.average?('★ '+s.rating.average.toFixed(1)):'';
+   return `<button type="button" class="svrg-sug-row" data-sug="${i}">
+    <span class="svrg-sug-img">${p?`<img src="${esc(p)}" alt="" onerror="this.remove()">`:''}<i>${esc((s.name||'S')[0].toUpperCase())}</i></span>
+    <span class="svrg-sug-txt"><b>${esc(s.name)}</b><small>${[yr,rt,s.genres?.[0]].filter(Boolean).join(' · ')}</small></span>
+   </button>`;
+  }).join('');
+  box.hidden=false;
+  box.querySelectorAll('[data-sug]').forEach(btn=>{
+   btn.onclick=()=>{
+    const picked=picks[Number(btn.dataset.sug)];
+    $('#svrgSearch').value=picked.name;
+    $('#svrgClear').hidden=false;
+    box.hidden=true;
+    svrgLoadByShow(picked);
+   };
+  });
+ }catch(_){
+  box.hidden=true;
  }
 }
+
 function svDiscoverOpen(){
- if(!svdPopularCache&&!svdQuery)svdLoadPopular(false);
- else svdRender();
+ svrgRenderLibStrip();
+ if(!svrgAutoLoaded&&!svrgCurrent){
+  svrgAutoLoaded=true;
+  const first=items[0];
+  if(first)svrgLoadByQuery(first.name,first.tvmazeId);
+  else svrgLoadByQuery('Breaking Bad',169);
+ }else if(svrgCurrent){
+  svrgRender();
+ }
 }
-$('#svdSearch').addEventListener('input',e=>{
+
+// 1080×1920 Shareable SeriesGraph Poster Card PNG
+function svrgPaintPoster(model,posterImg,avImg,themeKey){
+ const t=SV_WATCHED_THEMES[themeKey]||SV_WATCHED_THEMES.obsidian;
+ const now=new Date();
+ const show=model.show;
+ const profileName=(String(svProfileData?.name||'Player').trim()||'Player').slice(0,24);
+
+ const canvas=document.createElement('canvas');
+ canvas.width=SV_SHARE_W;canvas.height=SV_SHARE_H;
+ const ctx=canvas.getContext('2d');
+ if(!ctx)throw new Error('Image export is not available.');
+
+ const bg=ctx.createLinearGradient(0,0,SV_SHARE_W,SV_SHARE_H);
+ bg.addColorStop(0,t.bg1);bg.addColorStop(.52,t.bg2);bg.addColorStop(1,t.bg3);
+ ctx.fillStyle=bg;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H);
+ const glow=(x,y,r,c)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,SV_SHARE_W,SV_SHARE_H)};
+ glow(860,140,640,'rgba(46,204,113,.22)');glow(140,1720,560,t.glow2);
+
+ svShareRoundRect(ctx,26,26,SV_SHARE_W-52,SV_SHARE_H-52,40);
+ ctx.strokeStyle=t.frame;ctx.lineWidth=2;ctx.stroke();
+
+ svShareText(ctx,'✦  SERIES VAULT  ·  SERIESGRAPH',60,70,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+
+ // Hero poster + title
+ const px=58,py=108,pw=156,ph=222;
+ ctx.save();
+ svShareRoundRect(ctx,px,py,pw,ph,20);ctx.clip();
+ if(posterImg)svDrawCover(ctx,posterImg,px,py,pw,ph);
+ else{
+  const hue=svHueFromStr(show.name||'S');
+  const pg=ctx.createLinearGradient(px,py,px+pw,py+ph);
+  pg.addColorStop(0,`hsl(${hue} 42% 30%)`);pg.addColorStop(1,`hsl(${(hue+48)%360} 38% 12%)`);
+  ctx.fillStyle=pg;ctx.fillRect(px,py,pw,ph);
+  svShareText(ctx,(show.name||'S')[0].toUpperCase(),px+pw/2,py+ph/2,'800 72px '+SV_SHARE_FONT,'rgba(255,255,255,.28)','center');
+ }
+ ctx.restore();
+ svShareRoundRect(ctx,px,py,pw,ph,20);ctx.strokeStyle=t.tileBorder;ctx.lineWidth=2;ctx.stroke();
+
+ const mx=240,mw=SV_SHARE_W-240-60;
+ ctx.font='800 54px '+SV_SHARE_FONT;
+ svShareText(ctx,svShareEllipsis(ctx,show.name||'Series',mw),mx,146,'800 54px '+SV_SHARE_FONT,t.ink,'left');
+ const yr=(show.premiered||'').slice(0,4);
+ const metaLine=[yr,show.network?.name||show.webChannel?.name||'',show.genres?.slice(0,2).join(', ')].filter(Boolean).join('  ·  ');
+ ctx.font='500 22px '+SV_SHARE_FONT;
+ svShareText(ctx,svShareEllipsis(ctx,metaLine,mw),mx,196,'500 22px '+SV_SHARE_FONT,t.ink2,'left');
+
+ // Hero stats strip beside poster
+ const stats=[
+  ['AVG',model.avgAll!==null?model.avgAll.toFixed(2):'—',t.accent],
+  ['BEST',model.best?model.best.rating.toFixed(1):'—','#2ECC71'],
+  ['LOW',model.worst?model.worst.rating.toFixed(1):'—','#F39C12'],
+  ['EPS',String(model.ratedCount),t.ink]
+ ];
+ const sw=Math.floor((mw-24)/4);
+ stats.forEach((s,i)=>{
+  const sx=mx+i*(sw+8),sy=232;
+  svShareRoundRect(ctx,sx,sy,sw,94,18);
+  ctx.fillStyle=t.strip;ctx.fill();ctx.strokeStyle=t.stripLine;ctx.lineWidth=1.5;ctx.stroke();
+  svShareText(ctx,s[1],sx+sw/2,sy+36,'800 34px '+SV_SHARE_FONT,s[2],'center');
+  svShareText(ctx,s[0],sx+sw/2,sy+70,'700 13px '+SV_SHARE_FONT,t.ink3,'center');
+ });
+
+ // Compact legend strip
+ const lgY=358,lgGap=8,lgW=Math.floor((SV_SHARE_W-116-lgGap*(SVRG_TIERS.length-1))/SVRG_TIERS.length);
+ SVRG_TIERS.forEach((tr,i)=>{
+  const lx=58+i*(lgW+lgGap);
+  svShareRoundRect(ctx,lx,lgY,lgW,44,12);
+  ctx.fillStyle=tr.bg;ctx.fill();
+  if(tr.key==='abs'){ctx.strokeStyle=tr.border;ctx.lineWidth=2;ctx.stroke()}
+  svShareText(ctx,tr.range+' '+tr.label,lx+lgW/2,lgY+23,'700 14px '+SV_SHARE_FONT,tr.ink,'center');
+ });
+
+ // Dynamic Heatmap Grid
+ const cols=Math.max(1,model.seasons.length);
+ const maxEps=Math.min(30,Math.max(1,model.maxEp));
+ const gx=58,gy=428,gw=SV_SHARE_W-116,gh=1376;
+ const lblW=56,hdrH=44,avgH=52;
+ const gapX=cols>12?4:cols>8?6:8,gapY=maxEps>20?4:6;
+ const cellW=Math.max(36,Math.floor((gw-lblW-gapX*cols)/cols));
+ const cellH=Math.max(24,Math.min(54,Math.floor((gh-hdrH-avgH-gapY*(maxEps+1))/maxEps)));
+ const gridW=lblW+cols*(cellW+gapX);
+ const startX=gx+Math.max(0,Math.floor((gw-gridW)/2));
+
+ // Header row (S1, S2...)
+ model.seasons.forEach((s,ci)=>{
+  const cx=startX+lblW+ci*(cellW+gapX);
+  svShareText(ctx,'S'+s.num,cx+cellW/2,gy+hdrH/2,'800 '+(cellW<50?14:20)+'px '+SV_SHARE_FONT,t.ink2,'center');
+ });
+
+ // Episode rows
+ for(let ei=1;ei<=maxEps;ei++){
+  const ry=gy+hdrH+(ei-1)*(cellH+gapY);
+  svShareText(ctx,'E'+ei,startX+lblW/2-4,ry+cellH/2,'700 '+(cellH<30?12:17)+'px '+SV_SHARE_FONT,t.ink3,'center');
+  model.seasons.forEach((s,ci)=>{
+   const ep=s.eps.find(e=>e.number===ei);
+   const cx=startX+lblW+ci*(cellW+gapX);
+   if(!ep)return;
+   const tr=svrgTierOf(ep.rating);
+   const rad=Math.min(11,Math.floor(cellH/3.5));
+   svShareRoundRect(ctx,cx,ry,cellW,cellH,rad);
+   if(!tr){
+    ctx.fillStyle=t.strip;ctx.fill();
+    svShareText(ctx,'—',cx+cellW/2,ry+cellH/2+1,'700 14px '+SV_SHARE_FONT,t.ink3,'center');
+   }else{
+    ctx.fillStyle=tr.bg;ctx.fill();
+    if(tr.key==='abs'){ctx.strokeStyle=tr.border;ctx.lineWidth=2.5;ctx.stroke()}
+    const fs=Math.max(12,Math.min(23,Math.floor(Math.min(cellW*0.36,cellH*0.58))));
+    svShareText(ctx,ep.rating.toFixed(1),cx+cellW/2,ry+cellH/2+1,'800 '+fs+'px '+SV_SHARE_FONT,tr.ink,'center');
+   }
+  });
+ }
+
+ // AVG row
+ const ay=gy+hdrH+maxEps*(cellH+gapY)+8;
+ svShareText(ctx,'AVG',startX+lblW/2-4,ay+avgH/2,'800 15px '+SV_SHARE_FONT,t.accent,'center');
+ model.seasons.forEach((s,ci)=>{
+  const cx=startX+lblW+ci*(cellW+gapX);
+  svShareRoundRect(ctx,cx,ay,cellW,avgH,10);
+  if(s.avg===null){ctx.fillStyle=t.strip;ctx.fill();return}
+  const tr=svrgTierOf(s.avg);
+  ctx.fillStyle=tr.bg;ctx.fill();
+  const fs=Math.max(12,Math.min(21,Math.floor(cellW*0.34)));
+  svShareText(ctx,s.avg.toFixed(1),cx+cellW/2,ay+avgH/2+1,'800 '+fs+'px '+SV_SHARE_FONT,tr.ink,'center');
+ });
+
+ ctx.beginPath();ctx.moveTo(60,1842);ctx.lineTo(SV_SHARE_W-60,1842);ctx.strokeStyle=t.div;ctx.lineWidth=1.5;ctx.stroke();
+ svShareText(ctx,'✦ SERIES VAULT',60,1870,'700 18px '+SV_SHARE_FONT,t.accent,'left');
+ svShareText(ctx,'SHARED BY '+profileName.toUpperCase(),SV_SHARE_W/2,1870,'600 16px '+SV_SHARE_FONT,t.ink3,'center');
+ svShareText(ctx,model.maxEp>30?'FIRST 30 EPS/SEASON':(model.ratedCount+' RATED EPS'),SV_SHARE_W-60,1870,'700 17px '+SV_SHARE_FONT,t.ink2,'right');
+
+ const dataUrl=canvas.toDataURL('image/png');
+ if(!dataUrl||dataUrl==='data:,')throw new Error('Image could not be generated.');
+ const slug=(show.name||'series').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'series';
+ return {dataUrl,fileName:'ratings-'+slug+'-'+svShareYmd(now)+'.png',meta:show.name+' · '+model.ratedCount+' rated episodes'};
+}
+
+async function svrgOpenShare(){
+ if(!svrgCurrent||!svrgCurrent.ratedCount){
+  svAlert('No Ratings Yet','Load a show with episode ratings before sharing its graph.');
+  return;
+ }
+ const seq=++svrgShareSeq;
+ const paint=(pImg,aImg)=>{
+  try{return svrgPaintPoster(svrgCurrent,pImg,aImg,svrgTheme)}
+  catch(_){return svrgPaintPoster(svrgCurrent,null,aImg,svrgTheme)}
+ };
+ $('#svrgShareThemes').querySelectorAll('[data-gtheme]').forEach(x=>x.classList.toggle('active',x.dataset.gtheme===svrgTheme));
+ svrgShareSheet.hidden=false;
+ const quick=paint(null,null);
+ svrgShareState=quick;
+ $('#svrgShareImg').src=quick.dataUrl;
+ $('#svrgShareMeta').textContent='Loading show poster…';
+
+ const pUrl=svrgCurrent.show.image?.medium||svrgCurrent.show.image?.original||'';
+ const avSrc=(svProfileData?.avatar||'').startsWith('data:image/')?svProfileData.avatar:'';
+ const [pImg,aImg]=await Promise.all([
+  svShareLoadImg(pUrl,true,4200),
+  svShareLoadImg(avSrc,false,2500)
+ ]);
+ if(seq!==svrgShareSeq||svrgShareSheet.hidden)return;
+ const final=paint(pImg,aImg);
+ svrgShareState=final;
+ $('#svrgShareImg').src=final.dataUrl;
+ $('#svrgShareMeta').textContent=final.meta;
+}
+function svrgCloseShare(){
+ svrgShareSeq++;
+ svrgShareSheet.hidden=true;
+ svrgShareState=null;
+ $('#svrgShareImg')?.removeAttribute('src');
+}
+function svCloseTopRgOverlay(){
+ if(!svrgReady)return false;
+ if(!svrgShareSheet.hidden){svrgCloseShare();return true}
+ if(!svrgEpSheet.hidden){svrgEpSheet.hidden=true;return true}
+ return false;
+}
+
+// Event wiring
+$('#svrgShareBtn').onclick=svrgOpenShare;
+$('#svrgShareClose').onclick=svrgCloseShare;
+svrgShareSheet.addEventListener('click',e=>{if(e.target===svrgShareSheet)svrgCloseShare()});
+$('#svrgShareThemes').onclick=e=>{
+ const b=e.target.closest('[data-gtheme]');
+ if(!b||b.dataset.gtheme===svrgTheme)return;
+ svrgTheme=b.dataset.gtheme;
+ svrgOpenShare();
+};
+$('#svrgShareSave').onclick=()=>{
+ if(!svrgShareState)return;
+ svSaveWatchedImage(svrgShareState.dataUrl,svrgShareState.fileName).catch(e=>svAlert('Save failed',String(e?.message||e)));
+};
+$('#svrgShareSend').onclick=()=>{
+ if(!svrgShareState)return;
+ svShareWatchedImage(svrgShareState.dataUrl,svrgShareState.fileName).catch(e=>{if(!svShareIsCancel(e))svAlert('Share failed',String(e?.message||e))});
+};
+$('#svrgSearch').addEventListener('input',e=>{
  const val=e.target.value.trim();
- svdQuery=val;
- $('#svdClear').hidden=!val;
- clearTimeout(svdSearchTimer);
- if(!val){svdSearchItems=null;svdLoadPopular(false);return}
- svdSearchTimer=setTimeout(()=>svdRunSearch(val),380);
+ $('#svrgClear').hidden=!val;
+ clearTimeout(svrgSearchTimer);
+ if(!val){$('#svrgSuggest').hidden=true;return}
+ svrgSearchTimer=setTimeout(()=>svrgSuggestSearch(val),320);
 });
-$('#svdClear').addEventListener('click',()=>{
- $('#svdSearch').value='';
- svdQuery='';
- svdSearchItems=null;
- $('#svdClear').hidden=true;
- svdLoadPopular(false);
+$('#svrgSearch').addEventListener('keydown',e=>{
+ if(e.key==='Enter'){
+  const val=e.target.value.trim();
+  if(val){$('#svrgSuggest').hidden=true;svrgLoadByQuery(val)}
+ }
 });
-$('#svdGenres').addEventListener('click',e=>{
- const b=e.target.closest('[data-genre]');
+$('#svrgClear').addEventListener('click',()=>{
+ $('#svrgSearch').value='';
+ $('#svrgClear').hidden=true;
+ $('#svrgSuggest').hidden=true;
+});
+$('#svrgLibStrip').addEventListener('click',e=>{
+ const b=e.target.closest('[data-rg-lib]');
  if(!b)return;
- svdGenre=b.dataset.genre;
- svdQuery='';
- svdSearchItems=null;
- $('#svdSearch').value='';
- $('#svdClear').hidden=true;
- $('#svdGenres').querySelectorAll('[data-genre]').forEach(x=>x.classList.toggle('active',x===b));
- if(svdPopularCache)svdRender();else svdLoadPopular(false);
-});
-svDiscover.addEventListener('click',e=>{
- const b=e.target.closest('[data-add-idx]');
- if(!b)return;
- const show=svdShownList[Number(b.dataset.addIdx)];
- if(show)svQuickAddShow(show,b);
+ const x=items.find(z=>z.id===b.dataset.rgLib);
+ if(x){
+  $('#svrgSearch').value='';
+  $('#svrgClear').hidden=true;
+  $('#svrgSuggest').hidden=true;
+  svrgLoadByQuery(x.name,x.tvmazeId);
+ }
 });
 
 /* ==========================================================================
@@ -4192,6 +4726,7 @@ function svResetState(){
  svProfileData={name:'Player',avatar:''};
  try{editor.hidden=true;detailBox.hidden=true}catch(e){}
  if(typeof svListsReset==='function')svListsReset();
+ try{svrgCache.clear();svrgCurrent=null;svrgFilterKey=null;svrgAutoLoaded=false;svrgShareSeq++;svrgShareState=null;svrgEpSheet.hidden=true;svrgShareSheet.hidden=true}catch(e){}
  modal.classList.remove('open','closing','sv-lists-mode'); modal.style.display='none';
  svThemeMode='dark'; modal.setAttribute('data-sv-theme','dark');
  [KEY,DELETED_KEY,REWARDS_KEY,SV_PROFILE_KEY,SV_THEME_KEY,'series_vault_lists_v1'].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});
