@@ -1,6 +1,6 @@
 {
   "appId": "com.touqeer.tubewellkhata",
-  "appName": "Tubewell Khata",
+  "appName": "Cloud Space",
   "webDir": "www",
   "plugins": {
     "CapacitorUpdater": {
