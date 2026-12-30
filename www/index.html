@@ -502,12 +502,13 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
       <div class="gl-badge gl-q-badge" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9.5 12 1.8 1.8L15 10"/></svg>
       </div>
-      <div class="gl-q-step">STEP 2 OF 2 · SECURITY CHECK</div>
+      <div class="gl-q-step" id="glQStepTxt">QUESTION 1 OF 3</div>
       <h2 class="gl-title gl-q-title">Verify it's you</h2>
-      <div class="gl-sub gl-q-sub">Teeno sawalon ke sahi jawab dein</div>
+      <div class="gl-sub gl-q-sub">Apna jawab likhein aur aage badhein</div>
+      <div class="gl-q-prog" id="glQProg" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
 
       <div class="gl-q-list">
-        <div class="gl-q-item">
+        <div class="gl-q-item is-active" data-qidx="0">
           <span class="gl-q-label"><i>1</i>Aap ke pehle phone ka model kya tha?</span>
           <div class="gl-field gl-q-field">
             <input id="sq1" type="password" placeholder=" " autocapitalize="none" autocomplete="off" spellcheck="false">
@@ -519,7 +520,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
           </div>
         </div>
 
-        <div class="gl-q-item">
+        <div class="gl-q-item" data-qidx="1">
           <span class="gl-q-label"><i>2</i>Aap ki favourite movie / series konsi hai?</span>
           <div class="gl-field gl-q-field">
             <input id="sq2" type="password" placeholder=" " autocapitalize="none" autocomplete="off" spellcheck="false">
@@ -531,7 +532,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
           </div>
         </div>
 
-        <div class="gl-q-item">
+        <div class="gl-q-item" data-qidx="2">
           <span class="gl-q-label"><i>3</i>Aap ka secret lucky word ya code kya hai?</span>
           <div class="gl-field gl-q-field">
             <input id="sq3" type="password" placeholder=" " autocapitalize="none" autocomplete="off" spellcheck="false">
@@ -548,7 +549,7 @@ setInterval(function(){var o=document.getElementById('errOv'),a=document.getElem
 
       <div class="gl-btn-wrap">
         <button class="btn gl-submit" id="bSqVerify" type="button">
-          <span class="gl-btn-txt">Verify &amp; Continue</span>
+          <span class="gl-btn-txt" id="bSqTxt">Next Question →</span>
           <span class="gl-btn-spin" aria-hidden="true"></span>
           <svg class="gl-btn-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
         </button>
@@ -1755,13 +1756,15 @@ async function doAuth(signup){
   }
 }
 
-/* ---- Step 2: Server-verified 3 Security Questions (Supabase RPC) ---- */
+/* ---- Step 2: Server-verified 3 Security Questions (One-by-one stepper) ---- */
 (function(){
   const card=$('#authCard'), sqErr=$('#sqErr');
-  const sqBtn=$('#bSqVerify'), sqBack=$('#bSqCancel');
+  const sqBtn=$('#bSqVerify'), sqTxt=$('#bSqTxt'), sqBack=$('#bSqCancel');
+  const stepTxt=$('#glQStepTxt'), prog=$('#glQProg');
+  const items=[...document.querySelectorAll('.gl-q-item')];
   const inputs=[$('#sq1'),$('#sq2'),$('#sq3')];
-  if(!card||!sqBtn||!sqBack||inputs.some(x=>!x)) return;
-  let _sqBusy=false, _pendingName='', _pendingUid='';
+  if(!card||!sqBtn||!sqBack||inputs.some(x=>!x)||items.length!==3) return;
+  let _sqBusy=false, _pendingName='', _pendingUid='', _qStep=0;
 
   const syncF=el=>{const f=el.closest('.gl-field'); if(f) f.classList.toggle('filled',el.value.length>0)};
   const setErr=m=>{
@@ -1770,13 +1773,30 @@ async function doAuth(signup){
   };
   const clearErr=()=>{if(sqErr){sqErr.textContent='';sqErr.classList.remove('on')}};
 
+  function setStep(idx,focusInput=true){
+    _qStep=Math.max(0,Math.min(2,idx));
+    items.forEach((el,i)=>{
+      el.classList.toggle('is-active',i===_qStep);
+      if(i===_qStep){el.classList.remove('is-enter');void el.offsetWidth;el.classList.add('is-enter')}
+    });
+    if(prog){
+      prog.querySelectorAll('i').forEach((bar,i)=>bar.classList.toggle('is-on',i<=_qStep));
+    }
+    if(stepTxt) stepTxt.textContent='QUESTION '+(_qStep+1)+' OF 3';
+    if(sqTxt) sqTxt.textContent=_qStep<2?'Next Question →':'Verify & Continue';
+    sqBack.textContent=_qStep===0?'← Back to Sign in':'← Previous question';
+    clearErr();
+    if(focusInput){
+      setTimeout(()=>{try{inputs[_qStep].focus()}catch(e){}},120);
+    }
+  }
+
   inputs.forEach((el,idx)=>{
     el.addEventListener('input',()=>{syncF(el);clearErr()});
     el.addEventListener('keydown',e=>{
       if(e.key==='Enter'){
         e.preventDefault();
-        if(idx<2) inputs[idx+1].focus();
-        else doVerify();
+        handleNextOrVerify();
       }
     });
   });
@@ -1793,14 +1813,29 @@ async function doAuth(signup){
     });
   });
 
-  async function doVerify(){
+  function handleNextOrVerify(){
     if(_sqBusy) return;
     clearErr();
+    const curVal=inputs[_qStep].value.trim();
+    if(!curVal){
+      setErr('Pehle is sawal ka jawab likhein.');
+      inputs[_qStep].focus();
+      return;
+    }
+    if(_qStep<2){
+      setStep(_qStep+1,true);
+      return;
+    }
+    doVerify();
+  }
+
+  async function doVerify(){
+    if(_sqBusy) return;
     const vals=inputs.map(el=>el.value.trim());
-    if(vals.some(v=>!v)){
-      setErr('Teeno sawalon ke jawab likhna zaroori hai.');
-      const empty=inputs.find(el=>!el.value.trim());
-      if(empty) empty.focus();
+    const missing=vals.findIndex(v=>!v);
+    if(missing>=0){
+      setStep(missing,true);
+      setErr('Is sawal ka jawab likhna zaroori hai.');
       return;
     }
     if(!navigator.onLine){
@@ -1861,9 +1896,13 @@ async function doAuth(signup){
     }
   }
 
-  sqBtn.addEventListener('click',doVerify);
+  sqBtn.addEventListener('click',handleNextOrVerify);
   sqBack.addEventListener('click',async()=>{
     if(_sqBusy) return;
+    if(_qStep>0){
+      setStep(_qStep-1,true);
+      return;
+    }
     _sqBusy=true;
     sqBack.disabled=true;
     try{localStorage.removeItem('tk_sq_pending');localStorage.removeItem('tk_sq_ok')}catch(e){}
@@ -1881,11 +1920,10 @@ async function doAuth(signup){
     _pendingUid=uid||'';
     inputs.forEach(el=>{el.value='';el.type='password';syncF(el)});
     document.querySelectorAll('.gl-q-eye').forEach(b=>b.classList.remove('open'));
-    clearErr();
     sqBtn.disabled=false;
     sqBtn.classList.remove('is-loading','is-success');
     card.dataset.mode='questions';
-    setTimeout(()=>{try{inputs[0].focus()}catch(e){}},260);
+    setStep(0,true);
   };
 })();
 

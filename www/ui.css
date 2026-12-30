@@ -1740,9 +1740,9 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
 }
 #auth .gl-err.on{max-height:48px;opacity:1;margin:0 0 10px}
 
-/* Morphing Sign-in button */
+/* Morphing Sign-in & Verify buttons */
 #auth .gl-btn-wrap{display:flex;justify-content:center;margin-top:8px}
-#auth #bLogin.gl-submit{
+#auth .gl-submit{
   position:relative!important;
   width:100%!important;
   height:50px!important;
@@ -1760,33 +1760,33 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
   box-shadow:0 12px 26px rgba(122,18,56,.34),inset 0 1px 0 rgba(255,255,255,.28)!important;
   transition:width .36s cubic-bezier(.32,.72,0,1),border-radius .36s cubic-bezier(.32,.72,0,1),background .28s ease,box-shadow .28s ease,transform .16s ease!important;
 }
-#auth #bLogin.gl-submit:active:not(:disabled){transform:scale(.97)}
-#auth #bLogin.gl-submit .gl-btn-spin,
-#auth #bLogin.gl-submit .gl-btn-ok{position:absolute;opacity:0;transform:scale(.6);transition:opacity .22s ease,transform .28s cubic-bezier(.32,.72,0,1)}
-#auth #bLogin.gl-submit .gl-btn-spin{
+#auth .gl-submit:active:not(:disabled){transform:scale(.97)}
+#auth .gl-submit .gl-btn-spin,
+#auth .gl-submit .gl-btn-ok{position:absolute;opacity:0;transform:scale(.6);transition:opacity .22s ease,transform .28s cubic-bezier(.32,.72,0,1)}
+#auth .gl-submit .gl-btn-spin{
   width:22px;height:22px;border-radius:50%;
   border:2.6px solid rgba(255,255,255,.35);border-top-color:#fff;
   animation:glSpin .7s linear infinite;
 }
 @keyframes glSpin{to{transform:rotate(360deg)}}
-#auth #bLogin.gl-submit .gl-btn-ok{
+#auth .gl-submit .gl-btn-ok{
   width:25px;height:25px;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;
 }
-#auth #bLogin.gl-submit.is-loading,
-#auth #bLogin.gl-submit.is-success{
+#auth .gl-submit.is-loading,
+#auth .gl-submit.is-success{
   width:50px!important;
   padding:0!important;
   border-radius:50%!important;
 }
-#auth #bLogin.gl-submit.is-loading .gl-btn-txt,
-#auth #bLogin.gl-submit.is-success .gl-btn-txt{opacity:0;transform:scale(.7)}
-#auth #bLogin.gl-submit .gl-btn-txt{transition:opacity .18s ease,transform .2s ease}
-#auth #bLogin.gl-submit.is-loading .gl-btn-spin{opacity:1;transform:scale(1)}
-#auth #bLogin.gl-submit.is-success{
+#auth .gl-submit.is-loading .gl-btn-txt,
+#auth .gl-submit.is-success .gl-btn-txt{opacity:0;transform:scale(.7)}
+#auth .gl-submit .gl-btn-txt{transition:opacity .18s ease,transform .2s ease}
+#auth .gl-submit.is-loading .gl-btn-spin{opacity:1;transform:scale(1)}
+#auth .gl-submit.is-success{
   background:linear-gradient(145deg,#34c759,#1e9e43)!important;
   box-shadow:0 12px 26px rgba(40,180,80,.36)!important;
 }
-#auth #bLogin.gl-submit.is-success .gl-btn-ok{opacity:1;transform:scale(1)}
+#auth .gl-submit.is-success .gl-btn-ok{opacity:1;transform:scale(1)}
 
 #auth .gl-foot{
   margin-top:18px;
@@ -1825,28 +1825,59 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
   margin-bottom:4px;
 }
 #auth .gl-q-title{text-align:center!important;font-size:24px!important;margin-bottom:3px!important}
-#auth .gl-q-sub{text-align:center!important;margin-bottom:16px!important}
-#auth .gl-q-list{display:flex;flex-direction:column;gap:12px;margin-bottom:6px}
-#auth .gl-q-item{display:flex;flex-direction:column;gap:5px}
+#auth .gl-q-sub{text-align:center!important;margin-bottom:14px!important}
+#auth .gl-q-prog{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:6px;
+  margin:0 6px 18px;
+}
+#auth .gl-q-prog i{
+  height:5px;
+  border-radius:999px;
+  background:rgba(156,44,86,.16);
+  transition:background .28s ease,transform .28s ease;
+}
+#auth .gl-q-prog i.is-on{
+  background:linear-gradient(90deg,#a31d4e,#e05688);
+  box-shadow:0 2px 8px rgba(163,29,78,.28);
+}
+#auth .gl-q-list{margin-bottom:10px}
+#auth .gl-q-item{
+  display:none;
+  flex-direction:column;
+  gap:10px;
+  padding:14px;
+  border-radius:18px;
+  border:1px solid rgba(255,255,255,.78);
+  background:rgba(255,255,255,.46);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 8px 20px rgba(122,18,56,.06);
+}
+#auth .gl-q-item.is-active{display:flex}
+#auth .gl-q-item.is-enter{animation:glStepSlide .32s cubic-bezier(.22,1,.36,1) both}
+@keyframes glStepSlide{
+  from{opacity:0;transform:translate3d(18px,0,0)}
+  to{opacity:1;transform:none}
+}
 #auth .gl-q-label{
   display:flex;
   align-items:center;
-  gap:7px;
-  font-size:12.5px;
+  gap:9px;
+  font-size:13.5px;
   font-weight:700;
-  line-height:1.25;
-  color:#421c2a;
+  line-height:1.3;
+  color:#3c1725;
   padding:0 2px;
 }
 #auth .gl-q-label i{
   flex:none;
-  width:19px;
-  height:19px;
+  width:22px;
+  height:22px;
   border-radius:50%;
   display:grid;
   place-items:center;
   font-style:normal;
-  font-size:10.5px;
+  font-size:11.5px;
   font-weight:800;
   color:#fff;
   background:linear-gradient(135deg,#a31d4e,#d46c8f);
@@ -1946,5 +1977,5 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
   100%{opacity:0;transform:translate3d(var(--tx),var(--ty),0) rotate(var(--rot)) scale(.5)}
 }
 @media(prefers-reduced-motion:reduce){
-  #auth .gl-orb,#auth .gl-card,#auth .gl-confetti i,#auth #bLogin.gl-submit .gl-btn-spin{animation:none!important}
+  #auth .gl-orb,#auth .gl-card,#auth .gl-confetti i,#auth .gl-submit .gl-btn-spin,#auth .gl-q-item.is-enter{animation:none!important}
 }
