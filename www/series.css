@@ -4896,3 +4896,219 @@
  #svModal .svrg-sheet,
  #svModal .svrg-share-sheet{border-radius:var(--r-sheet);border-bottom:1px solid var(--glass-rim);max-height:90dvh}
 }
+
+/* ==========================================================================
+   SERIES VAULT — iOS 18 PREMIUM EDITION (Crisp, Clean & Zero-Lag)
+   Pure OLED Black / Grouped #F2F2F7 · Hairline Cards · Zero backdrop-filter lag
+   Strictly scoped to #svModal.
+   ========================================================================== */
+#svModal{
+ --bg:#000000;
+ --surf-1:#1C1C1E;
+ --surf-2:#2C2C2E;
+ --surf-3:#3A3A3C;
+ --fill-1:rgba(120,120,128,.24);
+ --fill-2:rgba(120,120,128,.16);
+ --fill-3:rgba(120,120,128,.10);
+ --glass:#1C1C1E;
+ --glass-strong:#1C1C1E;
+ --glass-header:rgba(0,0,0,.92);
+ --glass-header-scrolled:rgba(12,12,14,.96);
+ --glass-sheet:#1C1C1E;
+ --glass-dialog:#242426;
+ --glass-dock:rgba(28,28,30,.96);
+ --glass-pill:rgba(10,132,255,.18);
+ --glass-rim:rgba(255,255,255,.10);
+ --glass-spec:rgba(255,255,255,.06);
+ --line:rgba(255,255,255,.085);
+ --dock-rim:rgba(255,255,255,.11);
+ --dock-ink:rgba(235,235,245,.58);
+ --dock-ink-active:#0A84FF;
+ --dock-pill-rim:rgba(10,132,255,.28);
+ --dock-pill-shadow:none;
+ --shadow-hero:0 10px 28px rgba(0,0,0,.42);
+ --shadow-card:0 1px 2px rgba(0,0,0,.35);
+ --shadow-seg:0 1px 4px rgba(0,0,0,.4);
+ --shadow-sheet:0 -10px 34px rgba(0,0,0,.55);
+ --shadow-dock:0 10px 30px rgba(0,0,0,.58);
+ --shadow-dialog:0 16px 44px rgba(0,0,0,.6);
+ --backdrop:rgba(0,0,0,.54);
+ --dialog-bg:rgba(0,0,0,.52);
+}
+
+#svModal[data-sv-theme="light"]{
+ --bg:#F2F2F7;
+ --surf-1:#FFFFFF;
+ --surf-2:#F2F2F7;
+ --surf-3:#E5E5EA;
+ --fill-1:rgba(118,118,128,.12);
+ --fill-2:rgba(118,118,128,.09);
+ --fill-3:rgba(118,118,128,.06);
+ --glass:#FFFFFF;
+ --glass-strong:#FFFFFF;
+ --glass-header:rgba(242,242,247,.94);
+ --glass-header-scrolled:rgba(249,249,252,.97);
+ --glass-sheet:#F2F2F7;
+ --glass-dialog:#FFFFFF;
+ --glass-dock:rgba(255,255,255,.96);
+ --glass-pill:rgba(0,122,255,.11);
+ --glass-rim:rgba(60,60,67,.10);
+ --glass-spec:rgba(255,255,255,0);
+ --line:rgba(60,60,67,.10);
+ --dock-rim:rgba(60,60,67,.11);
+ --dock-ink:rgba(60,60,67,.56);
+ --dock-ink-active:#007AFF;
+ --dock-pill-rim:rgba(0,122,255,.20);
+ --dock-pill-shadow:none;
+ --shadow-hero:0 8px 24px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+ --shadow-card:0 1px 3px rgba(0,0,0,.04),0 3px 10px rgba(0,0,0,.03);
+ --shadow-seg:0 1px 3px rgba(0,0,0,.10),0 1px 1px rgba(0,0,0,.04);
+ --shadow-sheet:0 -10px 30px rgba(0,0,0,.14);
+ --shadow-dock:0 8px 26px rgba(0,0,0,.11),0 1px 3px rgba(0,0,0,.06);
+ --shadow-dialog:0 16px 40px rgba(0,0,0,.18);
+ --backdrop:rgba(0,0,0,.32);
+ --dialog-bg:rgba(0,0,0,.30);
+}
+
+/* Kill all heavy scrolling backdrop-filter blurs for locked 60/120fps */
+#svModal,
+#svModal *,
+#svModal *::before,
+#svModal *::after{
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+
+/* Clean iOS 18 Headers */
+#svModal header.sv-head,
+#svModal .svl-top,
+#svModal .svx-head,
+#svModal #svAnalytics .sva-top{
+ background:var(--glass-header)!important;
+ box-shadow:none!important;
+}
+#svModal.sv-scrolled header.sv-head,
+#svModal.sv-scrolled .svl-top,
+#svModal.sv-scrolled .svx-head,
+#svModal.sv-scrolled #svAnalytics .sva-top{
+ background:var(--glass-header-scrolled)!important;
+ border-bottom:1px solid var(--line)!important;
+}
+#svModal .sv-back,
+#svModal .sv-export,
+#svModal .sv-theme-btn,
+#svModal .svl-icon-btn{
+ background:var(--surf-1)!important;
+ border:1px solid var(--line)!important;
+ box-shadow:var(--shadow-card)!important;
+}
+
+/* Refined iOS 18 Rounded Cards & Surfaces */
+#svModal .sv-hero,
+#svModal .sv-card,
+#svModal .sv-stats > div,
+#svModal .sv-lr-card,
+#svModal .svl-tier-row,
+#svModal .svl-col-card,
+#svModal .svl-summary-bar,
+#svModal .svl-unranked,
+#svModal .svrg-graph-card,
+#svModal .svrg-trend-card,
+#svModal .svrg-stats > div,
+#svModal .svrg-stats > button,
+#svModal .sv-dt-progcard,
+#svModal .sv-dt-review{
+ box-shadow:var(--shadow-card)!important;
+ border-color:var(--line)!important;
+}
+#svModal .sv-card{border-radius:18px}
+#svModal .sv-hero{border-radius:20px;box-shadow:var(--shadow-hero)!important}
+#svModal .sv-lr-card{border-radius:16px}
+#svModal .sv-search{background:var(--fill-1)!important;border-color:transparent!important;border-radius:12px!important}
+#svModal .sv-add{border-radius:12px!important;box-shadow:none!important}
+
+/* Crisp iOS 18 Floating Bottom Tab Bar */
+#svModal #svBottomNav{
+ background:var(--glass-dock)!important;
+ border:1px solid var(--dock-rim)!important;
+ border-radius:24px!important;
+ box-shadow:var(--shadow-dock)!important;
+}
+#svModal #svBottomNav .sva-liquid-indicator{
+ background:var(--glass-pill)!important;
+ border:1px solid var(--dock-pill-rim)!important;
+ box-shadow:none!important;
+}
+#svModal #svBottomNav button.selected,
+#svModal #svBottomNav button.selected span,
+#svModal #svBottomNav button.selected small{
+ color:var(--dock-ink-active)!important;
+}
+
+/* Clean iOS 18 Sheets, Modals & Floating Dialogs */
+#svModal .sv-editor,
+#svModal .sv-detail,
+#svModal .sv-share-backdrop,
+#svModal .sv-poster-sheet,
+#svModal .svl-sheet-bg,
+#svModal .svl-share-bg,
+#svModal .svrg-sheet-bg,
+#svModal .svrg-share-bg{
+ background:var(--backdrop)!important;
+}
+#svModal .sv-editbox,
+#svModal .sv-share-sheet,
+#svModal .sv-poster-box,
+#svModal .svl-sheet,
+#svModal .svl-share-sheet,
+#svModal .svrg-sheet,
+#svModal .svrg-share-sheet{
+ background:var(--glass-sheet)!important;
+ border:1px solid var(--line)!important;
+ border-bottom:0!important;
+ box-shadow:var(--shadow-sheet)!important;
+}
+#svModal[data-sv-theme="light"] .sv-editbox input,
+#svModal[data-sv-theme="light"] .sv-editbox select,
+#svModal[data-sv-theme="light"] .sv-editbox textarea,
+#svModal[data-sv-theme="light"] .svl-input,
+#svModal[data-sv-theme="light"] .svl-pick-row,
+#svModal[data-sv-theme="light"] .svl-emoji-grid button,
+#svModal[data-sv-theme="light"] .svl-rk-tiers button,
+#svModal[data-sv-theme="light"] .svl-rk-order button{
+ background:#FFFFFF!important;
+}
+#svModal .sv-dialog-backdrop{background:var(--dialog-bg)!important}
+#svModal .sv-dialog{
+ background:var(--glass-dialog)!important;
+ border:1px solid var(--line)!important;
+ box-shadow:var(--shadow-dialog)!important;
+}
+#svModal .svrg-suggest{
+ background:var(--glass-dialog)!important;
+ border:1px solid var(--line)!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.28)!important;
+}
+#svModal .sv-dt-circle,
+#svModal .sv-dt-edit{
+ background:rgba(20,20,24,.78)!important;
+ box-shadow:0 2px 10px rgba(0,0,0,.26)!important;
+}
+#svModal[data-sv-theme="light"] .sv-dt-circle,
+#svModal[data-sv-theme="light"] .sv-dt-edit{
+ background:rgba(255,255,255,.94)!important;
+ box-shadow:0 2px 10px rgba(0,0,0,.10)!important;
+}
+#svModal .sv-dt-nextbtn,
+#svModal .svl-primary-btn,
+#svModal .svl-sh-send,
+#svModal .svrg-sh-send,
+#svModal .sv-sh-primary,
+#svModal .sv-share-actions .sv-share-send{
+ box-shadow:0 4px 14px rgba(10,132,255,.28)!important;
+}
+#svModal .sv-dt-eps button.is-next{box-shadow:0 0 0 1px rgba(10,132,255,.35)!important}
+#svModal .sv-dt-eps button.watched .sv-ep-mark,
+#svModal .sv-episodes button.watched .sv-ep-mark,
+#svModal .sv-done-ico{box-shadow:none!important}
+#svModal .svl-pick-row.is-on .svl-pick-chk{box-shadow:none!important}
