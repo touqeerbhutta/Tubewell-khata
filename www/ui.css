@@ -1981,189 +1981,139 @@ html[data-dens=compact] #app .quick-grid{margin-top:10px}
 }
 
 /* ==========================================================================
-   TUBEWELL KHATA — iOS 26 FULL LIQUID GLASS EDITION
+   TUBEWELL KHATA — SIMPLE iOS 18 EDITION (Zero-Lag, Crisp & Clean)
    Scoped strictly to #app (plus its #toast / #actT / .modal sheets).
    Cloud Space (#spaceHome), #auth, #splash, Series Vault & Secret Vault untouched.
    ========================================================================== */
 :root{
-  --lg-canvas:#e6eff3;
-  --lg-orb-a:rgba(18,176,192,.34);
-  --lg-orb-b:rgba(86,132,255,.26);
-  --lg-orb-c:rgba(255,190,126,.22);
-  --lg-fill:linear-gradient(155deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.44) 55%,rgba(255,255,255,.56) 100%);
-  --lg-fill-strong:linear-gradient(155deg,rgba(255,255,255,.84) 0%,rgba(255,255,255,.58) 100%);
-  --lg-fill-soft:linear-gradient(155deg,rgba(255,255,255,.52) 0%,rgba(255,255,255,.28) 100%);
-  --lg-fill-dock:linear-gradient(180deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 52%,rgba(255,255,255,.62) 100%);
-  --lg-fill-top:linear-gradient(180deg,rgba(244,249,252,.78) 0%,rgba(244,249,252,.42) 100%);
-  --lg-fill-sheet:linear-gradient(180deg,rgba(252,254,255,.90) 0%,rgba(238,246,249,.82) 100%);
-  --lg-field:rgba(255,255,255,.58);
-  --lg-field-focus:rgba(255,255,255,.86);
-  --lg-rim:rgba(255,255,255,.82);
-  --lg-rim-subtle:rgba(255,255,255,.58);
-  --lg-rim-bottom:rgba(16,66,78,.09);
-  --lg-spec:rgba(255,255,255,.96);
-  --lg-shadow:0 10px 30px rgba(13,62,74,.10),0 2px 6px rgba(13,62,74,.05),inset 0 1.2px 0 var(--lg-spec),inset 0 -1px 0 var(--lg-rim-bottom);
-  --lg-shadow-sm:0 6px 18px rgba(13,62,74,.09),inset 0 1px 0 var(--lg-spec);
-  --lg-shadow-dock:0 18px 44px rgba(10,52,64,.20),0 4px 12px rgba(10,52,64,.08),inset 0 1.4px 0 rgba(255,255,255,.96),inset 0 -1px 0 rgba(16,66,78,.10);
-  --lg-shadow-hero:0 24px 54px rgba(8,82,92,.28),0 4px 14px rgba(8,82,92,.14),inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(0,0,0,.12);
-  --lg-shadow-sheet:0 -20px 58px rgba(8,38,48,.22),inset 0 1.5px 0 rgba(255,255,255,.95);
-  --lg-blur:blur(26px) saturate(195%);
-  --lg-blur-sm:blur(18px) saturate(185%);
-  --lg-blur-dock:blur(32px) saturate(210%);
-  --lg-pill-active:linear-gradient(155deg,rgba(14,132,142,.92),rgba(20,174,178,.82));
-  --lg-toast-bg:linear-gradient(155deg,rgba(14,42,48,.82),rgba(10,30,36,.74));
-  --lg-toast-ink:#ffffff;
+  --i18-bg:#F2F2F7;
+  --i18-card:#FFFFFF;
+  --i18-card-2:#F2F2F7;
+  --i18-fill:rgba(120,120,128,.12);
+  --i18-line:rgba(60,60,67,.10);
+  --i18-line-2:rgba(60,60,67,.16);
+  --i18-ink:#000000;
+  --i18-ink-2:rgba(60,60,67,.82);
+  --i18-muted:rgba(60,60,67,.56);
+  --i18-bar:#FFFFFFE8;
+  --i18-sheet:#F2F2F7;
+  --i18-sheet-card:#FFFFFF;
+  --i18-dock:#FFFFFFF2;
+  --i18-shadow:0 1px 3px rgba(0,0,0,.04),0 4px 12px rgba(0,0,0,.03);
+  --i18-shadow-dock:0 8px 24px rgba(0,0,0,.10),0 1px 3px rgba(0,0,0,.06);
+  --i18-shadow-hero:0 12px 28px rgba(0,0,0,.14);
+  --i18-green:#34C759;
+  --i18-green-soft:rgba(52,199,89,.13);
+  --i18-red:#FF3B30;
+  --i18-red-soft:rgba(255,59,48,.11);
+  --i18-toast-bg:#1C1C1E;
+  --i18-toast-ink:#FFFFFF;
 }
 @media (prefers-color-scheme:dark){
   :root{
-    --lg-canvas:#030c12;
-    --lg-orb-a:rgba(20,192,198,.30);
-    --lg-orb-b:rgba(64,120,255,.26);
-    --lg-orb-c:rgba(168,85,247,.18);
-    --lg-fill:linear-gradient(155deg,rgba(255,255,255,.12) 0%,rgba(255,255,255,.045) 55%,rgba(255,255,255,.075) 100%);
-    --lg-fill-strong:linear-gradient(155deg,rgba(255,255,255,.17) 0%,rgba(255,255,255,.07) 100%);
-    --lg-fill-soft:linear-gradient(155deg,rgba(255,255,255,.09) 0%,rgba(255,255,255,.03) 100%);
-    --lg-fill-dock:linear-gradient(180deg,rgba(255,255,255,.16) 0%,rgba(255,255,255,.05) 48%,rgba(255,255,255,.10) 100%),rgba(8,22,28,.56);
-    --lg-fill-top:linear-gradient(180deg,rgba(6,20,28,.72) 0%,rgba(6,20,28,.34) 100%);
-    --lg-fill-sheet:linear-gradient(180deg,rgba(22,42,50,.84) 0%,rgba(10,24,30,.90) 100%);
-    --lg-field:rgba(255,255,255,.08);
-    --lg-field-focus:rgba(255,255,255,.14);
-    --lg-rim:rgba(255,255,255,.22);
-    --lg-rim-subtle:rgba(255,255,255,.14);
-    --lg-rim-bottom:rgba(255,255,255,.06);
-    --lg-spec:rgba(255,255,255,.30);
-    --lg-shadow:0 12px 34px rgba(0,0,0,.40),0 2px 8px rgba(0,0,0,.22),inset 0 1px 0 var(--lg-spec),inset 0 -1px 0 rgba(255,255,255,.04);
-    --lg-shadow-sm:0 6px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.24);
-    --lg-shadow-dock:0 20px 48px rgba(0,0,0,.62),inset 0 1.2px 0 rgba(255,255,255,.36),inset 0 -1px 0 rgba(255,255,255,.08);
-    --lg-shadow-hero:0 24px 56px rgba(0,0,0,.52),inset 0 1.2px 0 rgba(255,255,255,.42),inset 0 -1px 0 rgba(0,0,0,.22);
-    --lg-shadow-sheet:0 -20px 58px rgba(0,0,0,.66),inset 0 1.2px 0 rgba(255,255,255,.26);
-    --lg-pill-active:linear-gradient(155deg,rgba(84,214,223,.30),rgba(14,132,142,.22));
-    --lg-toast-bg:linear-gradient(155deg,rgba(255,255,255,.20),rgba(255,255,255,.10)),rgba(10,24,30,.72);
-    --lg-toast-ink:#f2fbfa;
+    --i18-bg:#000000;
+    --i18-card:#1C1C1E;
+    --i18-card-2:#2C2C2E;
+    --i18-fill:rgba(120,120,128,.24);
+    --i18-line:rgba(255,255,255,.09);
+    --i18-line-2:rgba(255,255,255,.15);
+    --i18-ink:#FFFFFF;
+    --i18-ink-2:rgba(235,235,245,.82);
+    --i18-muted:rgba(235,235,245,.52);
+    --i18-bar:#0C0C0EE8;
+    --i18-sheet:#1C1C1E;
+    --i18-sheet-card:#2C2C2E;
+    --i18-dock:#1C1C1EF2;
+    --i18-shadow:0 1px 2px rgba(0,0,0,.35);
+    --i18-shadow-dock:0 10px 28px rgba(0,0,0,.55);
+    --i18-shadow-hero:0 14px 32px rgba(0,0,0,.45);
+    --i18-green:#30D158;
+    --i18-green-soft:rgba(48,209,88,.16);
+    --i18-red:#FF453A;
+    --i18-red-soft:rgba(255,69,58,.16);
+    --i18-toast-bg:#2C2C2E;
+    --i18-toast-ink:#FFFFFF;
   }
 }
 
-/* Accent-matched ambient refraction orbs */
-html[data-acc=blue]{--lg-orb-a:rgba(37,115,255,.32);--lg-orb-b:rgba(56,198,255,.26);--lg-orb-c:rgba(130,90,255,.18)}
-html[data-acc=green]{--lg-orb-a:rgba(28,185,112,.30);--lg-orb-b:rgba(56,210,180,.24);--lg-orb-c:rgba(230,196,80,.16)}
-html[data-acc=purple]{--lg-orb-a:rgba(138,82,255,.30);--lg-orb-b:rgba(236,80,170,.22);--lg-orb-c:rgba(64,156,255,.20)}
-html[data-acc=orange]{--lg-orb-a:rgba(245,134,36,.30);--lg-orb-b:rgba(255,96,112,.22);--lg-orb-c:rgba(255,204,70,.18)}
-html[data-acc=pink]{--lg-orb-a:rgba(232,68,142,.30);--lg-orb-b:rgba(168,85,247,.24);--lg-orb-c:rgba(255,154,118,.18)}
-
-/* Luminous Aurora Canvas behind the entire app */
+/* Clean flat iOS 18 canvas (zero blur orbs = 60/120fps smooth) */
 html:has(#app:not([hidden])),
-body:has(#app:not([hidden])){background:var(--lg-canvas)!important}
+body:has(#app:not([hidden])){background:var(--i18-bg)!important}
 #app{
-  isolation:isolate;
-  background:var(--lg-canvas)!important;
+  background:var(--i18-bg)!important;
+  color:var(--i18-ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text",system-ui,"Segoe UI",Roboto,sans-serif;
 }
-#app::before,
-#app::after{
-  content:'';
-  position:fixed;
-  pointer-events:none;
-  z-index:0;
-  border-radius:50%;
-  filter:blur(56px);
-  will-change:transform;
-}
-#app::before{
-  width:380px;
-  height:380px;
-  top:-90px;
-  right:-90px;
-  background:radial-gradient(circle,var(--lg-orb-a) 0%,var(--lg-orb-b) 55%,transparent 76%);
-  animation:lgDriftA 18s ease-in-out infinite alternate;
-}
-#app::after{
-  width:360px;
-  height:360px;
-  bottom:-70px;
-  left:-100px;
-  background:radial-gradient(circle,var(--lg-orb-b) 0%,var(--lg-orb-c) 56%,transparent 78%);
-  animation:lgDriftB 22s ease-in-out infinite alternate;
-}
-@keyframes lgDriftA{
-  from{transform:translate3d(0,0,0) scale(1)}
-  to{transform:translate3d(-38px,64px,0) scale(1.12)}
-}
-@keyframes lgDriftB{
-  from{transform:translate3d(0,0,0) scale(1)}
-  to{transform:translate3d(48px,-70px,0) scale(1.14)}
-}
+#app::before,#app::after{display:none!important;content:none!important}
 #app>main#main{position:relative;z-index:1;background:transparent!important}
 #app>main#pg2{
   position:fixed!important;
   z-index:4!important;
-  background:
-    radial-gradient(380px 360px at 92% 4%,var(--lg-orb-a) 0%,transparent 72%),
-    radial-gradient(340px 340px at 0% 88%,var(--lg-orb-b) 0%,transparent 72%),
-    var(--lg-canvas)!important;
+  background:var(--i18-bg)!important;
+  box-shadow:-4px 0 18px rgba(0,0,0,.18)!important;
 }
 
-/* 1) Floating Liquid Glass Header & Controls */
+/* Crisp iOS 18 Navigation Bar (no heavy backdrop blur) */
 #app>header{
   z-index:12;
-  background:var(--lg-fill-top)!important;
-  backdrop-filter:var(--lg-blur)!important;
-  -webkit-backdrop-filter:var(--lg-blur)!important;
-  border-bottom:1px solid var(--lg-rim-subtle)!important;
-  box-shadow:0 6px 22px rgba(8,42,54,.06),inset 0 -1px 0 var(--lg-rim-bottom)!important;
+  background:var(--i18-bar)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-bottom:1px solid var(--i18-line)!important;
+  box-shadow:none!important;
 }
 #app .brand-mark{
-  background:linear-gradient(145deg,color-mix(in srgb,var(--fa-hero-b) 88%,#fff),color-mix(in srgb,var(--fa-hero-c) 82%,transparent))!important;
-  border:1px solid rgba(255,255,255,.5)!important;
-  box-shadow:0 10px 24px rgba(10,115,126,.34),inset 0 1.4px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(0,0,0,.14)!important;
+  border-radius:12px!important;
+  background:linear-gradient(145deg,var(--fa-hero-b),var(--fa-hero-c))!important;
+  border:0!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.14)!important;
 }
 #app>header #back,
 #app #cloudHomeBtn,
 #app #bOut,
 #app #stat.stat,
 #app .icon-btn{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
+  background:var(--i18-card)!important;
+  border:1px solid var(--i18-line)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:var(--i18-shadow)!important;
+  border-radius:12px!important;
+  color:var(--i18-ink-2)!important;
 }
-#app>header #back:active,
-#app #cloudHomeBtn:active,
-#app #bOut:active{transform:scale(.93)}
-#app #fqBar,
-#app #rlBar{
-  position:relative;
-  z-index:2;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-  border-width:1px!important;
+#app #stat.stat{border-radius:999px!important}
+#app #fqBar,#app #rlBar{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-radius:14px!important;
+  box-shadow:var(--i18-shadow)!important;
 }
 
-/* 2) Refracting Jewel-Glass Hero Cards (Home / Detail / Daily) */
+/* Hero Cards — Clean iOS 18 Accent Gradient */
 #app .hero-card,
 #app .detail-hero,
 #app .daily-hero{
-  background:
-    radial-gradient(ellipse at 92% 0%,rgba(255,255,255,.30),transparent 52%),
-    radial-gradient(ellipse at 0% 100%,rgba(255,255,255,.12),transparent 48%),
-    linear-gradient(140deg,color-mix(in srgb,var(--fa-hero-a) 82%,transparent) 0%,color-mix(in srgb,var(--fa-hero-b) 78%,transparent) 52%,color-mix(in srgb,var(--fa-hero-c) 76%,transparent) 100%)!important;
-  backdrop-filter:var(--lg-blur)!important;
-  -webkit-backdrop-filter:var(--lg-blur)!important;
-  border:1px solid rgba(255,255,255,.36)!important;
-  box-shadow:var(--lg-shadow-hero)!important;
+  background:linear-gradient(145deg,var(--fa-hero-a) 0%,var(--fa-hero-b) 55%,var(--fa-hero-c) 100%)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border:0!important;
+  border-radius:22px!important;
+  box-shadow:var(--i18-shadow-hero)!important;
 }
+#app .hero-card::before,#app .hero-card::after,
+#app .detail-hero::before{opacity:.35!important}
 #app .hero-stat,
 #app .hero-chip,
 #app .dh-chip,
 #app .detail-hero .edbq{
-  background:linear-gradient(155deg,rgba(255,255,255,.24),rgba(255,255,255,.10))!important;
-  border:1px solid rgba(255,255,255,.32)!important;
-  backdrop-filter:blur(14px) saturate(180%)!important;
-  -webkit-backdrop-filter:blur(14px) saturate(180%)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45)!important;
+  background:rgba(255,255,255,.16)!important;
+  border:1px solid rgba(255,255,255,.16)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
 }
 
-/* 3) Every Card, Surface, Input, Dropdown & Action Tile → Liquid Glass */
+/* Clean iOS 18 Grouped Cards */
 #app .quick-card,
 #app .cust-card,
 #app .run-card,
@@ -2176,266 +2126,209 @@ body:has(#app:not([hidden])){background:var(--lg-canvas)!important}
 #app #day,
 #app[data-view="settings"] .hero,
 #app[data-view="settings"]>main .card{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur)!important;
-  -webkit-backdrop-filter:var(--lg-blur)!important;
-  box-shadow:var(--lg-shadow)!important;
+  background:var(--i18-card)!important;
+  border:1px solid var(--i18-line)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:var(--i18-shadow)!important;
+  color:var(--i18-ink)!important;
 }
-#app .cust-card.running{
-  background:
-    radial-gradient(ellipse at 100% 0%,rgba(48,209,88,.18),transparent 62%),
-    var(--lg-fill-strong)!important;
-  border-color:rgba(48,209,88,.42)!important;
-}
+#app .quick-card{border-radius:16px!important}
+#app .cust-card{border-radius:16px!important}
+#app .tx-card,#app .daily-card{border-radius:16px!important}
+#app .action-card{border-radius:15px!important}
+#app .search-box,#app #cso{border-radius:12px!important;background:var(--i18-fill)!important;border-color:transparent!important;box-shadow:none!important}
+#app #day{border-radius:12px!important}
+#app[data-view="settings"] .hero,
+#app[data-view="settings"]>main .card{border-radius:16px!important}
+#app .cust-card.running,
 #app .run-card{
-  background:
-    radial-gradient(ellipse at 0% 50%,rgba(48,209,88,.18),transparent 58%),
-    var(--lg-fill-strong)!important;
-  border-color:rgba(48,209,88,.40)!important;
+  border-color:rgba(48,209,88,.45)!important;
+  background:var(--i18-card)!important;
 }
 #app .quick-card:active,
 #app .cust-card:active,
 #app .action-card:active,
 #app .daily-card:active,
-#app .strt:active,
-#app .tx-card[data-p]:active{
-  transform:scale(.975);
-  background:var(--lg-fill-strong)!important;
+#app .strt:active{transform:scale(.98);background:var(--i18-card-2)!important}
+
+/* Chips & Pills */
+#app .chips button,#app .chip{
+  background:var(--i18-card)!important;
+  border:1px solid var(--i18-line)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+  color:var(--i18-ink-2)!important;
+  border-radius:999px!important;
 }
-#app .q-ic,
-#app .tx-ic{
-  backdrop-filter:blur(12px)!important;
-  -webkit-backdrop-filter:blur(12px)!important;
-  border:1px solid rgba(255,255,255,.45)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.62)!important;
-}
-#app .av{
-  border:1.5px solid rgba(255,255,255,.55)!important;
-  box-shadow:0 8px 20px rgba(10,54,66,.22),inset 0 1px 0 rgba(255,255,255,.4)!important;
-}
-#app .profile-row .edav{
-  background:var(--lg-fill-strong)!important;
-  border:1.5px solid var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-}
-#app .chips button,
-#app .chip{
-  background:var(--lg-fill-soft)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:0 4px 12px rgba(12,52,64,.07),inset 0 1px 0 var(--lg-spec)!important;
-}
-#app .chips button.on,
-#app .chips .on{
-  background:var(--lg-pill-active)!important;
-  color:#fff!important;
-  border-color:rgba(255,255,255,.48)!important;
-  box-shadow:0 8px 20px rgba(10,115,126,.28),inset 0 1px 0 rgba(255,255,255,.55)!important;
-}
-#app .pill-soft,
-#app .lnk,
-#app .live-pill,
-#app .clear-pill,
-#app .tx-tag{
-  border:1px solid rgba(255,255,255,.42)!important;
-  backdrop-filter:blur(10px)!important;
-  -webkit-backdrop-filter:blur(10px)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45)!important;
+#app .chips button.on,#app .chips .on{
+  background:var(--fa-hero-b)!important;
+  border-color:transparent!important;
+  color:#FFFFFF!important;
 }
 #app .empty{
-  background:var(--lg-fill-soft)!important;
-  border:1px dashed var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
+  background:var(--i18-card)!important;
+  border:1px dashed var(--i18-line-2)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  border-radius:16px!important;
 }
-#app .hisaab-total{
-  background:var(--lg-fill-strong)!important;
-  border:1px solid var(--fa-brand-line)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-}
-#app .pending-note{
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
+#app .av{border:0!important;box-shadow:0 3px 10px rgba(0,0,0,.14)!important;border-radius:13px!important}
+#app .profile-row .av{border-radius:18px!important}
+#app .profile-row .edav{
+  background:var(--i18-card-2)!important;
+  border:2px solid var(--i18-card)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:0 2px 6px rgba(0,0,0,.16)!important;
 }
 
-/* 4) Glass Buttons & Inputs */
+/* Clean iOS 18 Buttons & Inputs */
 #app .btn{
-  background:
-    linear-gradient(155deg,color-mix(in srgb,var(--fa-hero-b) 88%,#fff),color-mix(in srgb,var(--fa-hero-c) 84%,transparent))!important;
-  border:1px solid rgba(255,255,255,.42)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:0 12px 26px rgba(10,115,126,.28),inset 0 1.2px 0 rgba(255,255,255,.55)!important;
+  border:0!important;
+  border-radius:14px!important;
+  background:var(--fa-hero-b)!important;
+  color:#FFFFFF!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.12)!important;
 }
 #app .btn.s{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim)!important;
-  color:var(--fa-ink-2)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
+  background:var(--i18-fill)!important;
+  color:var(--i18-ink)!important;
+  border:0!important;
+  box-shadow:none!important;
 }
-#app .btn.d,
-#app .btn-logout,
-#app .btn-mini{
-  background:linear-gradient(155deg,rgba(255,75,75,.22),rgba(217,54,54,.12))!important;
-  border:1px solid rgba(255,95,95,.34)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.28)!important;
-}
-#app .tx-actions .xd,
-#app .daily-actions .tiny-btn,
-.modal .xd{
-  border:1px solid rgba(255,255,255,.35)!important;
-  backdrop-filter:blur(10px)!important;
-  -webkit-backdrop-filter:blur(10px)!important;
+#app .btn.d,#app .btn-logout,#app .btn-mini{
+  background:var(--i18-red-soft)!important;
+  color:var(--i18-red)!important;
+  border:0!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
 }
 #app[data-view="settings"]>main input:not([type=checkbox]):not([type=range]):not([type=file]),
 #app[data-view="settings"]>main select{
-  background:var(--lg-field)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:blur(14px)!important;
-  -webkit-backdrop-filter:blur(14px)!important;
-  box-shadow:inset 0 1px 2px rgba(0,0,0,.04),inset 0 -1px 0 rgba(255,255,255,.35)!important;
+  background:var(--i18-fill)!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+  color:var(--i18-ink)!important;
 }
 #app[data-view="settings"]>main input:focus,
 #app[data-view="settings"]>main select:focus{
-  background:var(--lg-field-focus)!important;
+  border-color:var(--fa-hero-b)!important;
+  background:var(--i18-card)!important;
 }
 
-/* 5) Floating iOS 26 Liquid Glass Bottom Dock & Pinned Detail Bar */
+/* Clean Floating Bottom Dock & Detail Bar (zero blur lag) */
 #app>nav,
 #app .detail-bar{
   z-index:20;
-  background:var(--lg-fill-dock)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:var(--lg-blur-dock)!important;
-  -webkit-backdrop-filter:var(--lg-blur-dock)!important;
-  box-shadow:var(--lg-shadow-dock)!important;
+  background:var(--i18-dock)!important;
+  border:1px solid var(--i18-line)!important;
+  border-radius:22px!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:var(--i18-shadow-dock)!important;
 }
 #app .detail-bar{z-index:40}
+#app>nav button{border-radius:14px!important;color:var(--i18-muted)!important}
 #app>nav button.on{
-  background:linear-gradient(155deg,rgba(255,255,255,.46),rgba(16,164,168,.18))!important;
-  border:1px solid rgba(255,255,255,.52)!important;
-  box-shadow:0 4px 14px rgba(10,115,126,.16),inset 0 1px 0 rgba(255,255,255,.72)!important;
-}
-@media (prefers-color-scheme:dark){
-  #app>nav button.on{
-    background:linear-gradient(155deg,rgba(255,255,255,.20),rgba(84,214,223,.18))!important;
-    border-color:rgba(255,255,255,.32)!important;
-    box-shadow:0 4px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.42)!important;
-  }
+  background:var(--i18-fill)!important;
+  border:0!important;
+  color:var(--fa-brand)!important;
+  box-shadow:none!important;
 }
 #app #fab{z-index:22}
 #app #fab .fab-ic{
-  background:
-    radial-gradient(circle at 30% 20%,rgba(255,255,255,.42),transparent 52%),
-    linear-gradient(145deg,var(--fa-hero-b),var(--fa-hero-c))!important;
-  border:2px solid rgba(255,255,255,.68)!important;
-  box-shadow:0 14px 28px rgba(10,115,126,.40),0 0 0 4px rgba(255,255,255,.24),inset 0 1.4px 0 rgba(255,255,255,.72)!important;
+  background:linear-gradient(145deg,var(--fa-hero-b),var(--fa-hero-c))!important;
+  border:3.5px solid var(--i18-bg)!important;
+  border-radius:16px!important;
+  box-shadow:0 6px 16px rgba(0,0,0,.22)!important;
 }
 #app .bar-btn.primary{
-  background:linear-gradient(145deg,color-mix(in srgb,var(--fa-hero-b) 90%,#fff),var(--fa-hero-c))!important;
-  border:1px solid rgba(255,255,255,.46)!important;
-  box-shadow:0 10px 22px rgba(10,115,126,.32),inset 0 1.2px 0 rgba(255,255,255,.6)!important;
-}
-#app .bar-btn.secondary{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-}
-
-/* 6) Liquid Glass Bottom Sheets, Modals & Internal Cards */
-.modal{
-  background:rgba(4,16,22,.36)!important;
-  backdrop-filter:blur(16px) saturate(150%)!important;
-  -webkit-backdrop-filter:blur(16px) saturate(150%)!important;
-}
-.modal .sheet{
-  background:var(--lg-fill-sheet)!important;
-  border:1px solid var(--lg-rim)!important;
-  border-bottom:0!important;
-  backdrop-filter:var(--lg-blur-dock)!important;
-  -webkit-backdrop-filter:var(--lg-blur-dock)!important;
-  box-shadow:var(--lg-shadow-sheet)!important;
-}
-.modal .sheet::before{
-  background:rgba(128,148,154,.45)!important;
-}
-.modal .sheet input:not([type=checkbox]):not([type=range]):not([type=file]),
-.modal .sheet select{
-  background:var(--lg-field)!important;
-  border:1px solid var(--lg-rim)!important;
-  backdrop-filter:blur(14px)!important;
-  -webkit-backdrop-filter:blur(14px)!important;
-}
-.modal .sheet input:focus,
-.modal .sheet select:focus{
-  background:var(--lg-field-focus)!important;
-}
-.modal .sheet .prev{
-  background:var(--lg-fill-strong)!important;
-  border:1px solid var(--fa-brand-line)!important;
-  backdrop-filter:var(--lg-blur-sm)!important;
-  -webkit-backdrop-filter:var(--lg-blur-sm)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-}
-.modal .sheet .btn,
-#app .modal .sheet .btn{
-  border:1px solid rgba(255,255,255,.44)!important;
-  box-shadow:0 12px 26px rgba(10,115,126,.30),inset 0 1.2px 0 rgba(255,255,255,.55)!important;
-}
-.modal .sheet .btn.s,
-#app .modal .sheet .btn.s{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
-}
-.modal .sheet .btn.d,
-#app .modal .sheet .btn.d{
-  background:linear-gradient(155deg,rgba(255,75,75,.22),rgba(217,54,54,.12))!important;
-  border:1px solid rgba(255,95,95,.34)!important;
+  background:var(--fa-hero-b)!important;
+  color:#FFFFFF!important;
+  border:0!important;
+  border-radius:14px!important;
   box-shadow:none!important;
 }
-.modal .card{
-  background:var(--lg-fill)!important;
-  border:1px solid var(--lg-rim-subtle)!important;
-  backdrop-filter:blur(16px)!important;
-  -webkit-backdrop-filter:blur(16px)!important;
-  box-shadow:var(--lg-shadow-sm)!important;
+#app .bar-btn.secondary{
+  background:var(--i18-fill)!important;
+  color:var(--i18-ink)!important;
+  border:0!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
 }
 
-/* 7) Floating Liquid Glass Toast & Action Toast */
-#toast,
-#actT{
-  background:var(--lg-toast-bg)!important;
-  color:var(--lg-toast-ink)!important;
-  border:1px solid rgba(255,255,255,.26)!important;
-  backdrop-filter:var(--lg-blur-dock)!important;
-  -webkit-backdrop-filter:var(--lg-blur-dock)!important;
-  box-shadow:0 16px 38px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;
-}
-
-/* Performance / Reduced-Motion Fallbacks */
-html.lite #app::before,
-html.lite #app::after{filter:none;opacity:.45;animation:none!important}
-html.lite #app :is(header,nav,.detail-bar,.hero-card,.detail-hero,.daily-hero,.quick-card,.cust-card,.run-card,.strt,.action-card,.tx-card,.daily-card,.search-box,#cso,#day,.chips button,.card,#cloudHomeBtn,#bOut,#back,#stat,.icon-btn),
-html.lite .modal,
-html.lite .modal .sheet,
-html.lite #toast,
-html.lite #actT{
+/* Native iOS 18 Bottom Sheets & Modals (no heavy blur) */
+.modal{
+  background:rgba(0,0,0,.38)!important;
   backdrop-filter:none!important;
   -webkit-backdrop-filter:none!important;
 }
-body.noblur #app>header{background:var(--lg-fill-top)!important}
-body.noblur #app>nav,
-body.noblur #app .detail-bar{background:var(--lg-fill-dock)!important}
-@media(prefers-reduced-motion:reduce){
-  #app::before,#app::after{animation:none!important}
+.modal .sheet{
+  background:var(--i18-sheet)!important;
+  border:0!important;
+  border-radius:26px 26px 0 0!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:0 -10px 30px rgba(0,0,0,.22)!important;
+  color:var(--i18-ink)!important;
+}
+.modal .sheet input:not([type=checkbox]):not([type=range]):not([type=file]),
+.modal .sheet select{
+  background:var(--i18-sheet-card)!important;
+  border:1px solid var(--i18-line)!important;
+  border-radius:12px!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  color:var(--i18-ink)!important;
+}
+.modal .sheet .prev{
+  background:var(--i18-sheet-card)!important;
+  border:1px solid var(--i18-line)!important;
+  border-radius:14px!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+.modal .sheet .btn,#app .modal .sheet .btn{
+  background:var(--fa-hero-b)!important;
+  color:#FFFFFF!important;
+  border:0!important;
+  border-radius:14px!important;
+  box-shadow:none!important;
+}
+.modal .sheet .btn.s,#app .modal .sheet .btn.s{
+  background:var(--i18-fill)!important;
+  color:var(--i18-ink)!important;
+  border:0!important;
+}
+.modal .sheet .btn.d,#app .modal .sheet .btn.d{
+  background:var(--i18-red-soft)!important;
+  color:var(--i18-red)!important;
+  border:0!important;
+}
+.modal .card{
+  background:var(--i18-sheet-card)!important;
+  border:1px solid var(--i18-line)!important;
+  border-radius:14px!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:none!important;
+}
+
+/* Crisp iOS 18 Toast */
+#toast,#actT{
+  background:var(--i18-toast-bg)!important;
+  color:var(--i18-toast-ink)!important;
+  border:1px solid var(--i18-line)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.24)!important;
 }
