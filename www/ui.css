@@ -2091,9 +2091,15 @@ body:has(#app:not([hidden])){background:var(--lg-canvas)!important}
   from{transform:translate3d(0,0,0) scale(1)}
   to{transform:translate3d(48px,-70px,0) scale(1.14)}
 }
-#app>main#main,
-#app>main#pg2{position:relative;z-index:1;background:transparent!important}
-#app>main#pg2{background:var(--lg-canvas)!important;z-index:2}
+#app>main#main{position:relative;z-index:1;background:transparent!important}
+#app>main#pg2{
+  position:fixed!important;
+  z-index:4!important;
+  background:
+    radial-gradient(380px 360px at 92% 4%,var(--lg-orb-a) 0%,transparent 72%),
+    radial-gradient(340px 340px at 0% 88%,var(--lg-orb-b) 0%,transparent 72%),
+    var(--lg-canvas)!important;
+}
 
 /* 1) Floating Liquid Glass Header & Controls */
 #app>header{
